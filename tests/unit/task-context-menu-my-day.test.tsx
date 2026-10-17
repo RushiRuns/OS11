@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import React from 'react';
 import type { Task } from '../../src/shared/types/task.js';
 import { toISODateOnly } from '../../src/shared/utils/date.js';
