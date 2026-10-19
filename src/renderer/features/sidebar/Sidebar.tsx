@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useDroppable } from '@dnd-kit/core';
 import { useAppStore } from '../../stores/app-store.js';
 import { useListStore, useSmartLists } from '../../stores/listStore.js';
-import { useTaskStore } from '../../stores/taskStore.js';
+import { useTaskStore, getDescendantTaskIds } from '../../stores/taskStore.js';
 import { useModuleStore } from '../../stores/moduleStore.js';
 import { useTagStore } from '../../stores/tagStore.js';
 import { ListItem } from './ListItem.js';
@@ -19,7 +19,7 @@ import { TagEditModal } from '../tags/TagEditModal.js';
 import { invoke } from '../../services/ipc.js';
 import { IPC } from '@shared/ipc-channels.js';
 import type { List } from '@shared/types/List.js';
-import type { Project } from '@shared/types/index.js';
+import type { Project, Task } from '@shared/types/index.js';
 import type { Area } from '@shared/types/Area.js';
 import type { Tag } from '@shared/types/Tag.js';
 import { useCountsStore } from '../../stores/countsStore.js';
@@ -675,22 +675,32 @@ export function Sidebar(): React.ReactElement {
         }
 
         if (originalTask) {
+          const descendantIds = getDescendantTaskIds(taskId, tasksById);
+          const affectedSnapshots: Task[] = [
+            originalTask,
+            ...descendantIds
+              .map((id) => (tasksById[id] ? { ...tasksById[id] } : null))
+              .filter(Boolean) as Task[],
+          ];
           useUndoRedoStore.getState().pushAction({
             description: `Moved "${originalTask.title}" to ${destinationLabel}`,
             undoFn: async () => {
-              await useTaskStore.getState().updateTask({
-                id: taskId,
-                bucket: originalTask.bucket ?? null,
-                my_day_date: originalTask.my_day_date ?? null,
-                project_id: originalTask.project_id ?? null,
-                area_id: originalTask.area_id ?? null,
-                list_id: originalTask.list_id ?? null,
-                due_date: originalTask.due_date ?? null,
-                due_time: originalTask.due_time ?? null,
-                waiting_on: originalTask.waiting_on ?? null,
-                waiting_since: originalTask.waiting_since ?? null,
-                follow_up_date: originalTask.follow_up_date ?? null,
-              });
+              for (const snap of affectedSnapshots) {
+                await useTaskStore.getState().updateTask({
+                  id: snap.id,
+                  parent_task_id: snap.parent_task_id ?? null,
+                  bucket: snap.bucket ?? null,
+                  my_day_date: snap.my_day_date ?? null,
+                  project_id: snap.project_id ?? null,
+                  area_id: snap.area_id ?? null,
+                  list_id: snap.list_id ?? null,
+                  due_date: snap.due_date ?? null,
+                  due_time: snap.due_time ?? null,
+                  waiting_on: snap.waiting_on ?? null,
+                  waiting_since: snap.waiting_since ?? null,
+                  follow_up_date: snap.follow_up_date ?? null,
+                });
+              }
             },
           });
         }
@@ -794,14 +804,29 @@ export function Sidebar(): React.ReactElement {
           area_id: targetProject?.area_id ?? null,
         });
         if (originalTask) {
+          const descendantIds = getDescendantTaskIds(taskId, tasksById);
+          const affectedSnapshots: Task[] = [
+            originalTask,
+            ...descendantIds
+              .map((id) => (tasksById[id] ? { ...tasksById[id] } : null))
+              .filter(Boolean) as Task[],
+          ];
           useUndoRedoStore.getState().pushAction({
             description: `Moved "${originalTask.title}" to ${targetProject?.name || 'Project'}`,
             undoFn: async () => {
-              await useTaskStore.getState().updateTask({
-                id: taskId,
-                project_id: originalTask.project_id ?? null,
-                area_id: originalTask.area_id ?? null,
-              });
+              for (const snap of affectedSnapshots) {
+                await useTaskStore.getState().updateTask({
+                  id: snap.id,
+                  parent_task_id: snap.parent_task_id ?? null,
+                  project_id: snap.project_id ?? null,
+                  area_id: snap.area_id ?? null,
+                  list_id: snap.list_id ?? null,
+                  bucket: snap.bucket ?? null,
+                  my_day_date: snap.my_day_date ?? null,
+                  due_date: snap.due_date ?? null,
+                  due_time: snap.due_time ?? null,
+                });
+              }
             },
           });
         }
@@ -812,6 +837,7 @@ export function Sidebar(): React.ReactElement {
     }
     handleProjectDrop(targetProjectId);
   };
+
 
   const handleAreaContextMenu = (e: React.MouseEvent, area: Area) => {
     e.preventDefault();

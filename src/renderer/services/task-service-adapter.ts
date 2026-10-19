@@ -19,8 +19,8 @@ export const taskServiceAdapter = {
     return invoke<Task>(IPC.TASKS.CREATE, payload);
   },
 
-  update(payload: UpdateTaskPayload): Promise<Task> {
-    return invoke<Task>(IPC.TASKS.UPDATE, payload);
+  update(payload: UpdateTaskPayload): Promise<Task & { cascadedTasks?: Task[] }> {
+    return invoke<Task & { cascadedTasks?: Task[] }>(IPC.TASKS.UPDATE, payload);
   },
 
   toggleComplete(id: string): Promise<Task> {

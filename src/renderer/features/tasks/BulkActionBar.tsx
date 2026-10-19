@@ -96,7 +96,17 @@ export function BulkActionBar(): React.ReactElement {
   };
 
   const handleBulkMove = async (target: { area_id: string | null; project_id: string | null }) => {
-    for (const id of idsArray) {
+    const selectedSet = new Set(idsArray);
+    const topLevelIds = idsArray.filter((id) => {
+      let current = tasksById[id];
+      while (current?.parent_task_id) {
+        if (selectedSet.has(current.parent_task_id)) return false;
+        current = tasksById[current.parent_task_id];
+      }
+      return true;
+    });
+
+    for (const id of topLevelIds) {
       await updateTask({
         id,
         area_id: target.area_id,
@@ -107,6 +117,7 @@ export function BulkActionBar(): React.ReactElement {
     setShowMovePopover(false);
     clearSelection();
   };
+
 
   const handleBulkPriority = async (priority: number) => {
     for (const id of idsArray) {

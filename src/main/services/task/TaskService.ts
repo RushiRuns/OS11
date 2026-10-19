@@ -206,6 +206,26 @@ export class TaskService {
     }
 
     const existing = this.taskRepo.getById(id);
+
+    // Auto-detach individual subtask if moving to a different container than its parent
+    if (existing?.parent_task_id && actualFields.parent_task_id === undefined) {
+      const parent = this.taskRepo.getById(existing.parent_task_id);
+      if (parent) {
+        const targetProjectId = actualFields.project_id !== undefined ? actualFields.project_id : existing.project_id;
+        const targetAreaId = actualFields.area_id !== undefined ? actualFields.area_id : existing.area_id;
+        const targetListId = actualFields.list_id !== undefined ? actualFields.list_id : existing.list_id;
+
+        const containerChanged =
+          (actualFields.project_id !== undefined && targetProjectId !== parent.project_id) ||
+          (actualFields.area_id !== undefined && targetAreaId !== parent.area_id) ||
+          (actualFields.list_id !== undefined && targetListId !== parent.list_id);
+
+        if (containerChanged) {
+          actualFields.parent_task_id = null;
+        }
+      }
+    }
+
     if (existing) {
       const diffs: Record<string, { from: unknown; to: unknown }> = {};
       for (const [key, value] of Object.entries(actualFields)) {
@@ -230,10 +250,20 @@ export class TaskService {
 
     const updated = this.taskRepo.update(id, actualFields);
 
-    // If project_id or area_id was modified on this task, cascade to all child subtasks recursively
-    if (actualFields.project_id !== undefined || actualFields.area_id !== undefined) {
-      this.cascadeContainerToSubtasks(id, updated.area_id ?? null, updated.project_id ?? null);
+    // If container, bucket, or scheduling was modified on this task, cascade to all child subtasks recursively
+    const shouldCascade =
+      actualFields.project_id !== undefined ||
+      actualFields.area_id !== undefined ||
+      actualFields.list_id !== undefined ||
+      actualFields.bucket !== undefined ||
+      actualFields.my_day_date !== undefined ||
+      actualFields.due_date !== undefined;
+
+    let cascadedTasks: Task[] = [];
+    if (shouldCascade) {
+      cascadedTasks = this.cascadeToSubtasks(id, updated, existing);
     }
+    (updated as any).cascadedTasks = cascadedTasks;
 
     // Notify worker thread to update index
     workerManager.send('INDEX_TASK', { id: updated.id, title: updated.title, notes: updated.notes }).catch(() => {
@@ -243,16 +273,51 @@ export class TaskService {
     return updated;
   }
 
-  private cascadeContainerToSubtasks(parentId: string, areaId: string | null, projectId: string | null): void {
+  private cascadeToSubtasks(parentId: string, parentUpdated: Task, oldParent: Task | null): Task[] {
     const subtasks = this.taskRepo.getSubtasks(parentId);
+    const allCascaded: Task[] = [];
+
     for (const sub of subtasks) {
-      this.taskRepo.update(sub.id, {
-        area_id: areaId,
-        project_id: projectId,
-      });
-      this.cascadeContainerToSubtasks(sub.id, areaId, projectId);
+      const subUpdates: Partial<Task> = {};
+
+      // 1. Container fields always cascade
+      if (parentUpdated.project_id !== undefined) subUpdates.project_id = parentUpdated.project_id;
+      if (parentUpdated.area_id !== undefined) subUpdates.area_id = parentUpdated.area_id;
+      if (parentUpdated.list_id !== undefined) subUpdates.list_id = parentUpdated.list_id;
+
+      // 2. Bucket cascades unless subtask has an explicit custom override
+      if (parentUpdated.bucket !== undefined) {
+        const hadOverride = Boolean(sub.bucket && oldParent && sub.bucket !== oldParent.bucket);
+        if (!hadOverride) {
+          subUpdates.bucket = parentUpdated.bucket;
+        }
+      }
+
+      // 3. My Day cascades
+      if (parentUpdated.my_day_date !== undefined) {
+        subUpdates.my_day_date = parentUpdated.my_day_date;
+      }
+
+      // 4. Due date cascades unless subtask has an explicit custom due date override
+      if (parentUpdated.due_date !== undefined) {
+        const hadDateOverride = Boolean(sub.due_date && oldParent && sub.due_date !== oldParent.due_date);
+        if (!hadDateOverride) {
+          subUpdates.due_date = parentUpdated.due_date;
+          if (parentUpdated.due_time !== undefined) subUpdates.due_time = parentUpdated.due_time;
+          if (parentUpdated.all_day !== undefined) subUpdates.all_day = parentUpdated.all_day;
+        }
+      }
+
+      const updatedSub = this.taskRepo.update(sub.id, subUpdates);
+      allCascaded.push(updatedSub);
+
+      const grandChildren = this.cascadeToSubtasks(sub.id, updatedSub, sub);
+      allCascaded.push(...grandChildren);
     }
+
+    return allCascaded;
   }
+
 
   public complete(id: string, options?: { skipRecurrence?: boolean }): Task {
     const existing = this.getById(id);

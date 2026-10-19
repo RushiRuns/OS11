@@ -106,9 +106,19 @@ export class TaskSchedulingService {
         cancelledReminderIds = this.reminderRepo.deleteByTaskId(taskId);
       }
       this.taskRepo.updateSchedulingFields(taskId, nextCols, now);
+
+      if (
+        command.type === 'SET_BUCKET' ||
+        command.type === 'CLEAR_BUCKET' ||
+        command.type === 'SET_DATE' ||
+        command.type === 'CLEAR_DATE'
+      ) {
+        this.cascadeSchedulingToSubtasks(taskId, command, currentTask, now);
+      }
     });
 
     runTx();
+
 
     // Cancel in-memory Node timeouts *after* the SQLite transaction commits
     if (this.reminderService && cancelledReminderIds.length > 0) {
@@ -256,4 +266,54 @@ export class TaskSchedulingService {
     });
     runTx();
   }
+
+  private cascadeSchedulingToSubtasks(
+    parentId: string,
+    command: SchedulingCommand,
+    parentBefore: Task,
+    now: string
+  ): void {
+    const subtasks = this.taskRepo.getSubtasks(parentId);
+    for (const sub of subtasks) {
+      if (command.type === 'SET_BUCKET') {
+        const hadOverride = Boolean(sub.bucket && sub.bucket !== parentBefore.bucket);
+        if (!hadOverride) {
+          this.taskRepo.updateSchedulingFields(
+            sub.id,
+            { bucket: command.bucket, due_date: null, due_time: null },
+            now
+          );
+          this.cascadeSchedulingToSubtasks(sub.id, command, sub, now);
+        }
+      } else if (command.type === 'CLEAR_BUCKET') {
+        const hadOverride = Boolean(sub.bucket && sub.bucket !== parentBefore.bucket);
+        if (!hadOverride) {
+          this.taskRepo.updateSchedulingFields(sub.id, { bucket: null }, now);
+          this.cascadeSchedulingToSubtasks(sub.id, command, sub, now);
+        }
+      } else if (command.type === 'SET_DATE') {
+        const hadOverride = Boolean(sub.due_date && sub.due_date !== parentBefore.due_date);
+        if (!hadOverride) {
+          this.taskRepo.updateSchedulingFields(
+            sub.id,
+            {
+              due_date: command.dueDate,
+              due_time: command.dueTime ?? null,
+              all_day: command.allDay ? 1 : 0,
+              bucket: null,
+            },
+            now
+          );
+          this.cascadeSchedulingToSubtasks(sub.id, command, sub, now);
+        }
+      } else if (command.type === 'CLEAR_DATE') {
+        const hadOverride = Boolean(sub.due_date && sub.due_date !== parentBefore.due_date);
+        if (!hadOverride) {
+          this.taskRepo.updateSchedulingFields(sub.id, { due_date: null, due_time: null }, now);
+          this.cascadeSchedulingToSubtasks(sub.id, command, sub, now);
+        }
+      }
+    }
+  }
 }
+

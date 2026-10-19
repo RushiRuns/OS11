@@ -25,7 +25,7 @@ import { Toast } from './components/Toast/Toast.js';
 import { FocusModeView } from './features/focus/FocusModeView.js';
 import { ReviewManager } from './features/review/ReviewManager.js';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useTaskStore } from './stores/taskStore.js';
+import { useTaskStore, getDescendantTaskIds } from './stores/taskStore.js';
 import { useSchedulerUiStore } from './stores/schedulerUiStore.js';
 import { SchedulerSkeleton } from './features/lists/scheduler/SchedulerSkeleton.js';
 import { usePomodoroStore } from './stores/pomodoroStore.js';
@@ -746,24 +746,36 @@ export function App(): React.ReactElement {
     }
 
     const originalTask = { ...task };
+    const tasksByIdBefore = useTaskStore.getState().tasksById;
+    const descendantIds = getDescendantTaskIds(activeTaskId, tasksByIdBefore);
+    const affectedSnapshots: Task[] = [
+      originalTask,
+      ...descendantIds
+        .map((id) => (tasksByIdBefore[id] ? { ...tasksByIdBefore[id] } : null))
+        .filter(Boolean) as Task[],
+    ];
+
     const pushMoveUndo = (destinationLabel: string) => {
       useUndoRedoStore.getState().pushAction({
         description: `Moved "${originalTask.title}" to ${destinationLabel}`,
         showToast: false,
         undoFn: async () => {
-          await useTaskStore.getState().updateTask({
-            id: activeTaskId,
-            bucket: originalTask.bucket ?? null,
-            my_day_date: originalTask.my_day_date ?? null,
-            project_id: originalTask.project_id ?? null,
-            area_id: originalTask.area_id ?? null,
-            list_id: originalTask.list_id ?? null,
-            due_date: originalTask.due_date ?? null,
-            due_time: originalTask.due_time ?? null,
-            waiting_on: originalTask.waiting_on ?? null,
-            waiting_since: originalTask.waiting_since ?? null,
-            follow_up_date: originalTask.follow_up_date ?? null,
-          });
+          for (const snap of affectedSnapshots) {
+            await useTaskStore.getState().updateTask({
+              id: snap.id,
+              parent_task_id: snap.parent_task_id ?? null,
+              bucket: snap.bucket ?? null,
+              my_day_date: snap.my_day_date ?? null,
+              project_id: snap.project_id ?? null,
+              area_id: snap.area_id ?? null,
+              list_id: snap.list_id ?? null,
+              due_date: snap.due_date ?? null,
+              due_time: snap.due_time ?? null,
+              waiting_on: snap.waiting_on ?? null,
+              waiting_since: snap.waiting_since ?? null,
+              follow_up_date: snap.follow_up_date ?? null,
+            });
+          }
         },
       });
     };

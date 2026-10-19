@@ -29,6 +29,13 @@ function maybeCheckInLinkedHabit(taskId: string) {
   }
 }
 
+export function getDescendantTaskIds(parentId: string, tasksById: Record<string, Task>): string[] {
+  const directChildren = Object.values(tasksById).filter(
+    (t) => t.parent_task_id === parentId && t.is_trashed === 0
+  );
+  return directChildren.flatMap((c) => [c.id, ...getDescendantTaskIds(c.id, tasksById)]);
+}
+
 export type RightSlotActive = 'scheduler' | 'suggestions' | 'detail' | null;
 export type RightSlotPrevious = 'scheduler' | 'suggestions' | null;
 
@@ -298,33 +305,128 @@ export const useTaskStore = create<TaskStoreState>((set, get) => ({
       payload = { ...payload, title: capitalizeFirstLetter(payload.title) };
     }
 
-    const existing = get().tasksById[payload.id];
+    const currentTasksById = get().tasksById;
+    const existing = currentTasksById[payload.id];
     if (!existing) {
       throw new Error(`Task ${payload.id} not found in store`);
     }
 
-    const previousSnapshot: Task = { ...existing };
-    const optimistic: Task = {
+    // Auto-detach individual subtask if moving to a different container than its parent
+    let autoDetachParent = false;
+    if (existing.parent_task_id && payload.parent_task_id === undefined) {
+      const parent = currentTasksById[existing.parent_task_id];
+      if (parent) {
+        const targetProjectId = payload.project_id !== undefined ? payload.project_id : existing.project_id;
+        const targetAreaId = payload.area_id !== undefined ? payload.area_id : existing.area_id;
+        const targetListId = payload.list_id !== undefined ? payload.list_id : existing.list_id;
+
+        const containerChanged =
+          (payload.project_id !== undefined && targetProjectId !== parent.project_id) ||
+          (payload.area_id !== undefined && targetAreaId !== parent.area_id) ||
+          (payload.list_id !== undefined && targetListId !== parent.list_id);
+
+        if (containerChanged) {
+          autoDetachParent = true;
+          payload = { ...payload, parent_task_id: null };
+        }
+      }
+    }
+
+    const previousSnapshots: Record<string, Task> = {
+      [payload.id]: { ...existing },
+    };
+
+    const optimisticParent: Task = {
       ...existing,
       ...payload,
+      parent_task_id: autoDetachParent
+        ? null
+        : payload.parent_task_id !== undefined
+          ? payload.parent_task_id
+          : existing.parent_task_id,
       updated_at: new Date().toISOString(),
     };
 
-    set((state) => ({
-      tasksById: { ...state.tasksById, [payload.id]: optimistic },
-    }));
+    const nextTasksById = {
+      ...currentTasksById,
+      [payload.id]: optimisticParent,
+    };
+
+    // Check if we need to cascade to descendants
+    const shouldCascade =
+      payload.project_id !== undefined ||
+      payload.area_id !== undefined ||
+      payload.list_id !== undefined ||
+      payload.bucket !== undefined ||
+      payload.my_day_date !== undefined ||
+      payload.due_date !== undefined;
+
+    if (shouldCascade) {
+      const descendantIds = getDescendantTaskIds(payload.id, currentTasksById);
+      for (const descId of descendantIds) {
+        const sub = currentTasksById[descId];
+        if (sub) {
+          previousSnapshots[descId] = { ...sub };
+          const subOptimistic: Task = { ...sub };
+
+          if (payload.project_id !== undefined) subOptimistic.project_id = optimisticParent.project_id;
+          if (payload.area_id !== undefined) subOptimistic.area_id = optimisticParent.area_id;
+          if (payload.list_id !== undefined) subOptimistic.list_id = optimisticParent.list_id;
+
+          if (payload.bucket !== undefined) {
+            const hadOverride = Boolean(sub.bucket && sub.bucket !== existing.bucket);
+            if (!hadOverride) {
+              subOptimistic.bucket = optimisticParent.bucket;
+            }
+          }
+
+          if (payload.my_day_date !== undefined) {
+            subOptimistic.my_day_date = optimisticParent.my_day_date;
+          }
+
+          if (payload.due_date !== undefined) {
+            const hadDateOverride = Boolean(sub.due_date && sub.due_date !== existing.due_date);
+            if (!hadDateOverride) {
+              subOptimistic.due_date = optimisticParent.due_date;
+              if (optimisticParent.due_time !== undefined) subOptimistic.due_time = optimisticParent.due_time;
+              if (optimisticParent.all_day !== undefined) subOptimistic.all_day = optimisticParent.all_day;
+            }
+          }
+
+          subOptimistic.updated_at = new Date().toISOString();
+          nextTasksById[descId] = subOptimistic;
+        }
+      }
+    }
+
+    set({ tasksById: nextTasksById });
 
     try {
       const realTask = await taskServiceAdapter.update(payload);
-      set((state) => ({
-        tasksById: { ...state.tasksById, [realTask.id]: realTask },
-      }));
+      set((state) => {
+        const updatedMap = {
+          ...state.tasksById,
+          [realTask.id]: realTask,
+        };
+        if (realTask.cascadedTasks && Array.isArray(realTask.cascadedTasks)) {
+          for (const c of realTask.cascadedTasks) {
+            updatedMap[c.id] = c;
+          }
+        }
+        return { tasksById: updatedMap };
+      });
       return realTask;
     } catch (err) {
-      get().rollbackUpdate(payload.id, previousSnapshot);
+      set((state) => ({
+        tasksById: {
+          ...state.tasksById,
+          ...previousSnapshots,
+        },
+      }));
       throw err;
     }
   },
+
 
   toggleComplete: async (id: string): Promise<Task> => {
     const existing = get().tasksById[id];
@@ -776,9 +878,14 @@ export const useTaskStore = create<TaskStoreState>((set, get) => ({
   },
 
   setBucket: async (taskId: string, bucket: 'anytime' | 'someday' | null): Promise<Task> => {
-    const existing = get().tasksById[taskId];
+    const currentTasksById = get().tasksById;
+    const existing = currentTasksById[taskId];
     if (!existing) throw new Error(`Task ${taskId} not found`);
-    const previousSnapshot: Task = { ...existing };
+
+    const previousSnapshots: Record<string, Task> = {
+      [taskId]: { ...existing },
+    };
+
     const optimistic: Task = {
       ...existing,
       bucket,
@@ -786,26 +893,57 @@ export const useTaskStore = create<TaskStoreState>((set, get) => ({
       due_time: bucket ? null : existing.due_time,
       updated_at: new Date().toISOString(),
     };
-    set((state) => ({
-      tasksById: { ...state.tasksById, [taskId]: optimistic },
-    }));
+
+    const nextTasksById = {
+      ...currentTasksById,
+      [taskId]: optimistic,
+    };
+
+    const descendantIds = getDescendantTaskIds(taskId, currentTasksById);
+    for (const descId of descendantIds) {
+      const sub = currentTasksById[descId];
+      if (sub) {
+        previousSnapshots[descId] = { ...sub };
+        const hadOverride = Boolean(sub.bucket && sub.bucket !== existing.bucket);
+        if (!hadOverride) {
+          nextTasksById[descId] = {
+            ...sub,
+            bucket,
+            due_date: bucket ? null : sub.due_date,
+            due_time: bucket ? null : sub.due_time,
+            updated_at: new Date().toISOString(),
+          };
+        }
+      }
+    }
+
+    set({ tasksById: nextTasksById });
+
     try {
       const res = await taskServiceAdapter.setBucket({ taskId, bucket });
+      const returnedTask = res?.task ?? optimistic;
       set((state) => ({
-        tasksById: { ...state.tasksById, [taskId]: res.task },
+        tasksById: { ...state.tasksById, [taskId]: returnedTask },
       }));
       useCountsStore.getState().loadCounts();
-      return res.task;
+      return returnedTask;
     } catch (err) {
-      get().rollbackUpdate(taskId, previousSnapshot);
+      set((state) => ({
+        tasksById: { ...state.tasksById, ...previousSnapshots },
+      }));
       throw err;
     }
   },
 
   setDate: async (payload: { taskId: string; dueDate: string | null; dueTime?: string | null; allDay?: boolean; recurrenceRule?: string | null }): Promise<Task> => {
-    const existing = get().tasksById[payload.taskId];
+    const currentTasksById = get().tasksById;
+    const existing = currentTasksById[payload.taskId];
     if (!existing) throw new Error(`Task ${payload.taskId} not found`);
-    const previousSnapshot: Task = { ...existing };
+
+    const previousSnapshots: Record<string, Task> = {
+      [payload.taskId]: { ...existing },
+    };
+
     const optimistic: Task = {
       ...existing,
       due_date: payload.dueDate ?? null,
@@ -813,21 +951,49 @@ export const useTaskStore = create<TaskStoreState>((set, get) => ({
       bucket: payload.dueDate ? null : existing.bucket,
       updated_at: new Date().toISOString(),
     };
-    set((state) => ({
-      tasksById: { ...state.tasksById, [payload.taskId]: optimistic },
-    }));
+
+    const nextTasksById = {
+      ...currentTasksById,
+      [payload.taskId]: optimistic,
+    };
+
+    const descendantIds = getDescendantTaskIds(payload.taskId, currentTasksById);
+    for (const descId of descendantIds) {
+      const sub = currentTasksById[descId];
+      if (sub) {
+        previousSnapshots[descId] = { ...sub };
+        const hadOverride = Boolean(sub.due_date && sub.due_date !== existing.due_date);
+        if (!hadOverride) {
+          nextTasksById[descId] = {
+            ...sub,
+            due_date: payload.dueDate ?? null,
+            due_time: payload.dueTime ?? null,
+            bucket: payload.dueDate ? null : sub.bucket,
+            updated_at: new Date().toISOString(),
+          };
+        }
+      }
+    }
+
+    set({ tasksById: nextTasksById });
+
     try {
       const res = await taskServiceAdapter.setDate(payload);
+      const returnedTask = res?.task ?? optimistic;
       set((state) => ({
-        tasksById: { ...state.tasksById, [payload.taskId]: res.task },
+        tasksById: { ...state.tasksById, [payload.taskId]: returnedTask },
       }));
       useCountsStore.getState().loadCounts();
-      return res.task;
+      return returnedTask;
     } catch (err) {
-      get().rollbackUpdate(payload.taskId, previousSnapshot);
+      set((state) => ({
+        tasksById: { ...state.tasksById, ...previousSnapshots },
+      }));
       throw err;
     }
   },
+
+
 
   setWaiting: async (payload: { taskId: string; waitingOn: string; followUpDate?: string | null }): Promise<Task> => {
     const existing = get().tasksById[payload.taskId];

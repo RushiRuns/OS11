@@ -247,6 +247,20 @@ export class TaskRepository extends BaseRepository {
     return stmt.all(parentId) as Task[];
   }
 
+  public getAllSubtasksRecursive(parentId: string): Task[] {
+    const result: Task[] = [];
+    const queue = [parentId];
+    while (queue.length > 0) {
+      const currentId = queue.shift()!;
+      const children = this.getSubtasks(currentId);
+      for (const child of children) {
+        result.push(child);
+        queue.push(child.id);
+      }
+    }
+    return result;
+  }
+
   public getMyDay(date: string): Task[] {
     const stmt = this.db.prepare(`
       SELECT * FROM tasks
