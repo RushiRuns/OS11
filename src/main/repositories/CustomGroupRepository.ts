@@ -315,6 +315,16 @@ export class CustomGroupRepository extends BaseRepository {
     `).all(projectId, groupId) as TaskCustomValue[];
   }
 
+  public getValuesForGroup(groupId: string): TaskCustomValue[] {
+    if (!this.hasTaskCustomValuesTable()) return [];
+    return this.db.prepare(`
+      SELECT tcv.*
+      FROM task_custom_values tcv
+      JOIN tasks t ON t.id = tcv.task_id
+      WHERE tcv.group_id = ? AND t.is_trashed = 0
+    `).all(groupId) as TaskCustomValue[];
+  }
+
   public getValue(taskId: string, groupId: string): TaskCustomValue | null {
     const row = this.db.prepare(`
       SELECT * FROM task_custom_values

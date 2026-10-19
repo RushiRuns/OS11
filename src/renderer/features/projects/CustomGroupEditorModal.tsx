@@ -11,6 +11,7 @@ interface CustomGroupEditorModalProps {
   onClose: () => void;
   onSaved?: (group: CustomGroup) => void;
   currentProjectId?: string;
+  viewId?: string;
 }
 
 interface LocalSection {
@@ -28,6 +29,7 @@ export function CustomGroupEditorModal({
   onClose,
   onSaved,
   currentProjectId,
+  viewId: propViewId,
 }: CustomGroupEditorModalProps): React.ReactElement {
   const {
     groups,
@@ -161,14 +163,14 @@ export function CustomGroupEditorModal({
       setIsSubmitting(true);
       await deleteGroup(group.id);
 
-      // If this group was active on the current project, reset groupBy to 'none'
-      if (currentProjectId) {
-        const viewId = `project:${currentProjectId}`;
-        const activeGroup = useViewGroupStore.getState().getActiveCustomGroup(viewId);
+      // If this group was active on the current project/view, reset groupBy to 'none'
+      const targetViewId = propViewId || (currentProjectId ? `project:${currentProjectId}` : null);
+      if (targetViewId) {
+        const activeGroup = useViewGroupStore.getState().getActiveCustomGroup(targetViewId);
         if (activeGroup === group.id) {
-          useViewGroupStore.getState().setActiveCustomGroup(viewId, null);
-          useViewGroupStore.getState().setGroupBy(viewId, 'none');
-          await useCustomGroupStore.getState().setActiveProjectAndGroup(currentProjectId, null);
+          useViewGroupStore.getState().setActiveCustomGroup(targetViewId, null);
+          useViewGroupStore.getState().setGroupBy(targetViewId, 'none');
+          await useCustomGroupStore.getState().setActiveViewAndGroup(targetViewId, null, currentProjectId);
         }
       }
 

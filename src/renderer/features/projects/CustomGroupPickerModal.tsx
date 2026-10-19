@@ -6,23 +6,25 @@ import type { CustomGroup } from '@shared/types/index.js';
 import styles from './CustomGroupPickerModal.module.css';
 
 interface CustomGroupPickerModalProps {
-  projectId: string;
+  viewId?: string;
+  projectId?: string | null;
   isOpen: boolean;
   onClose: () => void;
   onOpenEditor: (group?: CustomGroup | null) => void;
 }
 
 export function CustomGroupPickerModal({
+  viewId: propViewId,
   projectId,
   isOpen,
   onClose,
   onOpenEditor,
 }: CustomGroupPickerModalProps): React.ReactElement {
-  const { loadGroups, markGroupUsed, setActiveProjectAndGroup } = useCustomGroupStore();
+  const { loadGroups, markGroupUsed, setActiveViewAndGroup } = useCustomGroupStore();
   const storeGroups = useCustomGroupStore((state) => state.groups);
   const groups = typeof window === 'undefined' ? useCustomGroupStore.getState().groups : storeGroups;
 
-  const viewId = `project:${projectId}`;
+  const viewId = propViewId || (projectId ? `project:${projectId}` : '');
   const hookActiveGroupId = useViewGroupStore((state) => state.getActiveCustomGroup(viewId));
   const activeGroupId = typeof window === 'undefined' ? useViewGroupStore.getState().getActiveCustomGroup(viewId) : hookActiveGroupId;
   const hookGroupBy = useViewGroupStore((state) => state.getGroupBy(viewId));
@@ -72,7 +74,7 @@ export function CustomGroupPickerModal({
   const handleSelectNone = () => {
     setActiveCustomGroup(viewId, null);
     setGroupBy(viewId, 'none');
-    setActiveProjectAndGroup(projectId, null);
+    setActiveViewAndGroup(viewId, null, projectId);
     onClose();
   };
 
@@ -80,7 +82,7 @@ export function CustomGroupPickerModal({
     await markGroupUsed(group.id);
     setActiveCustomGroup(viewId, group.id);
     setGroupBy(viewId, 'custom');
-    await setActiveProjectAndGroup(projectId, group.id);
+    await setActiveViewAndGroup(viewId, group.id, projectId);
     onClose();
   };
 

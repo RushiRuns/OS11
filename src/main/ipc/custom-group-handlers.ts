@@ -189,6 +189,15 @@ export function registerCustomGroupHandlers(repo = new CustomGroupRepository()):
     }
   });
 
+  ipcMain.handle(IPC.TASK_CUSTOM_VALUES.GET_FOR_GROUP, async (_event, groupId: string) => {
+    try {
+      const data = repo.getValuesForGroup(groupId);
+      return { ok: true, data };
+    } catch (err: unknown) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  });
+
   ipcMain.handle(IPC.TASK_CUSTOM_VALUES.MOVE_TASKS, async (_event, payload: MoveTasksPayload) => {
     try {
       const data = moveTasks(repo, payload);

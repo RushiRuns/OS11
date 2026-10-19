@@ -147,6 +147,7 @@ export const IPC = {
   },
   TASK_CUSTOM_VALUES: {
     GET_FOR_PROJECT: 'task-custom-values:get-for-project',
+    GET_FOR_GROUP: 'task-custom-values:get-for-group',
     MOVE_TASKS: 'task-custom-values:move-tasks',
   },
   MILESTONES: {

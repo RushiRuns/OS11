@@ -17,6 +17,7 @@ import type {
 
 export interface CustomGroupState {
   groups: CustomGroup[];
+  activeViewId: string | null;
   activeProjectId: string | null;
   activeGroupId: string | null;
   overrides: ProjectGroupOverride[];
@@ -26,6 +27,7 @@ export interface CustomGroupState {
   // Actions
   loadGroups: () => Promise<void>;
   setActiveProjectAndGroup: (projectId: string | null, groupId: string | null) => Promise<void>;
+  setActiveViewAndGroup: (viewId: string, groupId: string | null, projectId?: string | null) => Promise<void>;
   createGroup: (payload: CreateCustomGroupPayload) => Promise<CustomGroup>;
   updateGroup: (payload: UpdateCustomGroupPayload) => Promise<CustomGroup>;
   deleteGroup: (groupId: string) => Promise<void>;
@@ -47,6 +49,7 @@ export interface CustomGroupState {
 
 export const useCustomGroupStore = create<CustomGroupState>((set, get) => ({
   groups: [],
+  activeViewId: null,
   activeProjectId: null,
   activeGroupId: null,
   overrides: [],
@@ -65,38 +68,67 @@ export const useCustomGroupStore = create<CustomGroupState>((set, get) => ({
   },
 
   setActiveProjectAndGroup: async (projectId: string | null, groupId: string | null) => {
+    return get().setActiveViewAndGroup(
+      projectId ? `project:${projectId}` : '',
+      groupId,
+      projectId
+    );
+  },
+
+  setActiveViewAndGroup: async (viewId: string, groupId: string | null, projectId?: string | null) => {
     const prev = get();
-    if (prev.activeProjectId === projectId && prev.activeGroupId === groupId) {
+    if (
+      prev.activeViewId === viewId &&
+      prev.activeProjectId === (projectId ?? null) &&
+      prev.activeGroupId === groupId
+    ) {
       return;
     }
 
-    set({ activeProjectId: projectId, activeGroupId: groupId });
+    set({ activeViewId: viewId, activeProjectId: projectId ?? null, activeGroupId: groupId });
 
-    if (!projectId || !groupId) {
+    if (!groupId) {
       set({ overrides: [], taskValues: {} });
       return;
     }
 
     try {
-      const [overrides, values] = await Promise.all([
-        ipc.invoke<ProjectGroupOverride[]>(IPC.PROJECT_GROUP_OVERRIDES.GET_FOR_PROJECT, projectId),
-        ipc.invoke<Array<{ task_id: string; section_id: string }>>(
-          IPC.TASK_CUSTOM_VALUES.GET_FOR_PROJECT,
-          { projectId, groupId }
-        ),
-      ]);
+      if (projectId) {
+        const [overrides, values] = await Promise.all([
+          ipc.invoke<ProjectGroupOverride[]>(IPC.PROJECT_GROUP_OVERRIDES.GET_FOR_PROJECT, projectId),
+          ipc.invoke<Array<{ task_id: string; section_id: string }>>(
+            IPC.TASK_CUSTOM_VALUES.GET_FOR_PROJECT,
+            { projectId, groupId }
+          ),
+        ]);
 
-      const valueMap: Record<string, string> = {};
-      for (const val of values ?? []) {
-        valueMap[val.task_id] = val.section_id;
+        const valueMap: Record<string, string> = {};
+        for (const val of values ?? []) {
+          valueMap[val.task_id] = val.section_id;
+        }
+
+        set({
+          overrides: overrides ?? [],
+          taskValues: valueMap,
+        });
+      } else {
+        const values = await ipc.invoke<Array<{ task_id: string; section_id: string }>>(
+          IPC.TASK_CUSTOM_VALUES.GET_FOR_GROUP,
+          groupId
+        );
+
+        const valueMap: Record<string, string> = {};
+        for (const val of values ?? []) {
+          valueMap[val.task_id] = val.section_id;
+        }
+
+        set({
+          overrides: [],
+          taskValues: valueMap,
+        });
       }
-
-      set({
-        overrides: overrides ?? [],
-        taskValues: valueMap,
-      });
     } catch (err) {
-      console.error('[customGroupStore] Failed to load project group data:', err);
+      console.error('[customGroupStore] Failed to load group data:', err);
     }
   },
 
@@ -241,13 +273,18 @@ export const useCustomGroupStore = create<CustomGroupState>((set, get) => ({
       }),
     }));
 
-    // Reload active project task values if restored section belongs to active group
+    // Reload active project/group task values if restored section belongs to active group
     const { activeProjectId, activeGroupId } = get();
-    if (activeProjectId && activeGroupId === restored.group_id) {
-      const values = await ipc.invoke<Array<{ task_id: string; section_id: string }>>(
-        IPC.TASK_CUSTOM_VALUES.GET_FOR_PROJECT,
-        { projectId: activeProjectId, groupId: activeGroupId }
-      );
+    if (activeGroupId === restored.group_id) {
+      const values = activeProjectId
+        ? await ipc.invoke<Array<{ task_id: string; section_id: string }>>(
+            IPC.TASK_CUSTOM_VALUES.GET_FOR_PROJECT,
+            { projectId: activeProjectId, groupId: activeGroupId }
+          )
+        : await ipc.invoke<Array<{ task_id: string; section_id: string }>>(
+            IPC.TASK_CUSTOM_VALUES.GET_FOR_GROUP,
+            activeGroupId
+          );
       const valMap: Record<string, string> = {};
       for (const v of values ?? []) {
         valMap[v.task_id] = v.section_id;

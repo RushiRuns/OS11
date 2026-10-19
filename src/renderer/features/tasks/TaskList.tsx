@@ -23,9 +23,13 @@ import { useProjectStore } from '../../stores/projectStore.js';
 import { useTagStore } from '../../stores/tagStore.js';
 import { useSelectionStore } from '../../stores/selectionStore.js';
 import { useViewGroupStore } from '../../stores/viewGroupStore.js';
+import { useCustomGroupStore } from '../../stores/customGroupStore.js';
 import { useGroupedTasks, resolveGroupDropMutation } from '../../hooks/useGroupedTasks.js';
 import { TaskCard } from './TaskCard.js';
 import { TaskListHeader } from './TaskListHeader.js';
+import { CustomGroupPickerModal } from '../projects/CustomGroupPickerModal.js';
+import { CustomGroupEditorModal } from '../projects/CustomGroupEditorModal.js';
+import type { CustomGroup } from '@shared/types/CustomGroup.js';
 import { TaskContextMenu, type TaskContextMenuPosition } from './TaskContextMenu.js';
 import { BulkActionBar } from './BulkActionBar.js';
 import { InlineTaskCreator } from './InlineTaskCreator.js';
@@ -273,17 +277,31 @@ export function createTaskListVirtualizerOptions<TElement extends Element>(
 interface DroppableGroupHeaderProps {
   groupKey: string;
   title: string;
+  count?: number;
   isEmpty?: boolean;
   isCollapsed?: boolean;
   onToggle?: () => void;
+  isCustomSection?: boolean;
+  canHide?: boolean;
+  hasOverride?: boolean;
+  onRename?: (newName: string) => void;
+  onHide?: () => void;
+  onResetOverride?: () => void;
 }
 
 function DroppableGroupHeader({
   groupKey,
   title,
+  count,
   isEmpty,
   isCollapsed,
   onToggle,
+  isCustomSection,
+  canHide,
+  hasOverride,
+  onRename,
+  onHide,
+  onResetOverride,
 }: DroppableGroupHeaderProps): React.ReactElement {
   const { setNodeRef, isOver } = useDroppable({
     id: `group-header:${groupKey}`,
@@ -293,17 +311,48 @@ function DroppableGroupHeader({
     },
   });
 
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [renameText, setRenameText] = useState(title);
+  const renameInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setRenameText(title);
+  }, [title]);
+
+  useEffect(() => {
+    if (isRenaming) {
+      renameInputRef.current?.focus();
+      renameInputRef.current?.select();
+    }
+  }, [isRenaming]);
+
+  const handleCommitRename = () => {
+    const trimmed = renameText.trim();
+    setIsRenaming(false);
+    if (trimmed && trimmed !== title) {
+      onRename?.(trimmed);
+    } else {
+      setRenameText(title);
+    }
+  };
+
   return (
     <div
       ref={setNodeRef}
-      className={`${styles.groupHeader} ${isOver ? styles.groupHeaderDropActive : ''} ${isEmpty ? styles.groupHeaderEmpty : ''}`}
+      className={`${styles.groupHeader} ${isOver ? styles.groupHeaderDropActive : ''} ${
+        isEmpty ? styles.groupHeaderEmpty : ''
+      }`}
       role="button"
       tabIndex={0}
       aria-expanded={!isCollapsed}
-      aria-label={`${title}${isEmpty ? ' (empty)' : ''}`}
-      onClick={onToggle}
+      aria-label={`${title}${count !== undefined ? ` (${count})` : ''}${isEmpty ? ' (empty)' : ''}`}
+      onClick={() => {
+        if (!isRenaming) {
+          onToggle?.();
+        }
+      }}
       onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
+        if (!isRenaming && (e.key === 'Enter' || e.key === ' ')) {
           e.preventDefault();
           onToggle?.();
         }
@@ -317,8 +366,99 @@ function DroppableGroupHeader({
           <polyline points="6 9 12 15 18 9" />
         </svg>
       </span>
-      <span>{title}</span>
+      {isRenaming ? (
+        <input
+          ref={renameInputRef}
+          type="text"
+          className={styles.renameInput}
+          value={renameText}
+          maxLength={40}
+          onClick={(e) => e.stopPropagation()}
+          onChange={(e) => setRenameText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              handleCommitRename();
+            } else if (e.key === 'Escape') {
+              setIsRenaming(false);
+              setRenameText(title);
+            }
+          }}
+          onBlur={handleCommitRename}
+        />
+      ) : (
+        <span
+          className={styles.groupHeaderTitle}
+          onDoubleClick={(e) => {
+            if (isCustomSection) {
+              e.stopPropagation();
+              setIsRenaming(true);
+            }
+          }}
+        >
+          {title}
+        </span>
+      )}
+      {count !== undefined && <span className={styles.groupCount}>({count})</span>}
+
+      {isCustomSection && !isRenaming && (
+        <div className={styles.groupHeaderActions} onClick={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            className={styles.groupActionBtn}
+            title="Rename section"
+            aria-label="Rename section"
+            onClick={() => setIsRenaming(true)}
+          >
+            ✏️
+          </button>
+          <button
+            type="button"
+            className={styles.groupActionBtn}
+            title={
+              canHide
+                ? 'Hide section'
+                : 'Cannot hide a section with active tasks. Move or complete tasks first.'
+            }
+            aria-label="Hide section"
+            disabled={!canHide}
+            onClick={onHide}
+          >
+            👁️
+          </button>
+          {hasOverride && (
+            <button
+              type="button"
+              className={styles.groupActionBtn}
+              title="Reset to group default"
+              aria-label="Reset to group default"
+              onClick={onResetOverride}
+            >
+              ↺
+            </button>
+          )}
+        </div>
+      )}
       {isEmpty && <span className={styles.emptyDropHint}>(Drop tasks here)</span>}
+    </div>
+  );
+}
+
+function EmptySectionDropTarget({ groupKey }: { groupKey: string }): React.ReactElement {
+  const { setNodeRef, isOver } = useDroppable({
+    id: `group-header:${groupKey}`,
+    data: {
+      type: 'group-header',
+      groupKey,
+    },
+  });
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={`${styles.emptySectionDropTarget} ${isOver ? styles.emptySectionDropTargetActive : ''}`}
+    >
+      Drop tasks here
     </div>
   );
 }
@@ -408,8 +548,38 @@ export function TaskList({
   const [focusedTaskId, setFocusedTaskId] = useState<string | null>(null);
 
   const isMyDay = propIsMyDayList ?? (activeListId === 'smart_my_day');
-  const [isTimeBlockDragging, setIsTimeBlockDragging] = useState(false);
 
+  // Custom group modal & store states
+  const [isCustomPickerOpen, setIsCustomPickerOpen] = useState(false);
+  const [isCustomEditorOpen, setIsCustomEditorOpen] = useState(false);
+  const [editingGroup, setEditingGroup] = useState<CustomGroup | null>(null);
+
+  const activeCustomGroupId = useViewGroupStore((s) => s.getActiveCustomGroup(activeListId));
+  const isHideEmpty = useViewGroupStore((s) => s.isHideEmpty(activeListId));
+  const { setHideEmpty } = useViewGroupStore.getState();
+
+  const customGroups = useCustomGroupStore((s) => s.groups);
+  const taskCustomValues = useCustomGroupStore((s) => s.taskValues);
+  const { loadGroups, setActiveViewAndGroup, moveTasks, updateSection } = useCustomGroupStore();
+
+  const activeCustomGroup = useMemo(
+    () => customGroups.find((g) => g.id === activeCustomGroupId),
+    [customGroups, activeCustomGroupId]
+  );
+
+  useEffect(() => {
+    if (isMyDay) {
+      loadGroups();
+    }
+  }, [isMyDay, loadGroups]);
+
+  useEffect(() => {
+    if (isMyDay && groupBy === 'custom') {
+      setActiveViewAndGroup(activeListId, activeCustomGroupId);
+    }
+  }, [isMyDay, groupBy, activeListId, activeCustomGroupId, setActiveViewAndGroup]);
+
+  const [isTimeBlockDragging, setIsTimeBlockDragging] = useState(false);
   const parentRef = useRef<HTMLDivElement>(null);
 
   const { setNodeRef: setMyDayListDropRef, isOver: isOverMyDayList } = useDroppable({
@@ -764,6 +934,10 @@ export function TaskList({
     taskTagsByTaskId,
     todayStr,
     includeEmpty: Boolean(draggingTaskId),
+    customSections: isMyDay && groupBy === 'custom' ? activeCustomGroup?.sections : undefined,
+    taskCustomValues: isMyDay && groupBy === 'custom' ? taskCustomValues : undefined,
+    hideEmpty: isMyDay && groupBy === 'custom' ? isHideEmpty : false,
+    isDragging: Boolean(draggingTaskId),
   });
 
   const displayedItems = useMemo(
@@ -902,12 +1076,18 @@ export function TaskList({
         areasById,
         taskTagsByTaskId,
         todayStr,
+        customSections: isMyDay && groupBy === 'custom' ? activeCustomGroup?.sections : undefined,
+        taskCustomValues: isMyDay && groupBy === 'custom' ? taskCustomValues : undefined,
       });
 
       const nextParentId = undefined; // unnest to root of group
       await moveTask(activeId, { parentId: nextParentId, sortOrder: newSortOrder });
 
       if (mutation) {
+        if (mutation.customSectionChange) {
+          const { targetSectionId } = mutation.customSectionChange;
+          await moveTasks([activeId], targetSectionId);
+        }
         if (Object.keys(mutation.updates).length > 0) {
           await updateTask({ id: activeId, ...mutation.updates });
         }
@@ -949,6 +1129,10 @@ export function TaskList({
             sortOrder: newSortOrder,
           });
           if (mutation) {
+            if (mutation.customSectionChange) {
+              const { targetSectionId } = mutation.customSectionChange;
+              await moveTasks([activeId], targetSectionId);
+            }
             if (Object.keys(mutation.updates).length > 0) {
               await updateTask({ id: activeId, ...mutation.updates });
             }
@@ -984,6 +1168,8 @@ export function TaskList({
             areasById,
             taskTagsByTaskId,
             todayStr,
+            customSections: isMyDay && groupBy === 'custom' ? activeCustomGroup?.sections : undefined,
+            taskCustomValues: isMyDay && groupBy === 'custom' ? taskCustomValues : undefined,
           })
         : null;
 
@@ -1007,6 +1193,10 @@ export function TaskList({
     await moveTask(activeId, { parentId: nextParentId, sortOrder: newSortOrder });
 
     if (mutation) {
+      if (mutation.customSectionChange) {
+        const { targetSectionId } = mutation.customSectionChange;
+        await moveTasks([activeId], targetSectionId);
+      }
       if (Object.keys(mutation.updates).length > 0) {
         await updateTask({ id: activeId, ...mutation.updates });
       }
@@ -1100,10 +1290,20 @@ export function TaskList({
           suggestionsCount={calculatedSuggestionsCount}
           groupBy={groupBy}
           isGroupByVisible={isGroupByVisible}
-          onGroupByChange={(opt) => setGroupBy(activeListId, opt)}
+          onGroupByChange={(opt) => {
+            if (opt === 'custom') {
+              setIsCustomPickerOpen(true);
+            } else {
+              setGroupBy(activeListId, opt);
+            }
+          }}
           onToggleGroupBy={() => toggleVisible(activeListId)}
           searchState={search}
           onOpenTaskDetail={handleOpenTaskDetail}
+          activeCustomGroupId={activeCustomGroupId}
+          onOpenCustomPicker={() => setIsCustomPickerOpen(true)}
+          isHideEmpty={isHideEmpty}
+          onToggleHideEmpty={() => setHideEmpty(activeListId, !isHideEmpty)}
         />
 
         {/* Inline Task Creator (Active row rendered at top, resting trigger anchored at bottom) */}
@@ -1222,8 +1422,18 @@ export function TaskList({
                     <DroppableGroupHeader
                       groupKey={group.key}
                       title={group.title}
+                      count={group.items.length}
                       isEmpty={group.items.length === 0}
                       isCollapsed={isGroupCollapsed}
+                      isCustomSection={isMyDay && groupBy === 'custom' && !group.key.endsWith('__unsorted__')}
+                      canHide={isMyDay && groupBy === 'custom' && group.items.length === 0}
+                      onRename={(newName) => {
+                        const sectionId = group.key.replace('custom-section:', '');
+                        updateSection({ id: sectionId, name: newName });
+                      }}
+                      onHide={() => {
+                        setHideEmpty(activeListId, true);
+                      }}
                       onToggle={() => {
                         if (search.isFiltering) {
                           search.setGroupOverride(group.key, isGroupCollapsed);
@@ -1237,7 +1447,7 @@ export function TaskList({
                       data-collapsed={isGroupCollapsed ? 'true' : 'false'}
                     >
                       <div className={styles.collapsibleInner}>
-                        {group.items.length > 0 && (
+                        {group.items.length > 0 ? (
                           <div className={styles.groupedTaskList}>
                             {group.items.map((item) => (
                               <TaskCard
@@ -1265,6 +1475,8 @@ export function TaskList({
                               />
                             ))}
                           </div>
+                        ) : (
+                          isMyDay && groupBy === 'custom' && <EmptySectionDropTarget groupKey={group.key} />
                         )}
                       </div>
                     </div>
@@ -1428,6 +1640,38 @@ export function TaskList({
         onOpenDetail={(t) => onSelectTask?.(t)}
         onDelete={handleDeleteTask}
       />
+
+      {/* Custom Group Modals for My Day */}
+      {isMyDay && isCustomPickerOpen && (
+        <CustomGroupPickerModal
+          viewId={activeListId}
+          isOpen={isCustomPickerOpen}
+          onClose={() => setIsCustomPickerOpen(false)}
+          onOpenEditor={(g) => {
+            setEditingGroup(g ?? null);
+            setIsCustomEditorOpen(true);
+          }}
+        />
+      )}
+
+      {isMyDay && isCustomEditorOpen && (
+        <CustomGroupEditorModal
+          group={editingGroup}
+          isOpen={isCustomEditorOpen}
+          viewId={activeListId}
+          onClose={() => {
+            setIsCustomEditorOpen(false);
+            setEditingGroup(null);
+          }}
+          onSaved={(savedGroup) => {
+            if (!editingGroup) {
+              useViewGroupStore.getState().setActiveCustomGroup(activeListId, savedGroup.id);
+              useViewGroupStore.getState().setGroupBy(activeListId, 'custom');
+              useCustomGroupStore.getState().setActiveViewAndGroup(activeListId, savedGroup.id);
+            }
+          }}
+        />
+      )}
     </div>
   </ViewSearchContext.Provider>
 );

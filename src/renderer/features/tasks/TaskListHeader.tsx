@@ -1,15 +1,14 @@
-import React, { useState, lazy, Suspense } from 'react';
+import React, { useState } from 'react';
 import type { TaskFilterConfig, SortOption, SortDirection } from '../../hooks/useFilteredTasks.js';
 import { Button } from '../../components/Button/Button.js';
 import { Tooltip } from '../../components/Tooltip/Tooltip.js';
-import type { DropdownMenuItemConfig } from '../../components/primitives/DropdownMenu/DropdownMenu.js';
+import { DropdownMenu, type DropdownMenuItemConfig } from '../../components/primitives/DropdownMenu/DropdownMenu.js';
 import type { GroupByOption } from '../../stores/viewGroupStore.js';
 import { GROUP_BY_LABELS } from '../../stores/viewGroupStore.js';
 import type { ViewSearchState } from '../search/ViewSearchContext.js';
 import { ViewSearch } from '../search/ViewSearch.js';
+import { useCustomGroupStore } from '../../stores/customGroupStore.js';
 import styles from './TaskListHeader.module.css';
-
-const DropdownMenu = lazy(() => import('../../components/primitives/DropdownMenu/DropdownMenu.js'));
 
 export interface TaskListHeaderProps {
   title: string;
@@ -28,6 +27,10 @@ export interface TaskListHeaderProps {
   onToggleGroupBy?: () => void;
   searchState?: ViewSearchState;
   onOpenTaskDetail?: (taskId: string) => void;
+  activeCustomGroupId?: string | null;
+  onOpenCustomPicker?: () => void;
+  isHideEmpty?: boolean;
+  onToggleHideEmpty?: () => void;
 }
 
 export function TaskListHeader({
@@ -47,8 +50,22 @@ export function TaskListHeader({
   onToggleGroupBy,
   searchState,
   onOpenTaskDetail,
+  activeCustomGroupId,
+  onOpenCustomPicker,
+  isHideEmpty = false,
+  onToggleHideEmpty,
 }: TaskListHeaderProps): React.ReactElement {
   const [isFilterExpanded, setIsFilterExpanded] = useState(false);
+
+  const customGroups = useCustomGroupStore((state) => state.groups);
+  const activeCustomGroup = customGroups.find((g) => g.id === activeCustomGroupId);
+
+  const customTriggerLabel =
+    groupBy === 'custom'
+      ? activeCustomGroup
+        ? `Custom: ${activeCustomGroup.name}`
+        : 'Custom'
+      : GROUP_BY_LABELS[groupBy ?? 'none'];
 
   const menuItems: (DropdownMenuItemConfig | 'separator')[] = [
     {
@@ -66,6 +83,15 @@ export function TaskListHeader({
       label: 'Group by',
       onClick: () => onToggleGroupBy?.(),
     },
+    ...(groupBy === 'custom' && onToggleHideEmpty
+      ? [
+          {
+            id: 'hide_empty_sections',
+            label: isHideEmpty ? 'Hide empty sections ✓' : 'Hide empty sections',
+            onClick: () => onToggleHideEmpty(),
+          } as DropdownMenuItemConfig,
+        ]
+      : []),
     'separator',
     {
       id: 'email_list',
@@ -116,24 +142,33 @@ export function TaskListHeader({
     });
   }, []);
 
-  const GROUP_BY_OPTIONS: GroupByOption[] = [
-    'none',
-    'time',
-    'date',
-    'tag',
-    'project',
-    'area',
-    'priority',
-  ];
+  const GROUP_BY_OPTIONS: GroupByOption[] = React.useMemo(() => {
+    if (isMyDayList || title === 'My Day') {
+      return ['none', 'custom', 'time', 'date', 'tag', 'project', 'area', 'priority'];
+    }
+    return ['none', 'time', 'date', 'tag', 'project', 'area', 'priority'];
+  }, [isMyDayList, title]);
 
   const groupByMenuItems: DropdownMenuItemConfig[] = React.useMemo(
     () =>
-      GROUP_BY_OPTIONS.map((opt) => ({
-        id: `groupby-${opt}`,
-        label: `${GROUP_BY_LABELS[opt]}${groupBy === opt ? ' ✓' : ''}`,
-        onClick: () => onGroupByChange?.(opt),
-      })),
-    [groupBy, onGroupByChange]
+      GROUP_BY_OPTIONS.map((opt) => {
+        let label = GROUP_BY_LABELS[opt];
+        if (opt === 'custom' && activeCustomGroup) {
+          label = `Custom: ${activeCustomGroup.name}`;
+        }
+        return {
+          id: `groupby-${opt}`,
+          label: `${label}${groupBy === opt ? ' ✓' : ''}`,
+          onClick: () => {
+            if (opt === 'custom') {
+              onOpenCustomPicker?.();
+            } else {
+              onGroupByChange?.(opt);
+            }
+          },
+        };
+      }),
+    [GROUP_BY_OPTIONS, groupBy, activeCustomGroup, onOpenCustomPicker, onGroupByChange]
   );
 
   return (
@@ -155,15 +190,49 @@ export function TaskListHeader({
           {isGroupByVisible && (
             <div className={styles.groupByControl}>
               <label className={styles.groupByLabel}>Group by:</label>
-              <Suspense fallback={null}>
+              {groupBy === 'custom' ? (
+                <div className={styles.groupTriggerGroup}>
+                  <button
+                    type="button"
+                    className={styles.groupTriggerBtn}
+                    aria-label={`Group by: ${customTriggerLabel}`}
+                    onClick={() => onOpenCustomPicker?.()}
+                  >
+                    <span>{customTriggerLabel}</span>
+                  </button>
+                  <DropdownMenu
+                    trigger={
+                      <button
+                        type="button"
+                        className={styles.groupTriggerChevronBtn}
+                        aria-label="More grouping options"
+                      >
+                        <svg
+                          width="12"
+                          height="12"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <polyline points="6 9 12 15 18 9" />
+                        </svg>
+                      </button>
+                    }
+                    items={groupByMenuItems}
+                    align="end"
+                    compact
+                  />
+                </div>
+              ) : (
                 <DropdownMenu
                   trigger={
                     <button
                       type="button"
                       className={styles.groupTriggerBtn}
-                      aria-label={`Group by: ${GROUP_BY_LABELS[groupBy ?? 'none']}`}
+                      aria-label={`Group by: ${customTriggerLabel}`}
                     >
-                      <span>{GROUP_BY_LABELS[groupBy ?? 'none']}</span>
+                      <span>{customTriggerLabel}</span>
                       <svg
                         width="12"
                         height="12"
@@ -180,7 +249,7 @@ export function TaskListHeader({
                   align="end"
                   compact
                 />
-              </Suspense>
+              )}
             </div>
           )}
 
@@ -260,8 +329,8 @@ export function TaskListHeader({
             </>
           )}
 
-          <Suspense
-            fallback={
+          <DropdownMenu
+            trigger={
               <Button
                 variant="ghost"
                 size="sm"
@@ -280,31 +349,9 @@ export function TaskListHeader({
                 </svg>
               </Button>
             }
-          >
-            <DropdownMenu
-              trigger={
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className={styles.iconBtn}
-                  aria-label="List options"
-                >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                  >
-                    <circle cx="12" cy="12" r="1.75" />
-                    <circle cx="19" cy="12" r="1.75" />
-                    <circle cx="5" cy="12" r="1.75" />
-                  </svg>
-                </Button>
-              }
-              items={menuItems}
-              align="end"
-            />
-          </Suspense>
+            items={menuItems}
+            align="end"
+          />
         </div>
       </div>
 
