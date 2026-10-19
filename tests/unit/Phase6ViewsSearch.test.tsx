@@ -313,9 +313,10 @@ describe('Phase 6 Views Search Integration', () => {
 
       expect(html).toContain('aria-label="Search Work Area"');
       expect(html).toContain('+ New Project');
-      // Verify Projects section below loose tasks is rendered and untouched
+      // Verify Projects section is rendered and loose tasks header is absent
       expect(html).toContain('Alpha Project');
-      expect(html).toContain('Loose Tasks');
+      expect(html).toContain('Projects');
+      expect(html).not.toContain('Loose Tasks');
     });
   });
 });
