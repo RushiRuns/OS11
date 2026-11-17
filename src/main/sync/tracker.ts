@@ -45,6 +45,17 @@ const clockCache = new WeakMap<Database.Database, HlcClock>();
 
 const ENTITY_ORDER = new Map(SYNCED_ENTITIES.map((e, i) => [e.entity, i]));
 
+const outboxListeners = new Set<() => void>();
+
+/**
+ * Called after tracking wrote something new to the outbox, so a sync session can send it. The listener must not read
+ * the outbox at once: the write may still be inside a transaction that is not committed (set a timer instead).
+ */
+export function onOutboxGrew(listener: () => void): () => void {
+  outboxListeners.add(listener);
+  return () => outboxListeners.delete(listener);
+}
+
 /** True when this database has the sync tables and triggers (migrations 0019 and 0021). Older schemas are skipped. */
 export function hasTracking(handle: Database.Database): boolean {
   const db = unwrapDatabase(handle);
@@ -177,7 +188,56 @@ export function flushDirty(handle: Database.Database, options: TrackerOptions = 
     }
     return { examined: marked.length, queued };
   });
-  return run();
+  const result = run();
+  if (result.queued > 0) {
+    for (const listener of outboxListeners) {
+      try {
+        listener();
+      } catch {
+        // a listener that fails must not break tracking
+      }
+    }
+  }
+  return result;
+}
+
+/**
+ * For changes that came from the other device: marks every row they touched as already known, without queueing
+ * anything (the other device made these changes, it must not be sent them back). A row that is gone gets a tombstone at
+ * `removedAtHlc` (its data kept next to it), unless it already has an equal or newer one. Rows that were marked but
+ * are still there get their shadow brought up to date. Call it right after applying one change, with nothing else
+ * marked (tracking of local writes is flushed before a batch is applied).
+ */
+export function absorbRemoteWrites(handle: Database.Database, options: { removedAtHlc?: string; now?: () => number } = {}): number {
+  const db = unwrapDatabase(handle);
+  if (!hasTracking(db)) return 0;
+  const marked = db.prepare('SELECT entity, entity_id FROM sync_dirty').all() as Array<{ entity: string; entity_id: string }>;
+  if (marked.length === 0) return 0;
+  const st = prepare(db);
+  const nowIso = new Date((options.now ?? Date.now)()).toISOString();
+  const upsertTombstone = db.prepare(
+    `INSERT INTO sync_tombstone (entity, entity_id, hlc, deleted_at, snapshot) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(entity, entity_id) DO UPDATE SET hlc = excluded.hlc, deleted_at = excluded.deleted_at, snapshot = COALESCE(sync_tombstone.snapshot, excluded.snapshot)
+     WHERE excluded.hlc > sync_tombstone.hlc`
+  );
+  for (const { entity, entity_id } of marked) {
+    const def = getEntityDef(entity);
+    if (def) {
+      const current = readSyncedRow(db, def, entity_id);
+      if (current === null) {
+        const shadowRow = st.getShadow.get(entity, entity_id) as { data: string } | undefined;
+        if (shadowRow) {
+          const hlc = options.removedAtHlc ?? getClock(db).tick();
+          upsertTombstone.run(entity, entity_id, hlc, nowIso, def.link ? '{}' : shadowRow.data);
+          st.dropShadow.run(entity, entity_id);
+        }
+      } else {
+        st.putShadow.run(entity, entity_id, JSON.stringify(current));
+      }
+    }
+    st.clearDirty.run(entity, entity_id);
+  }
+  return marked.length;
 }
 
 /** `flushDirty` for places that must not fail: a tracking problem is logged and the marks stay for the next try. */

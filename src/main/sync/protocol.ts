@@ -27,7 +27,11 @@ export type ErrorCode =
   | 'auth_required'
   | 'auth_failed'
   | 'version_mismatch'
-  | 'bad_frame';
+  | 'bad_frame'
+  /** The phone's clock is more than a day ahead: nothing of this batch was applied (SYNC.md section 4). */
+  | 'clock_skew'
+  /** The phone asked for a full snapshot, which is not built yet (same code the Android session answers with). */
+  | 'resync_unsupported';
 
 /** WebSocket close codes this server uses. */
 export const CLOSE = {
@@ -71,6 +75,8 @@ export type SyncLogEvent =
   | { event: 'authenticated'; deviceId: string }
   | { event: 'refused'; code: ErrorCode; deviceId?: string }
   | { event: 'session_end'; deviceId?: string }
+  | { event: 'applied'; deviceId: string; applied: number; ignored: number; parked: number; rejected: number }
+  | { event: 'note'; deviceId?: string; message: string }
   | { event: 'tls_error'; message: string }
   | { event: 'error'; message: string };
 
