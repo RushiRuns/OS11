@@ -27,6 +27,10 @@ export interface SessionHandler {
   onFrame(frame: Frame): void | Promise<void>;
   /** The connection is gone. */
   onClose(): void;
+  /** Called after a local write: send what is new. */
+  poll?(): void | Promise<void>;
+  /** Called by a timer while an answer is overdue: send the unanswered frame again. */
+  retry?(): void | Promise<void>;
 }
 
 export interface SessionPeer {
@@ -104,6 +108,16 @@ export class ServerAuthGate {
         if (this.stage === 'open') await this.session?.onFrame(frame);
         else this.refuse('auth_required', 'Answer the challenge before sending anything else');
     }
+  }
+
+  /** After a local write: lets the session send what is new. Does nothing before the phone is accepted. */
+  async pollSession(): Promise<void> {
+    if (this.stage === 'open') await this.session?.poll?.();
+  }
+
+  /** While an answer is overdue: lets the session send the unanswered frame again. */
+  async retrySession(): Promise<void> {
+    if (this.stage === 'open') await this.session?.retry?.();
   }
 
   /** The connection went away (any reason). */

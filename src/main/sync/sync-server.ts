@@ -36,6 +36,8 @@ export interface SyncServerOptions {
     handshakeTimeoutMs?: number;
     /** How often a silent connection is pinged; one that does not answer by the next round is dropped. */
     pingIntervalMs?: number;
+    /** How often an unanswered batch is sent again (the phone does the same, SYNC.md section 10). */
+    retryEveryMs?: number;
     maxFrameBytes?: number;
   };
 }
@@ -51,12 +53,15 @@ interface Connection {
   ws: WebSocket;
   gate: ServerAuthGate;
   alive: boolean;
+  /** Everything that touches the session (frames, timers) runs one after the other through this. */
+  queue: Promise<void>;
 }
 
 export class SyncServer {
   private httpsServer: https.Server | null = null;
   private wss: WebSocketServer | null = null;
   private heartbeat: NodeJS.Timeout | null = null;
+  private retryTimer: NodeJS.Timeout | null = null;
   private readonly connections = new Set<Connection>();
   private unauthenticated = 0;
   private boundPort: number | null = null;
@@ -132,6 +137,8 @@ export class SyncServer {
     this.boundPort = (server.address() as { port: number }).port;
     this.heartbeat = setInterval(() => this.checkAlive(), limits.pingIntervalMs ?? 30_000);
     this.heartbeat.unref();
+    this.retryTimer = setInterval(() => this.eachSession((gate) => gate.retrySession()), limits.retryEveryMs ?? 5_000);
+    this.retryTimer.unref();
     log({ event: 'listening', host, port: this.boundPort });
     return { host, port: this.boundPort };
   }
@@ -139,6 +146,8 @@ export class SyncServer {
   async stop(): Promise<void> {
     if (this.heartbeat) clearInterval(this.heartbeat);
     this.heartbeat = null;
+    if (this.retryTimer) clearInterval(this.retryTimer);
+    this.retryTimer = null;
     const server = this.httpsServer;
     const wss = this.wss;
     this.httpsServer = null;
@@ -153,6 +162,18 @@ export class SyncServer {
         server.close(() => resolve());
         server.closeAllConnections?.();
       });
+    }
+  }
+
+  /** Tells every connected phone's session that something new is in the outbox: send it. */
+  pollSessions(): void {
+    this.eachSession((gate) => gate.pollSession());
+  }
+
+  private eachSession(step: (gate: ServerAuthGate) => Promise<void>): void {
+    for (const c of this.connections) {
+      if (!c.gate.authenticated) continue;
+      c.queue = c.queue.then(() => step(c.gate)).catch((err) => this.options.log?.({ event: 'error', message: `A session step failed: ${err instanceof Error ? err.message : String(err)}` }));
     }
   }
 
@@ -208,17 +229,16 @@ export class SyncServer {
         this.options.sessionFactory ?? handshakeSessionFactory({ registry: this.options.registry, desktopDeviceId: this.options.desktop.deviceId, log }),
       log,
     });
-    const connection: Connection = { ws, gate, alive: true };
+    const connection: Connection = { ws, gate, alive: true, queue: Promise.resolve() };
     this.connections.add(connection);
 
     const timer = setTimeout(() => gate.timeOut(), limits.handshakeTimeoutMs ?? 15_000);
     timer.unref();
 
     // Frames are handled one at a time, in the order they came, even though some steps (pairing) wait for the
-    // credential store.
-    let queue: Promise<void> = Promise.resolve();
+    // credential store. Timers of the session go through the same queue.
     ws.on('message', (data, isBinary) => {
-      queue = queue
+      connection.queue = connection.queue
         .then(async () => {
           if (gate.finished) return;
           if (isBinary) {
@@ -237,6 +257,7 @@ export class SyncServer {
           if (gate.authenticated) {
             clearTimeout(timer);
             release();
+            this.replaceOlderConnections(connection);
           }
         })
         .catch((err) => {
@@ -257,6 +278,15 @@ export class SyncServer {
       this.connections.delete(connection);
       if (wasAuthenticated) log({ event: 'session_end', deviceId: id });
     });
+  }
+
+  /** A phone that connects again has dropped its old connection; do not keep two sessions with one phone. */
+  private replaceOlderConnections(current: Connection): void {
+    const id = current.gate.deviceId;
+    if (id === null) return;
+    for (const other of this.connections) {
+      if (other !== current && other.gate.deviceId === id && other.gate.authenticated) other.ws.close(CLOSE.NORMAL, 'replaced');
+    }
   }
 
   private checkAlive(): void {

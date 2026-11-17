@@ -1,14 +1,19 @@
 import os from 'node:os';
 import type Database from 'better-sqlite3';
 import type { SessionFactory } from './auth-gate.js';
+import { unwrapDatabase } from './db-handle.js';
 import { listLanAddresses, pickAdvertisedHost, type LanAddress } from './lan-address.js';
 import { buildPairingPayload, encodePairingPayload, type PairingPayload } from './pairing-payload.js';
 import { PairingToken } from './pairing-token.js';
 import { PeerRegistry, type PairedPeer } from './peers.js';
+import { DesktopPeerStore } from './peer-store.js';
 import { DEFAULT_PORT, type SyncLogger } from './protocol.js';
+import { RemoteWriter, type BatchSummary } from './remote-writer.js';
 import type { SecretStore } from './secret-store.js';
+import { createSyncSessionFactory } from './session-adapter.js';
 import { SyncServer } from './sync-server.js';
-import { getDeviceId } from './tracker.js';
+import type { SessionOptions } from './sync-session.js';
+import { getDeviceId, onOutboxGrew } from './tracker.js';
 import { loadOrCreateTlsIdentity } from './tls-identity.js';
 
 /**
@@ -25,13 +30,30 @@ export interface SyncStatus {
   /** The address that goes into the QR code; null when this computer is not on a network. */
   advertisedHost: LanAddress | null;
   addresses: LanAddress[];
-  peers: PairedPeer[];
+  peers: SyncPeerStatus[];
   /** Phones connected right now and past the challenge. */
   connectedPeers: number;
+  /** Changes from a phone that wait for a row that has not arrived yet (they are applied when it does). */
+  waitingChanges: number;
+  /** Changes from a phone that this desktop's tables refused; they are set aside in the conflict log, not lost silently. */
+  rejectedChanges: number;
   /** Why the server is not running, in words for the user; null when it is, or has not been asked to. */
   error: string | null;
   /** When a new certificate had to be made although one existed, why: phones paired before must pair again. */
   certificateReplacedBecause: string | null;
+}
+
+/** A paired phone as the Settings page shows it. */
+export interface SyncPeerStatus extends PairedPeer {
+  /** ISO time of the last batch exchanged with this phone (either way); null if none yet. */
+  lastSyncedAt: string | null;
+  /**
+   * Set when the phone's clock is more than a day ahead of this computer's, so its changes were refused. In words for
+   * the user. "Apply anyway" (`applyAnyway`) accepts them; fixing the date on either device makes it go away.
+   */
+  clockWarning: string | null;
+  /** True after "Apply anyway", until that phone's connection ends. */
+  applyingAnyway: boolean;
 }
 
 export type PairingCode =
@@ -48,8 +70,12 @@ export interface SyncServiceOptions {
   host?: string;
   port?: number;
   log?: SyncLogger;
-  /** The session that takes over after authentication. */
+  /** Replaces the sync session (for tests of the server alone). By default the real one: batches in both directions. */
   sessionFactory?: SessionFactory;
+  /** Limits of the real session (batch size, resend time). For tests. */
+  session?: SessionOptions;
+  /** How long after a local change the phones are told about it, so a burst of edits goes out as one batch. Default 300 ms. */
+  pushDelayMs?: number;
   now?: () => number;
   /** For tests: which network adapters to look at. */
   interfaces?: () => ReturnType<typeof os.networkInterfaces>;
@@ -65,17 +91,113 @@ export class SyncService {
   private error: string | null = null;
   private replacedBecause: string | null = null;
   private readonly listeners = new Set<() => void>();
+  private readonly appliedListeners = new Set<(peerId: string, summary: BatchSummary) => void>();
   private starting: Promise<SyncStatus> | null = null;
+  private readonly db: Database.Database;
+  private readonly writer: RemoteWriter;
+  private readonly store: DesktopPeerStore;
+  /** Phones for which the user chose "Apply anyway": their clock is accepted until their connection ends. */
+  private readonly skewAllowed = new Set<string>();
+  private stopWatchingOutbox: (() => void) | null = null;
+  private pushTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly options: SyncServiceOptions) {
+    this.db = unwrapDatabase(options.db);
     this.registry = new PeerRegistry(options.db, options.secrets);
     this.token = new PairingToken({ now: options.now, onRotate: () => this.emit() });
+    this.writer = new RemoteWriter(this.db, options.now);
+    this.store = new DesktopPeerStore(this.db, this.writer, {
+      now: options.now,
+      allowSkew: (peerId) => this.skewAllowed.has(peerId),
+      onApplied: (peerId, summary) => this.batchApplied(peerId, summary),
+    });
   }
 
   /** Called whenever something the page shows may have changed. Returns a function that stops the calls. */
   onChange(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  }
+
+  /** Called after a batch from a phone was applied and committed, so the screens can read the data again. */
+  onApplied(listener: (peerId: string, summary: BatchSummary) => void): () => void {
+    this.appliedListeners.add(listener);
+    return () => this.appliedListeners.delete(listener);
+  }
+
+  private batchApplied(peerId: string, summary: BatchSummary): void {
+    this.clearClockWarning(peerId);
+    this.options.log?.({ event: 'applied', deviceId: peerId, ...summary });
+    for (const listener of this.appliedListeners) {
+      try {
+        listener(peerId, summary);
+      } catch {
+        // a listener that fails must not stop the others, or the sync
+      }
+    }
+    this.emit();
+  }
+
+  // --- the phone's clock ------------------------------------------------------------------------------------------
+
+  private clockWarningOf(peerId: string): string | null {
+    const row = this.db.prepare('SELECT value FROM sync_meta WHERE key = ?').get(`clock_skew:${peerId}`) as { value: string } | undefined;
+    return row?.value ?? null;
+  }
+
+  private recordClockWarning(peerId: string, message: string): void {
+    this.db.prepare('INSERT INTO sync_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(`clock_skew:${peerId}`, message);
+  }
+
+  private clearClockWarning(peerId: string): void {
+    this.db.prepare('DELETE FROM sync_meta WHERE key = ?').run(`clock_skew:${peerId}`);
+  }
+
+  /**
+   * "Apply anyway": accept this phone's changes although its clock is more than a day ahead. It holds until the
+   * phone's connection ends, so one tap covers the whole sync. The phone tries again on its own.
+   */
+  applyAnyway(peerId: string): void {
+    this.skewAllowed.add(peerId);
+    this.emit();
+  }
+
+  // --- sending what changed here ----------------------------------------------------------------------------------
+
+  /** A local change was tracked: after a short pause (never inside the write itself) the connected phones are offered it. */
+  private schedulePush(): void {
+    if (this.pushTimer) return;
+    this.pushTimer = setTimeout(() => {
+      this.pushTimer = null;
+      try {
+        this.server?.pollSessions();
+      } catch {
+        // the next change, or the resend timer, tries again
+      }
+    }, this.options.pushDelayMs ?? 300);
+    this.pushTimer.unref?.();
+  }
+
+  private buildSessionFactory(): SessionFactory {
+    if (this.options.sessionFactory) return this.options.sessionFactory;
+    const inner = createSyncSessionFactory({
+      store: this.store,
+      registry: this.registry,
+      log: this.options.log,
+      options: this.options.session,
+      onClockSkew: (peerId) => {
+        this.recordClockWarning(peerId, "This phone's clock is more than a day ahead of this computer's, so its changes were not applied. Check the date and time on both, or choose Apply anyway.");
+        this.emit();
+      },
+    });
+    return (peer) => {
+      try {
+        this.writer.purgeStalePending(); // changes that waited more than 14 days for a row that never came
+      } catch {
+        // housekeeping only
+      }
+      return inner(peer);
+    };
   }
 
   private emit(): void {
@@ -109,17 +231,20 @@ export class SyncService {
         registry: this.registry,
         pairingToken: this.token,
         desktop: { deviceId: getDeviceId(this.options.db), name: this.options.deviceName ?? os.hostname() },
-        sessionFactory: this.options.sessionFactory,
+        sessionFactory: this.buildSessionFactory(),
         host: this.options.host,
         port: this.options.port ?? DEFAULT_PORT,
         limits: this.options.limits,
         log: (event) => {
           userLog(event);
+          if (event.event === 'session_end' && event.deviceId) this.skewAllowed.delete(event.deviceId);
           if (event.event === 'paired' || event.event === 'authenticated' || event.event === 'session_end') this.emit();
         },
       });
       await server.start();
       this.server = server;
+      this.stopWatchingOutbox?.();
+      this.stopWatchingOutbox = onOutboxGrew(() => this.schedulePush());
     } catch (err) {
       this.server = null;
       this.error = err instanceof Error ? err.message : String(err);
@@ -131,6 +256,11 @@ export class SyncService {
   async stop(): Promise<void> {
     const server = this.server;
     this.server = null;
+    this.stopWatchingOutbox?.();
+    this.stopWatchingOutbox = null;
+    if (this.pushTimer) clearTimeout(this.pushTimer);
+    this.pushTimer = null;
+    this.skewAllowed.clear();
     await server?.stop();
     this.emit();
   }
@@ -143,11 +273,23 @@ export class SyncService {
       fingerprint: this.fingerprint,
       advertisedHost: pickAdvertisedHost(interfaces),
       addresses: listLanAddresses(interfaces),
-      peers: this.registry.list(),
+      peers: this.registry.list().map((peer) => ({
+        ...peer,
+        lastSyncedAt: this.lastSyncedAt(peer.id),
+        clockWarning: this.clockWarningOf(peer.id),
+        applyingAnyway: this.skewAllowed.has(peer.id),
+      })),
       connectedPeers: this.server?.authenticatedCount ?? 0,
+      waitingChanges: this.writer.pendingCount(),
+      rejectedChanges: (this.db.prepare("SELECT COUNT(*) AS n FROM sync_conflict_log WHERE field = '__rejected__'").get() as { n: number }).n,
       error: this.error,
       certificateReplacedBecause: this.replacedBecause,
     };
+  }
+
+  private lastSyncedAt(peerId: string): string | null {
+    const row = this.db.prepare('SELECT last_synced_at AS at FROM sync_peer_state WHERE peer_device_id = ?').get(peerId) as { at: string | null } | undefined;
+    return row?.at ?? null;
   }
 
   /** The code to show as a QR code now. It stops working when used, after five minutes, or when a new one is asked for. */
@@ -175,6 +317,8 @@ export class SyncService {
   /** Forgets a phone: it has to scan a new code to sync again. */
   async unpair(deviceId: string): Promise<void> {
     await this.registry.unpair(deviceId);
+    this.skewAllowed.delete(deviceId);
+    this.clearClockWarning(deviceId);
     this.server?.kick(deviceId);
     this.emit();
   }
