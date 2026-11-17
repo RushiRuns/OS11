@@ -67,6 +67,26 @@ export function loadRow(db: Database.Database, entity: string, id: string): Reco
 }
 
 /** The first row that `fields` point at and that is not here, or null. A change waits for it (SYNC.md section 7). */
+/**
+ * The synced fields a new row cannot exist without (a task's title, a project's name: columns that cannot be empty and have no
+ * default) that the fields at hand do not give. A change that carries only some fields of a row this device has never seen
+ * (the phone changing "My Day" on a task whose creation was never sent here) must not make a row out of them: the row would
+ * be empty, and it would stay in the owner's lists.
+ */
+export function missingRequiredFields(db: Database.Database, entity: string, fields: Record<string, unknown>): string[] {
+  const def = getEntityDef(entity);
+  if (!def || def.link) return [];
+  const cols = columnsOf(db, def.table);
+  const missing: string[] = [];
+  for (const field of def.fields) {
+    if (field.constant !== undefined && !field.columns) continue;
+    const column = cols.find((c) => c.name === field.name);
+    if (!column || column.pk || !column.notnull || column.dflt_value !== null) continue;
+    if (fields[field.name] === undefined || fields[field.name] === null) missing.push(field.name);
+  }
+  return missing;
+}
+
 export function findMissingParent(db: Database.Database, entity: string, id: string, fields: Record<string, unknown>): MissingParent | null {
   const text = (name: string): string | null => {
     const v = fields[name];

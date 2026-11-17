@@ -262,3 +262,13 @@ The session follows SYNC.md sections 5 and 6 and is a port of the Android `SyncS
   nothing new left it at the time of the last batch).
 - **Still open:** an unreadable item that is alone in a batch keeps the cursor where it is and is resent every session; it is
   only noted in the log, not counted as refused on the page.
+- **Found in the same test: empty rows.** After the "localdev" change was accepted, six changes that set only `my_day_date` on
+  tasks this computer had never received created six tasks with an empty title in the owner's real database (visible in My
+  Day). Cause: the phone sends only changes made since it last synced with any computer, and the first-pairing full snapshot of
+  SYNC.md section 8 ("First pairing and resync": every row with its clocks) is built on neither side, so tasks that
+  existed on the phone before it was paired with this computer never arrive whole. **Fix (desktop):** a change that lacks a
+  field a new row cannot exist without (a task's title, a project's name) now waits in `sync_pending` for the rest, instead of
+  creating an empty row; it is applied when the creation arrives, together with later edits of that row, in order. The six
+  rows already made were left alone on purpose: deleting them here would be tracked and sent to the phone as a delete of real
+  tasks. **Still open (needs the phone):** the full snapshot on first pairing. Until it exists, tasks made on the phone before
+  pairing do not appear here.

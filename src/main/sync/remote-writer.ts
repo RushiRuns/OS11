@@ -4,7 +4,7 @@ import type { SyncItem } from './change-codec.js';
 import { unwrapDatabase } from './db-handle.js';
 import { ClockSkewError, SEED_HLC, compareHlc, parseHlc } from './hlc.js';
 import { getGroupName } from './merge-groups.js';
-import { findMissingParent, loadRow, removeRow, rowExists, saveRow, type MissingParent, type WriteContext } from './remote-entities.js';
+import { findMissingParent, loadRow, missingRequiredFields, removeRow, rowExists, saveRow, type MissingParent, type WriteContext } from './remote-entities.js';
 import { isVisible, planRemoteApply, type Change, type RowState } from './remote-apply.js';
 import { getEntityDef, wireFieldNames } from './synced-fields.js';
 import { absorbRemoteWrites, flushDirty, getClock, getDeviceId } from './tracker.js';
@@ -167,11 +167,17 @@ export class RemoteWriter {
           this.db
             .prepare("SELECT waiting_for_entity AS entity, waiting_for_entity_id AS id FROM sync_pending WHERE entity = ? AND entity_id = ? AND id NOT LIKE 'restore:%' ORDER BY rowid")
             .all(entity, id) as Array<{ entity: string; id: string }>
-        ).find((p) => !rowExists(this.db, p.entity, p.id));
+        ).find((p) => !(p.entity === entity && p.id === id) && !rowExists(this.db, p.entity, p.id)); // (one waiting for this very row is waiting for this change)
         if (ahead) {
           this.park(change, { entity: ahead.entity, id: ahead.id, field: null, onDelete: 'cascade' });
           return 'parked';
         }
+      }
+      // Only some of the fields of a row this device has never seen: it waits for the rest (the creation, which may still
+      // come) instead of becoming an empty row.
+      if (stored === null && snapshot === null && missingRequiredFields(this.db, entity, full).length > 0) {
+        this.park(change, { entity, id, field: null, onDelete: 'cascade' });
+        return 'parked';
       }
       let afterSave: (() => void) | null = null;
       if (entity === 'tags') {

@@ -281,6 +281,43 @@ describe("Applying the phone's changes (SYNC.md sections 5 to 7, Android ADR-A18
     });
   });
 
+  describe('a change that carries only some fields of a row this device has never seen', () => {
+    it('does not make an empty row out of it: it waits for the creation, which may still come', () => {
+      // what the phone sent on 2026-11-17: "My Day" for a task whose creation was never sent to this computer
+      expect(apply(upsert('tasks', 'ghost', { my_day_date: ['2026-11-17', H(10)] }))).toEqual(['parked']);
+      expect(task('ghost')).toBeUndefined();
+      expect(d.raw.prepare("SELECT COUNT(*) AS n FROM tasks WHERE title = ''").get()).toEqual({ n: 0 });
+      expect(d.writer.pendingCount()).toBe(1);
+      expect(d.outbox()).toEqual([]);
+    });
+
+    it('applies it after the creation arrives, the later clock winning as usual', () => {
+      apply(upsert('tasks', 'ghost', { my_day_date: ['2026-11-17', H(30)] }));
+      apply(upsert('tasks', 'ghost', { title: ['The real task', H(10)], my_day_date: [null, H(10)], notes: ['kept', H(10)] }));
+      expect(task('ghost')).toMatchObject({ title: 'The real task', notes: 'kept', my_day_date: '2026-11-17' });
+      expect(d.writer.pendingCount()).toBe(0);
+    });
+
+    it('also holds back later edits of that row, and applies them in order once the creation is here', () => {
+      apply(upsert('tasks', 'ghost', { my_day_date: ['2026-11-17', H(30)] }), upsert('tasks', 'ghost', { notes: ['later note', H(40)] }));
+      expect(task('ghost')).toBeUndefined();
+      expect(d.writer.pendingCount()).toBe(2);
+      apply(upsert('tasks', 'ghost', { title: ['T', H(10)] }));
+      expect(task('ghost')).toMatchObject({ title: 'T', notes: 'later note', my_day_date: '2026-11-17' });
+    });
+
+    it('applies to every kind of row the same way: a section with no name, a project with no name', () => {
+      expect(apply(upsert('projects', 'p-ghost', { status: ['active', H(10)] }))).toEqual(['parked']);
+      expect(d.raw.prepare("SELECT COUNT(*) AS n FROM projects WHERE id = 'p-ghost'").get()).toEqual({ n: 0 });
+    });
+
+    it('still applies a change to a row that is here, whatever fields it carries', () => {
+      apply(upsert('tasks', 't1', { title: ['T', H(1)] }));
+      expect(apply(upsert('tasks', 't1', { my_day_date: ['2026-11-17', H(10)] }))).toEqual(['applied']);
+      expect(task('t1')).toMatchObject({ title: 'T', my_day_date: '2026-11-17' });
+    });
+  });
+
   describe('reminders that come from the phone', () => {
     const reminder = (id: string) => d.raw.prepare('SELECT remind_at, is_triggered FROM reminders WHERE id = ?').get(id) as { remind_at: string; is_triggered: number } | undefined;
     const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
