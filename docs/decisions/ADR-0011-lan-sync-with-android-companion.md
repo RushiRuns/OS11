@@ -246,3 +246,19 @@ The session follows SYNC.md sections 5 and 6 and is a port of the Android `SyncS
 - **Not verified:** how the page looks inside the real app window (the page was shown in a browser with made-up data, light and
   dark, not in Electron), the Windows firewall question the first time the server and the announcement start, and a real phone
   scanning it (D7). The app was not started on the owner's real database.
+
+## Amendment (2026-11-17): the first real phone test (step D7)
+- **Found:** the first real sync (the phone's QR scan, the wss connection, the desktop's 400 items to the phone) worked. The
+  phone's newer changes (from its outbox number 4181) were refused as "no valid clock": their device part was `localdev`, not
+  8 hex characters. Cause, on the Android side (read only for this repository): `DatabaseModule.kt` builds the clock with the
+  placeholder id `"local-device"` instead of the phone's `local_identity.id`, which SYNC.md section 4 requires; the phone's
+  own parser only checks length and dashes, so its tests never noticed.
+- **Decision (owner approved "Yes, accept localdev only"):** the desktop accepts exactly the device part `localdev`, nothing
+  else that is not hex (`hlc.ts`, `LEGACY_PHONE_DEVICE_PART`), so the changes already stamped that way are not lost. It
+  sorts after every hex suffix, so it matters only as the last tiebreaker. **The phone should still be fixed** (pass the real
+  device id); the exception can then be removed once no phone has such clocks left.
+- A rejection now names the field, the row and the value received, so a mismatch like this one can be read from the log.
+- "Last synced" on the page counts a session that reached the syncing state even if no batch moved (before, a session with
+  nothing new left it at the time of the last batch).
+- **Still open:** an unreadable item that is alone in a batch keeps the cursor where it is and is resent every session; it is
+  only noted in the log, not counted as refused on the page.

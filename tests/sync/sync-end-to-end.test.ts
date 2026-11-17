@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { MemorySecretStore } from '../../src/main/sync/secret-store.js';
 import { SyncService } from '../../src/main/sync/sync-service.js';
+import { deviceSuffix } from '../../src/main/sync/hlc.js';
 import { TestDevice } from './helpers/devices.js';
 import { PhoneConnection, pairPhone as pairWithService, until } from './helpers/phone.js';
 
@@ -77,6 +78,24 @@ describe('Sync end to end: a real server, a real secure connection, and two comp
     expect(service.status().peers[0]!.connected).toBe(true);
     connections[0]!.close();
     await until('the phone shows as not connected after it leaves', () => !service.status().peers[0]!.connected);
+  });
+
+  it('a session with nothing new to exchange still counts as a sync: "last synced" moves', async () => {
+    expect(service.status().peers[0]!.lastSyncedAt).toBeNull();
+    await connect();
+    await until('the session got as far as syncing', () => service.status().peers[0]!.lastSyncedAt !== null);
+    expect(Date.now() - Date.parse(service.status().peers[0]!.lastSyncedAt!)).toBeLessThan(5000);
+  });
+
+  it('applies changes the owner\'s phone stamped with its placeholder device name "localdev"', async () => {
+    const t = phone.tasks.create({ title: 'Stamped by the buggy clock', my_day_date: '2026-11-17' } as never);
+    // the phone's own device part replaced by the placeholder, the way its log showed them
+    const suffix = deviceSuffix(phone.id);
+    phone.raw.prepare('UPDATE sync_queue SET payload = replace(payload, ?, ?)').run(`-${suffix}"`, '-localdev"');
+    expect(JSON.stringify(phone.outbox().map((o) => o.payload))).toContain('-localdev');
+    await connect();
+    await until('the desktop has the task', () => desktop.state().tasks[t.id] !== undefined);
+    expect(desktop.state().tasks[t.id]).toMatchObject({ title: 'Stamped by the buggy clock' });
   });
 
   it('changes made while connected travel both ways by themselves', async () => {

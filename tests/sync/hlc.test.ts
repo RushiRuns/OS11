@@ -50,6 +50,17 @@ describe('HLC format (SYNC.md section 4)', () => {
     }
   });
 
+  it('accepts the one non-hex device part the owner\'s phone wrote ("localdev", from its placeholder "local-device"), and nothing like it', () => {
+    expect(isValidHlc('1794909350665-0000-localdev')).toBe(true);
+    expect(parseHlc('1794909350665-0000-localdev')).toEqual({ wallMs: 1794909350665, counter: 0, device: 'localdev' });
+    for (const bad of ['1794909350665-0000-localdevx', '1794909350665-0000-localde', '1794909350665-0000-LOCALDEV', '1794909350665-0000-localdev ', '1794909350665-0000-otherdev', '1794909350665-0000-local-de', '1794909350665-0000-']) {
+      expect(isValidHlc(bad), bad).toBe(false);
+    }
+    // it sorts after every hex suffix: it can only lose a tie on wall time and counter, as any suffix may
+    expect(compareHlc('1794909350665-0000-localdev', '1794909350665-0000-ffffffff')).toBeGreaterThan(0);
+    expect(compareHlc('1794909350665-0000-localdev', '1794909350666-0000-00000000')).toBeLessThan(0);
+  });
+
   it('orders as plain strings do: by wall time, then counter, then device', () => {
     const ordered = [
       '0000000000009-0000-aaaa0001',

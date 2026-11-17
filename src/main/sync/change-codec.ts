@@ -110,7 +110,8 @@ export function parseIncomingItem(raw: unknown): ParsedItem {
     if (name.length === 0 || name.length > 64) return bad('upsert has an unusable field name', seq);
     if (typeof write !== 'object' || write === null) return bad(`field ${name} is not a value with a clock`, seq);
     const { value, hlc } = write as { value?: unknown; hlc?: unknown };
-    if (!isValidHlc(hlc)) return bad(`field ${name} has no valid clock`, seq);
+    // What the phone sent is named in the reason (a clock is not private), so a mismatch between the two sides can be seen.
+    if (!isValidHlc(hlc)) return bad(`field ${name} of ${String(c.entity)} ${String(c.entityId)} has no valid clock (got ${JSON.stringify(hlc === undefined ? null : hlc)?.slice(0, 80)}; seq ${seq})`, seq);
     if (!isScalar(value === undefined ? null : value)) return bad(`field ${name} is not a plain value`, seq);
     fields[name] = { value: value === undefined ? null : value, hlc };
   }

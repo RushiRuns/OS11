@@ -392,8 +392,13 @@ export class SyncService {
   }
 
   private lastSyncedAt(peerId: string): string | null {
-    const row = this.db.prepare('SELECT last_synced_at AS at FROM sync_peer_state WHERE peer_device_id = ?').get(peerId) as { at: string | null } | undefined;
-    return row?.at ?? null;
+    // The last batch exchanged, or the last session that got as far as syncing (a session with nothing new to say
+    // exchanges no batch, but it did sync): whichever is later.
+    const row = this.db
+      .prepare('SELECT s.last_synced_at AS at, d.last_connected AS contact FROM devices d LEFT JOIN sync_peer_state s ON s.peer_device_id = d.id WHERE d.id = ?')
+      .get(peerId) as { at: string | null; contact: string | null } | undefined;
+    const times = [row?.at, row?.contact].filter((t): t is string => typeof t === 'string' && Number.isFinite(Date.parse(t)));
+    return times.length === 0 ? null : times.reduce((a, b) => (Date.parse(a) >= Date.parse(b) ? a : b));
   }
 
   /** The code to show as a QR code now. It stops working when used, after five minutes, or when a new one is asked for. */

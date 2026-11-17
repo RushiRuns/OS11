@@ -14,7 +14,15 @@ export const SEED_HLC = '0000000000000-0000-00000000';
 /** A remote clock more than this far ahead of this device's wall clock is refused (SYNC.md section 4). */
 export const MAX_SKEW_MS = 24 * 60 * 60 * 1000;
 
-const HLC_PATTERN = /^(\d{13})-([0-9a-f]{4})-([0-9a-f]{8})$/;
+/**
+ * SYNC.md section 4: the device part is 8 hex characters. One exception, seen on the owner's phone on 2026-11-17: the
+ * Android app built its clock with the placeholder id "local-device" (DatabaseModule.kt), which its own lax parser turned
+ * into "localdev", so every change it stamped before that is fixed carries that suffix. Exactly that value is accepted so
+ * those changes are not lost. It sorts after every hex suffix, so it only matters as the last tiebreaker between devices.
+ * Nothing else that is not hex is accepted, and this desktop never writes it.
+ */
+export const LEGACY_PHONE_DEVICE_PART = 'localdev';
+const HLC_PATTERN = /^(\d{13})-([0-9a-f]{4})-([0-9a-f]{8}|localdev)$/;
 const MAX_COUNTER = 0xffff;
 
 export interface ParsedHlc {

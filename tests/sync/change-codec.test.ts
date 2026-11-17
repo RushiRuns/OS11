@@ -34,6 +34,17 @@ describe('Items on the wire (Android SyncItem / Change)', () => {
       });
     });
 
+    it('accepts the clocks the owner phone wrote with its placeholder device name ("localdev"), exactly as the log showed them', () => {
+      const parsed = parseIncomingItem(
+        goodUpsert({ entityId: 'e8e018cf-570c-46aa-9b84-94afd63b8dd4', fields: { my_day_date: { value: '2026-11-17', hlc: '1794909350665-0000-localdev' } } })
+      );
+      expect(parsed.ok && parsed.item.change.fields.my_day_date).toEqual({ value: '2026-11-17', hlc: '1794909350665-0000-localdev' });
+      // anything else that is not hex is still refused, and the reason names what was sent
+      const other = parseIncomingItem(goodUpsert({ fields: { my_day_date: { value: null, hlc: '1794909350665-0000-someother' } } }));
+      expect(other.ok).toBe(false);
+      expect(!other.ok && other.reason).toContain('"1794909350665-0000-someother"');
+    });
+
     it('accepts a change for an entity it does not know (it is skipped later, as the phone skips what it does not know)', () => {
       expect(parseIncomingItem(goodUpsert({ entity: 'comments', entityId: 'whatever id 1' })).ok).toBe(true);
     });
