@@ -4,8 +4,11 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runMigrations } from '../migrations/runner.js';
+import { trackDatabase, startSweeper } from '../sync/tracked-db.js';
+import { bringExistingRowsUnderTracking, flushDirtySafely } from '../sync/tracker.js';
 
 let dbInstance: Database.Database | null = null;
+let stopSweeper: (() => void) | null = null;
 
 export function resolveMigrationsDir(): string {
   if (app?.isPackaged) {
@@ -61,8 +64,17 @@ export function initDb(customDbPath?: string): Database.Database {
   const migrationsDir = resolveMigrationsDir();
   runMigrations(db, migrationsDir);
 
-  dbInstance = db;
-  return db;
+  // Rows that existed before sync get their clocks and outbox entries once (a no-op afterwards).
+  try {
+    const baseline = bringExistingRowsUnderTracking(db);
+    if (baseline) console.log(`[OS11 Sync] Brought ${baseline.rows} existing rows under change tracking.`);
+  } catch (err) {
+    console.error('[OS11 Sync] Could not bring existing rows under change tracking:', err);
+  }
+
+  dbInstance = trackDatabase(db);
+  stopSweeper = startSweeper(dbInstance);
+  return dbInstance;
 }
 
 export function getDb(): Database.Database {
@@ -74,7 +86,10 @@ export function getDb(): Database.Database {
 
 export function closeDb(): void {
   if (dbInstance) {
+    stopSweeper?.();
+    stopSweeper = null;
     try {
+      flushDirtySafely(dbInstance);
       dbInstance.close();
     } catch {
       // Ignore already closed

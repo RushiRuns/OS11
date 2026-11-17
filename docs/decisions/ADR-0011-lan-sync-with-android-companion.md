@@ -99,3 +99,19 @@ clocks are stamped on existing rows, so sync never sees the old ids.
 
 Found with it: the runner's backup copied only the main database file, which in WAL mode can be days older than the
 newest writes. It now folds the write-ahead log into the main file first (`wal_checkpoint(TRUNCATE)`).
+
+## Amendment (2026-11-17): how local writes are tracked
+Consequences say "every desktop write to a synced table must go through one tracked writer". The desktop has about a
+hundred write statements in eleven repositories, an import service that writes directly, three SQL triggers that rewrite
+`tasks.area_id` and foreign key cascades that delete or change rows by themselves, so routing each call site by hand
+would miss one sooner or later. Decision: tracking is done by the database, not by call sites.
+- Migration `0021` puts triggers on the ten synced tables that mark a changed row in `sync_dirty` (SQLite fires them for
+  cascades and for other triggers' writes too). One function, `flushDirty`, is the only code that stamps clocks, appends
+  to the outbox and writes tombstones: a field is compared with `sync_shadow` (what was last tracked), a change is
+  expanded to its whole merge group, a vanished row gets a tombstone that keeps its data (item 16).
+- Every repository handle is wrapped so `flushDirty` runs at the end of each write transaction, or right after a single
+  statement; a timer, closing the database and the start of a sync session pick up anything written through an unwrapped
+  handle. A crash between a write and its tracking loses nothing: the mark is committed with the write.
+- A test fails when a synced table gets a column that nobody classified, or a trigger drifts from the field list.
+- Only the ten entities the phone applies are tracked; settings, comments and pomodoro sessions wait until it applies them.
+- `workspace_id` is a constant (`ws_default`) on tasks and projects; areas send their own column.

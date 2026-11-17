@@ -12,7 +12,7 @@
 
 ## Schema Version
 
-Current version: `0020`
+Current version: `0021`
 Migration files: `src/main/migrations/`
 Version tracked in: `PRAGMA user_version`
 
@@ -827,6 +827,39 @@ CREATE TABLE sync_conflict_log (
 
 CREATE INDEX idx_sync_conflict_entity ON sync_conflict_log(entity, entity_id);
 ```
+
+### Change tracking (migration 0021)
+
+How a local write reaches the outbox: triggers on every synced table (`trg_sync_<table>_ai/_au/_ad`) mark the row in
+`sync_dirty` whoever wrote it, including foreign key cascades and other triggers. `src/main/sync/tracker.ts` then
+compares each marked row with `sync_shadow` and writes the field clocks, the outbox entry or the tombstone, in the
+same transaction as the write when there is one. The update triggers list exactly the synced columns, so a per-device
+column never marks a row; a test keeps the triggers, the field definitions (`src/main/sync/synced-fields.ts`) and the
+real columns in step, and fails when a new column has not been classified as synced or staying on this device.
+
+```sql
+CREATE TABLE sync_dirty (            -- rows changed since they were last tracked; written by triggers, cleared by the tracker
+  entity    TEXT NOT NULL,
+  entity_id TEXT NOT NULL,           -- 'a|b' for a link between two rows
+  PRIMARY KEY (entity, entity_id)
+) WITHOUT ROWID;
+
+CREATE TABLE sync_shadow (           -- the synced fields of every tracked row as the tracker last saw them (JSON)
+  entity    TEXT NOT NULL,
+  entity_id TEXT NOT NULL,
+  data      TEXT NOT NULL,
+  PRIMARY KEY (entity, entity_id)
+) WITHOUT ROWID;
+
+CREATE TABLE sync_meta (             -- small facts about sync; 'tracking_baseline' = existing rows were brought under tracking
+  key   TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+```
+
+Rows that existed before sync are brought under tracking once, when the app first opens the migrated database: each gets
+a clock dated by its own `updated_at` (`created_at` where there is none; the seed clock where there is no usable
+date) and one `upsert` in the outbox.
 
 ### Ids that both apps must share
 
