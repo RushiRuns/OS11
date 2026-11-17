@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3';
+import { isCalendarDate } from '@shared/utils/date.js';
 import { DEFAULT_WORKSPACE_ID } from './ids.js';
 
 /**
@@ -29,6 +30,11 @@ export interface FieldDef {
   constant?: string;
   /** The columns whose change must mark the row as changed. Defaults to the column of the same name. */
   columns?: readonly string[];
+  /**
+   * A text field that holds a calendar day (`YYYY-MM-DD`, or an ISO date-time whose day counts). A value from the phone that
+   * is anything else ("someday", "20261117", "2026-02-30") is refused, see `firstBadDate`; null is fine (no date).
+   */
+  isDate?: boolean;
 }
 
 export interface EntityDef {
@@ -61,6 +67,7 @@ const text = (name: string, extra: Partial<FieldDef> = {}): FieldDef => ({ name,
 const int = (name: string): FieldDef => ({ name, kind: 'int' });
 const real = (name: string): FieldDef => ({ name, kind: 'real' });
 const bool = (name: string): FieldDef => ({ name, kind: 'bool' });
+const date = (name: string): FieldDef => text(name, { isDate: true });
 const workspace = (): FieldDef => text('workspace_id', { constant: DEFAULT_WORKSPACE_ID });
 
 export const SYNCED_ENTITIES: readonly EntityDef[] = [
@@ -84,7 +91,7 @@ export const SYNCED_ENTITIES: readonly EntityDef[] = [
       text('color'),
       text('icon'),
       text('status'),
-      text('due_date'),
+      date('due_date'),
       text('default_view'),
       bool('is_someday'),
       text('reviewed_at'),
@@ -110,7 +117,7 @@ export const SYNCED_ENTITIES: readonly EntityDef[] = [
     table: 'milestones',
     idColumns: ['id'],
     timestampColumn: 'created_at',
-    fields: [text('project_id'), text('title'), text('due_date'), bool('is_completed'), real('sort_order')],
+    fields: [text('project_id'), text('title'), date('due_date'), bool('is_completed'), real('sort_order')],
   },
   {
     entity: 'tasks',
@@ -126,7 +133,7 @@ export const SYNCED_ENTITIES: readonly EntityDef[] = [
       text('project_id'),
       text('section_id'),
       text('parent_task_id'),
-      text('due_date'),
+      date('due_date'),
       text('due_time'),
       bool('all_day'),
       text('recurrence_rule'),
@@ -137,7 +144,7 @@ export const SYNCED_ENTITIES: readonly EntityDef[] = [
       text('completed_at'),
       int('estimated_minutes'),
       real('sort_order'),
-      text('my_day_date'),
+      date('my_day_date'),
       int('scheduled_start_min'),
       int('scheduled_duration_min'),
       text('bucket'),
@@ -229,6 +236,22 @@ export function fromWire(field: FieldDef, value: unknown): unknown {
     return Number.isFinite(n) ? n : null;
   }
   return typeof value === 'string' ? value : String(value);
+}
+
+/**
+ * The first date field of an incoming change whose value is not a real day, or null when they are all fine. Dates are
+ * compared and grouped as text all over the app, so one word like "someday" in a date column sorts after every real date
+ * and breaks the screens that group by month. A change with such a value is refused, not repaired: which day the phone
+ * meant is not for the desktop to guess.
+ */
+export function firstBadDate(def: EntityDef, fields: Record<string, { value: unknown }>): { field: string; value: unknown } | null {
+  for (const field of def.fields) {
+    if (!field.isDate) continue;
+    const sent = fields[field.name];
+    if (sent === undefined || sent.value === null || sent.value === undefined) continue;
+    if (typeof sent.value !== 'string' || !isCalendarDate(sent.value)) return { field: field.name, value: sent.value };
+  }
+  return null;
 }
 
 /** `a|b` for a composite key. */

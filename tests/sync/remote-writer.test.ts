@@ -624,6 +624,48 @@ describe("Applying the phone's changes (SYNC.md sections 5 to 7, Android ADR-A18
       expect(JSON.parse(rejected.losing_value).fields.bucket.value).toBe('not-a-bucket');
     });
 
+    it('refuses a date column that holds something other than a real day (a phone once sent "someday" as the due date)', () => {
+      const bad: Array<[string, unknown]> = [
+        ['word', 'someday'],
+        ['compact', '20261117'],
+        ['impossible day', '2026-02-30'],
+        ['empty text', ''],
+        ['number', 20261117],
+        ['flag', true],
+      ];
+      bad.forEach(([why, value], i) => {
+        const id = `t-bad-${i}`;
+        expect(apply(upsert('tasks', id, { title: [`bad ${why}`, H(10)], due_date: [value, H(10)] })), why).toEqual(['rejected']);
+        expect(task(id), why).toBeUndefined();
+        expect(clocks('tasks', id), why).toEqual({});
+      });
+      const rejected = conflicts().filter((c) => c.field === '__rejected__');
+      expect(rejected).toHaveLength(bad.length);
+      expect(JSON.parse(rejected[0].winning_value).note).toContain('tasks.due_date is not a calendar day');
+      expect(JSON.parse(rejected[0].losing_value).fields.due_date.value).toBe('someday'); // the phone's change is kept in the log, whole
+    });
+
+    it('also guards the day of a project or milestone and the "My Day" day, and keeps an existing date when an update is refused', () => {
+      apply(upsert('projects', 'p1', { name: ['P', H(1)] }));
+      expect(apply(upsert('projects', 'p1', { due_date: ['someday', H(5)] }))).toEqual(['rejected']);
+      expect(apply(upsert('milestones', 'm1', { project_id: ['p1', H(5)], title: ['M', H(5)], due_date: ['soon', H(5)] }))).toEqual(['rejected']);
+
+      apply(upsert('tasks', 't1', { title: ['T', H(10)], due_date: ['2026-12-01', H(10)] }));
+      expect(apply(upsert('tasks', 't1', { due_date: ['someday', H(20)] }))).toEqual(['rejected']);
+      expect(apply(upsert('tasks', 't1', { my_day_date: ['today', H(20)] }))).toEqual(['rejected']);
+      expect(task('t1')).toMatchObject({ due_date: '2026-12-01', my_day_date: null });
+      expect(clocks('tasks', 't1').when).toBe(H(10)); // the refused change did not move the date's clock either
+    });
+
+    it('still takes real days (plain, or an ISO date-time) and no date at all', () => {
+      expect(apply(upsert('tasks', 't1', { title: ['T', H(10)], due_date: ['2026-12-01', H(10)], my_day_date: ['2026-11-30', H(10)] }))).toEqual(['applied']);
+      expect(apply(upsert('tasks', 't2', { title: ['T2', H(10)], due_date: ['2026-12-01T09:30:00.000Z', H(10)] }))).toEqual(['applied']);
+      expect(apply(upsert('tasks', 't3', { title: ['T3', H(10)], due_date: [null, H(10)] }))).toEqual(['applied']);
+      expect(apply(upsert('tasks', 't1', { due_date: [null, H(20)] }))).toEqual(['applied']); // clearing a date is not a bad date
+      expect(task('t1')?.due_date).toBeNull();
+      expect(conflicts().filter((c) => c.field === '__rejected__')).toEqual([]);
+    });
+
     it('leaves nothing half-written when it fails in the middle', () => {
       apply(upsert('projects', 'p1', { name: ['P', H(1)] }));
       apply(upsert('tasks', 't1', { title: ['T', H(10)], project_id: ['p1', H(10)], bucket: ['nope', H(10)] }));

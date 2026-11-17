@@ -6,7 +6,7 @@ import { ClockSkewError, SEED_HLC, compareHlc, parseHlc } from './hlc.js';
 import { getGroupName } from './merge-groups.js';
 import { findMissingParent, loadRow, missingRequiredFields, removeRow, rowExists, saveRow, type MissingParent, type WriteContext } from './remote-entities.js';
 import { isVisible, planRemoteApply, type Change, type RowState } from './remote-apply.js';
-import { getEntityDef, isSyncedKey, wireFieldNames } from './synced-fields.js';
+import { firstBadDate, getEntityDef, isSyncedKey, wireFieldNames } from './synced-fields.js';
 import { absorbRemoteWrites, flushDirty, getClock, getDeviceId } from './tracker.js';
 
 /**
@@ -152,6 +152,10 @@ export class RemoteWriter {
       const value = original.fields.value?.value;
       if (original.fields.value !== undefined && !isJsonText(value)) throw new Error(`The setting ${original.entityId} is not JSON text`);
     }
+    // A date column holds a real day or nothing. Checked before the clock is folded in, so a refused change leaves no trace
+    // but its entry in the list of changes that could not be applied.
+    const badDate = firstBadDate(def, original.fields);
+    if (badDate) throw new Error(`${def.entity}.${badDate.field} is not a calendar day (YYYY-MM-DD): ${JSON.stringify(badDate.value)}`);
     const change = this.redirect(original);
     if (change === null) return 'ignored';
     if (!ctx.allowSkew) this.foldClock(change);

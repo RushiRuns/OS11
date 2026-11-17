@@ -49,6 +49,13 @@ setting. The desktop sends and applies them too (migration 0022, `settings` enti
 - **The migrations README asks for the owner's sign-off** before anyone touches the full-text index area. Inserting a task that has a
   project and no area fails with "database disk image is malformed" because of migration 0009's triggers; sync works around it.
 - **Goals** stay device-local by design.
+- **The phone's date picker can send the word "someday" as a date.** `OSDatePicker.kt` (the "Someday" quick option) calls
+  `onDateSelected("someday", null)`; on 2026-11-17 a task reached the desktop with `due_date = "someday"` and no `bucket`
+  (SYNC.md: `bucket` and `due_date` are mutually exclusive, and a date is `YYYY-MM-DD`). It broke the desktop's Planned view. The desktop
+  now refuses any change that puts something other than a real day (or null) in `tasks.due_date`, `tasks.my_day_date`,
+  `projects.due_date` or `milestones.due_date`: the whole change is set aside as "could not be applied" with the reason, and the phone's
+  copy stays as it is. The phone should turn that option into `bucket = "someday"` with `due_date = null` before it is saved.
+  `tasks.follow_up_date` is not checked yet: SCHEMA.md does not say what format it has.
 
 ## SYNC.md (Android repository) corrections that were made
 The error codes the desktop sends and the phone answers (`clock_skew`, `bad_frame`, `resync_unsupported`), the fields of the
