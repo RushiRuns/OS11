@@ -2,6 +2,7 @@ import { AreaRepository } from '../../repositories/AreaRepository.js';
 import { ProjectRepository } from '../../repositories/ProjectRepository.js';
 import { TaskRepository } from '../../repositories/TaskRepository.js';
 import type { Area, CreateAreaPayload, UpdateAreaPayload } from '@shared/types/index.js';
+import { DEFAULT_AREA_ID } from '../../sync/ids.js';
 
 export class AreaService {
   private areaRepo: AreaRepository;
@@ -54,6 +55,12 @@ export class AreaService {
     const totalAreas = this.areaRepo.count();
     if (totalAreas <= 1) {
       throw new Error('At least one Area must always exist.');
+    }
+
+    // The phone has the same area under the same id and never deletes it (Android SCHEMA.md, "areas"). If one device
+    // could delete it, the other would bring it back on the next sync.
+    if (id === DEFAULT_AREA_ID) {
+      throw new Error('The default Area can be renamed but not deleted.');
     }
 
     const projectCount = this.projectRepo.countByAreaId(id);
