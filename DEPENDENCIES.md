@@ -224,10 +224,11 @@ If a Preact migration occurs in the future, `motion` (`motion.dev`) is the direc
 
 > Install these packages only when Phase 2 development begins. Do not install them in Phase 1.
 
-### `ws`
-**Does:** WebSocket server and client for Node.js. Runs in the main process as the sync server that companion devices and collaborators connect to.
-**Why:** Lightweight, no-frills WebSocket implementation. The companion app connects to this server over local network. No cloud, no third-party relay.
-**Phase 2 scope:** `src/main/services/sync/`
+### `ws` — installed, exactly `8.18.0` (2026-11-17, ADR-0011 step 3)
+**Does:** WebSocket server for Node.js. Runs in the main process as the sync server that companion devices connect to, over `wss://` (TLS) only.
+**Why:** Node has no built-in WebSocket server. Lightweight, no-frills, the same version the Android repository's mock desktop was tested with. The companion app connects to this server over the local network. No cloud, no third-party relay.
+**Pinned:** exact version, no caret. Its optional add-ons `bufferutil` and `utf-8-validate` are not installed (pure JavaScript fallback); the package is `external` in the main-process build (`vite.config.ts`). No `@types/ws`: the few members we use are declared in `src/main/sync/ws.d.ts`.
+**Scope:** `src/main/sync/`
 
 ### `bonjour-service`
 **Does:** mDNS (Multicast DNS) — advertises the desktop as `os11-sync._tcp.local` on the local network so companion apps can discover the desktop's IP and port without manual configuration.

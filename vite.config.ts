@@ -21,7 +21,9 @@ export default defineConfig({
           build: {
             outDir: 'dist-electron',
             rollupOptions: {
-              external: ['better-sqlite3', 'keytar'],
+              // ws has optional native add-ons (bufferutil, utf-8-validate) that a bundler cannot resolve; it is loaded
+              // from node_modules at run time like the other two.
+              external: ['better-sqlite3', 'keytar', 'ws'],
             },
           },
         },
