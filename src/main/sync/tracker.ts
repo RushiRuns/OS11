@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { v4 as uuidv4 } from 'uuid';
+import { unwrapDatabase } from './db-handle.js';
 import { HlcClock, SEED_HLC, createStoredClock, formatHlc } from './hlc.js';
 import { getGroupName } from './merge-groups.js';
 import {
@@ -45,7 +46,8 @@ const clockCache = new WeakMap<Database.Database, HlcClock>();
 const ENTITY_ORDER = new Map(SYNCED_ENTITIES.map((e, i) => [e.entity, i]));
 
 /** True when this database has the sync tables and triggers (migrations 0019 and 0021). Older schemas are skipped. */
-export function hasTracking(db: Database.Database): boolean {
+export function hasTracking(handle: Database.Database): boolean {
+  const db = unwrapDatabase(handle);
   const version = db.pragma('user_version', { simple: true }) as number;
   const cached = trackingCache.get(db);
   if (cached && cached.version === version) return cached.has;
@@ -60,7 +62,8 @@ export function hasTracking(db: Database.Database): boolean {
  * This device's id (`local_identity.id`), created on first use exactly as `IdentityRepository.get()` does. Done here
  * with SQL, not through the repository, because the repository layer sits on top of the code that calls this.
  */
-export function getDeviceId(db: Database.Database): string {
+export function getDeviceId(handle: Database.Database): string {
+  const db = unwrapDatabase(handle);
   const cached = deviceIdCache.get(db);
   if (cached) return cached;
   let row = db.prepare('SELECT id FROM local_identity LIMIT 1').get() as { id: string } | undefined;
@@ -73,7 +76,8 @@ export function getDeviceId(db: Database.Database): string {
 }
 
 /** The clock of this database. One per connection, so two writers never issue the same value. */
-export function getClock(db: Database.Database, options: TrackerOptions = {}): HlcClock {
+export function getClock(handle: Database.Database, options: TrackerOptions = {}): HlcClock {
+  const db = unwrapDatabase(handle);
   if (options.now) return createStoredClock(db, getDeviceId(db), options.now);
   let clock = clockCache.get(db);
   if (!clock) {
@@ -84,7 +88,8 @@ export function getClock(db: Database.Database, options: TrackerOptions = {}): H
 }
 
 /** True when some row is waiting to be tracked. */
-export function hasDirtyRows(db: Database.Database): boolean {
+export function hasDirtyRows(handle: Database.Database): boolean {
+  const db = unwrapDatabase(handle);
   if (!hasTracking(db)) return false;
   return Boolean(db.prepare('SELECT 1 FROM sync_dirty LIMIT 1').get());
 }
@@ -153,7 +158,8 @@ function trackRow(db: Database.Database, st: Statements, clock: HlcClock, def: E
  * Turns every marked row into clocks, outbox entries and tombstones. Safe to call at any time and as often as you like:
  * with nothing marked it does one lookup. Runs inside the caller's transaction if one is open.
  */
-export function flushDirty(db: Database.Database, options: TrackerOptions = {}): FlushResult {
+export function flushDirty(handle: Database.Database, options: TrackerOptions = {}): FlushResult {
+  const db = unwrapDatabase(handle);
   if (!hasTracking(db) || !hasDirtyRows(db)) return { examined: 0, queued: 0 };
   const now = options.now ?? Date.now;
   const clock = getClock(db, options);
@@ -175,9 +181,9 @@ export function flushDirty(db: Database.Database, options: TrackerOptions = {}):
 }
 
 /** `flushDirty` for places that must not fail: a tracking problem is logged and the marks stay for the next try. */
-export function flushDirtySafely(db: Database.Database, options: TrackerOptions = {}): FlushResult {
+export function flushDirtySafely(handle: Database.Database, options: TrackerOptions = {}): FlushResult {
   try {
-    return flushDirty(db, options);
+    return flushDirty(handle, options);
   } catch (err) {
     console.error('[OS11 Sync] Could not track local changes (they stay marked and are retried):', err);
     return { examined: 0, queued: 0 };
@@ -207,7 +213,8 @@ const BASELINE_KEY = 'tracking_baseline';
  * row's own `updated_at` or `created_at`, the seed clock if it has none), one `upsert` per row in the outbox so the
  * first sync sends them, and a shadow copy. Returns null if it was already done or the schema has no tracking.
  */
-export function bringExistingRowsUnderTracking(db: Database.Database, options: TrackerOptions = {}): BaselineResult | null {
+export function bringExistingRowsUnderTracking(handle: Database.Database, options: TrackerOptions = {}): BaselineResult | null {
+  const db = unwrapDatabase(handle);
   if (!hasTracking(db)) return null;
   if (db.prepare('SELECT 1 FROM sync_meta WHERE key = ?').get(BASELINE_KEY)) return null;
   const now = options.now ?? Date.now;

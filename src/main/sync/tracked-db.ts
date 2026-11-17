@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3';
+import { registerWrapper } from './db-handle.js';
 import { flushDirtySafely, hasDirtyRows } from './tracker.js';
 
 /**
@@ -75,6 +76,7 @@ export function trackDatabase(db: Database.Database): Database.Database {
   });
   wrapped.set(db, proxy);
   wrapped.set(proxy, proxy);
+  registerWrapper(proxy, db);
   return proxy;
 }
 

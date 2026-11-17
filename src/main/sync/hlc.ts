@@ -69,6 +69,11 @@ export interface HlcClockOptions {
   now?: () => number;
   /** Called with every new value, so it can be stored in the same transaction as the write that uses it. */
   persist?: (hlc: string) => void;
+  /**
+   * Reads the latest stored value. Asked before every new value, so that a second clock on the same database (another
+   * handle, another connection) can never issue a value the first one already did.
+   */
+  load?: () => string | undefined;
 }
 
 export class HlcClock {
@@ -76,16 +81,19 @@ export class HlcClock {
   private readonly deviceId: string;
   private readonly now: () => number;
   private readonly persist?: (hlc: string) => void;
+  private readonly load?: () => string | undefined;
 
   constructor(options: HlcClockOptions) {
     this.deviceId = options.deviceId;
     this.now = options.now ?? Date.now;
     this.persist = options.persist;
+    this.load = options.load;
     this.last = parseHlc(options.initial ?? SEED_HLC);
   }
 
   /** A local event: a value newer than every value this device has issued or seen. */
   tick(): string {
+    this.refresh();
     const now = this.now();
     if (now > this.last.wallMs) {
       return this.advance(now, 0);
@@ -95,6 +103,7 @@ export class HlcClock {
 
   /** Folds in a value from another device and returns a value newer than both. Refuses a clock far in the future. */
   receive(remote: string): string {
+    this.refresh();
     const now = this.now();
     const r = parseHlc(remote);
     if (r.wallMs > now + MAX_SKEW_MS) {
@@ -112,6 +121,14 @@ export class HlcClock {
   /** The latest value issued (the seed clock if none yet). */
   current(): string {
     return formatHlc(this.last.wallMs, this.last.counter, this.last.device);
+  }
+
+  /** Takes over a newer value that someone else stored. */
+  private refresh(): void {
+    const stored = this.load?.();
+    if (stored && isValidHlc(stored) && compareHlc(stored, formatHlc(this.last.wallMs, this.last.counter, this.last.device)) > 0) {
+      this.last = parseHlc(stored);
+    }
   }
 
   private advance(wallMs: number, counter: number): string {
@@ -136,6 +153,7 @@ export class HlcClock {
 export function createStoredClock(db: Database.Database, deviceId: string, now?: () => number): HlcClock {
   const row = db.prepare('SELECT last_hlc FROM sync_local_state WHERE id = 1').get() as { last_hlc: string } | undefined;
   const save = db.prepare('INSERT INTO sync_local_state (id, last_hlc) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET last_hlc = excluded.last_hlc');
+  const read = db.prepare('SELECT last_hlc FROM sync_local_state WHERE id = 1');
   return new HlcClock({
     deviceId,
     initial: row?.last_hlc,
@@ -143,5 +161,6 @@ export function createStoredClock(db: Database.Database, deviceId: string, now?:
     persist: (hlc) => {
       save.run(hlc);
     },
+    load: () => (read.get() as { last_hlc: string } | undefined)?.last_hlc,
   });
 }
