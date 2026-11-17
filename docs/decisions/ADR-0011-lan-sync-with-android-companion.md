@@ -211,3 +211,38 @@ The session follows SYNC.md sections 5 and 6 and is a port of the Android `SyncS
   service into the app.
 - **Not verified:** that a real phone on a real Wi-Fi sees the announcement (D7), and the Windows firewall behaviour the first
   time the app announces (Windows may ask whether to let the app use private networks; "Private" is enough).
+
+## Amendment (2026-11-17): the Settings > Sync page and wiring into the app (step D6)
+- **Off until the owner turns it on.** The setting `sync_enabled` (settings table, default `false`) decides whether the server
+  starts when the app starts. Nothing listens on the network before the owner chooses to. The page's switch is a button, as the
+  other settings pages have ("Enabled" / "Disabled").
+- **The page** (Settings > Sync) shows: the switch with the address it waits on; the pairing QR code as a picture (never its
+  text) with a countdown, "New code", the address to type if scanning fails and the first 16 characters of the certificate
+  fingerprint; the paired phones with "Connected now", "Last synced", "Unpair" (asked twice), and for a phone whose clock is a day
+  ahead the reason and "Apply anyway"; and details: whether the phone can find this computer by itself, how many changes wait
+  for a missing row, how many were refused. The code is black on white in every theme (a scanner reads dark on light) and is
+  shown at a whole number of pixels per square. Read back with OpenCV's decoder, it gave the exact pairing text.
+- **QR package:** `qrcode-generator` 2.0.4, exact, owner-approved, zero dependencies (see DEPENDENCIES.md). It was chosen over
+  `qrcode` 1.5.4, which would have added 17 packages for a command-line tool we do not use.
+- **Where it lives.** `src/main/sync/app-sync.ts` (the logic: the choice, the state, the QR picture, what happens when the phone's
+  changes arrive; no Electron in it, tested with a real server and a second database), `app-sync-main.ts` (Electron: user data
+  folder, credential store, announcing, the main window), `ipc/sync-handlers.ts` (channels `sync:get-state`, `sync:set-enabled`,
+  `sync:get-pairing-code`, `sync:new-pairing-code`, `sync:unpair`, `sync:apply-anyway`, events `sync:state-changed`,
+  `sync:data-changed`; payloads are checked; nothing secret crosses them). The Settings > Sync page is a plain view of its inputs
+  (`SyncSettingsView`) plus a small container (`SyncSettings`).
+- **When the phone's changes arrive** the main window reads everything again (`reloadAfterSync`: tasks, lists, projects, areas,
+  tags, counts, attachments, and the sections and milestones of the projects that are open, which are replaced, not just
+  added to, so one the phone deleted disappears). The first sync of many batches is one notice (250 ms after the last batch).
+  If reminders were among the changes, their timers are set again (the app keeps reminder timers in memory); if tasks were, the
+  tray badge is recounted.
+- **Found while doing this: reminders.** Whether a reminder has gone off is kept per device and is not synced, so every reminder
+  that came from the phone arrived as "not gone off", and every old one would have fired a notification on the first sync.
+  A reminder that is already due when it arrives is now marked as having gone off (the phone is where it fires); one moved to a
+  later time starts again.
+- **Quitting.** The server and the announcement are closed first (a few hundred milliseconds), then the app quits again.
+  The owner's choice is not changed by quitting.
+- **Channel names.** `IPC.SYNC` already had three channels reserved in the original plan (`get-status`, `pair-device`,
+  `queue-change`), unused; they are left alone and documented as such.
+- **Not verified:** how the page looks inside the real app window (the page was shown in a browser with made-up data, light and
+  dark, not in Electron), the Windows firewall question the first time the server and the announcement start, and a real phone
+  scanning it (D7). The app was not started on the owner's real database.

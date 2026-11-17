@@ -27,3 +27,4 @@ export * from './TaskHistory.js';
 export * from './portability.js';
 export * from './Scheduling.js';
 export * from './CustomGroup.js';
+export * from './sync.js';

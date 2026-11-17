@@ -19,8 +19,22 @@ import { TaskRepository } from './repositories/TaskRepository.js';
 import { TaskService } from './services/task/TaskService.js';
 import { setupGlobalDevTools } from './devtools.js';
 import { IPC } from '@shared/ipc-channels.js';
+import { startAppSync, stopAppSyncBeforeQuit } from './sync/app-sync-main.js';
 
 let rolloverTimer: NodeJS.Timeout | null = null;
+
+/** The number on the tray icon: what is still open in My Day today. */
+function refreshTrayBadge(): void {
+  try {
+    const taskRepo = new TaskRepository();
+    const today = new Date().toISOString().split('T')[0];
+    const myDayTasks = taskRepo.getMyDay(today);
+    const pendingCount = myDayTasks.filter((t) => t.is_completed === 0).length;
+    updateTrayBadge(pendingCount);
+  } catch {
+    // Tray default badge handles fallback
+  }
+}
 
 export function runEnsureDayRollover(): void {
   try {
@@ -95,6 +109,15 @@ export async function bootstrapMainProcess(): Promise<void> {
     console.log('[OS11 Main] Registering IPC handlers...');
     registerIpcHandlers();
 
+    // 4a. Sync with the phone: set up now, and started in the background only if the owner turned it on.
+    startAppSync({
+      afterApplied: (summary) => {
+        // Reminders that came from the phone get their timers (and ones it deleted lose them).
+        if (summary.entities.includes('reminders')) getReminderService()?.rescheduleAfterSleep();
+        if (summary.entities.includes('tasks')) refreshTrayBadge();
+      },
+    });
+
     // 4b. Setup universal DevTools access across all current and future windows
     console.log('[OS11 Main] Setting up universal DevTools access...');
     setupGlobalDevTools();
@@ -124,15 +147,7 @@ export async function bootstrapMainProcess(): Promise<void> {
     initTray();
 
     // Calculate initial today tasks count for tray badge
-    try {
-      const taskRepo = new TaskRepository();
-      const today = new Date().toISOString().split('T')[0];
-      const myDayTasks = taskRepo.getMyDay(today);
-      const pendingCount = myDayTasks.filter((t) => t.is_completed === 0).length;
-      updateTrayBadge(pendingCount);
-    } catch {
-      // Tray default badge handles fallback
-    }
+    refreshTrayBadge();
 
     // 8. Register OS-level global shortcuts
     console.log('[OS11 Main] Registering Global Shortcuts...');
@@ -185,8 +200,10 @@ app.on('before-quit', () => {
   setAppIsQuitting(true);
 });
 
-app.on('will-quit', () => {
+app.on('will-quit', (event) => {
   unregisterGlobalShortcuts();
+  // The sync server closes and withdraws its announcement first, then the app quits again.
+  stopAppSyncBeforeQuit(event, () => app.quit());
 });
 
 // Window all closed: keep alive in system tray for warm start (PERFORMANCE.md §1)

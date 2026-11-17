@@ -7,6 +7,7 @@ import { NotificationSettings } from './NotificationSettings.js';
 import { PrivacySettings } from './PrivacySettings.js';
 import { AdvancedSettings } from './AdvancedSettings.js';
 import { DataManagementSettings } from './DataManagementSettings.js';
+import { SyncSettings } from './SyncSettings.js';
 import styles from './SettingsView.module.css';
 
 type SettingsTab =
@@ -17,6 +18,7 @@ type SettingsTab =
   | 'notifications'
   | 'privacy'
   | 'data'
+  | 'sync'
   | 'advanced';
 
 interface NavTabItem {
@@ -33,6 +35,7 @@ const TABS: NavTabItem[] = [
   { id: 'notifications', label: 'Notifications', icon: '🔔' },
   { id: 'privacy', label: 'Privacy & Lock', icon: '🔒' },
   { id: 'data', label: 'Data & Backup', icon: '💾' },
+  { id: 'sync', label: 'Sync', icon: '📱' },
   { id: 'advanced', label: 'Advanced', icon: '⚡' },
 ];
 
@@ -55,6 +58,8 @@ export function SettingsView(): React.ReactElement {
         return <PrivacySettings />;
       case 'data':
         return <DataManagementSettings />;
+      case 'sync':
+        return <SyncSettings />;
       case 'advanced':
         return <AdvancedSettings />;
       default:

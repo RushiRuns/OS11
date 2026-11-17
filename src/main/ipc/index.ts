@@ -27,6 +27,7 @@ import { registerImportHandlers } from './import-handlers.js';
 import { registerBackupHandlers } from './backup-handlers.js';
 import { registerSchedulingHandlers } from './scheduling-handlers.js';
 import { registerReviewHandlers } from './review-handlers.js';
+import { registerSyncHandlers } from './sync-handlers.js';
 
 export function registerIpcHandlers(): void {
   registerAppHandlers();
@@ -58,6 +59,7 @@ export function registerIpcHandlers(): void {
   registerExportHandlers();
   registerImportHandlers();
   registerBackupHandlers();
+  registerSyncHandlers();
 }
 
 export default registerIpcHandlers;

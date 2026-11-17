@@ -292,9 +292,18 @@ export const IPC = {
     UPDATE: 'identity:update',
   },
   SYNC: {
+    // The first three were reserved in the original plan and are not used; the page uses the ones below (ADR-0011, D6).
     GET_STATUS: 'sync:get-status',
     PAIR_DEVICE: 'sync:pair-device',
     QUEUE_CHANGE: 'sync:queue-change',
+    GET_STATE: 'sync:get-state',
+    SET_ENABLED: 'sync:set-enabled',
+    GET_PAIRING_CODE: 'sync:get-pairing-code',
+    NEW_PAIRING_CODE: 'sync:new-pairing-code',
+    UNPAIR: 'sync:unpair',
+    APPLY_ANYWAY: 'sync:apply-anyway',
+    STATE_CHANGED: 'sync:state-changed',
+    DATA_CHANGED: 'sync:data-changed',
   },
   NLP: {
     PARSE: 'nlp:parse',

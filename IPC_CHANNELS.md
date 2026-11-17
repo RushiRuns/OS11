@@ -287,11 +287,17 @@ Local device cryptographic identity and display preferences.
 - `identity:get` — Retrieve `local_identity` record (UUID, display name, avatar).
 - `identity:update` — Update local display name or emoji avatar.
 
-### SYNC (Phase 2 Placeholder)
-Local network peer-to-peer and companion device synchronization.
-- `sync:get-status` — Retrieve local WebSocket sync server and connection state.
-- `sync:pair-device` — Generate/verify QR pairing token for companion device.
-- `sync:queue-change` — Queue local mutation into `sync_queue`.
+### SYNC
+Local network synchronization with the Android companion (ADR-0011). Settings > Sync uses these. Nothing secret crosses them: no device secret, no pairing token as text, no private key.
+- `sync:get-state` — The page's state: on or off, listening, address, paired phones with last sync and clock warning, discovery state, counts of waiting and refused changes.
+- `sync:set-enabled` — Turns sync on or off (boolean) and remembers the choice (`sync_enabled`, off by default). Returns the new state.
+- `sync:get-pairing-code` — The current pairing QR code as an SVG image, when it expires, and the address it contains. `{ ok: false, reason }` if not listening or no network.
+- `sync:new-pairing-code` — A new QR code now; the old one stops working.
+- `sync:unpair` — Forgets a phone (device id) and closes its connection.
+- `sync:apply-anyway` — Accepts a phone whose clock is more than a day ahead, until it disconnects.
+- `sync:state-changed` — Event: the state changed (a phone paired, connected, synced); payload is the new state.
+- `sync:data-changed` — Event: the phone's changes arrived and were applied; the screens read their data again. Payload `{ entities }`.
+- `sync:get-status`, `sync:pair-device`, `sync:queue-change` — reserved in the original plan, not used.
 
 ### NLP
 Natural language quick-add processing using Chrono and regular expressions.

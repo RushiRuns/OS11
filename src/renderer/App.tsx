@@ -60,6 +60,7 @@ import {
   type BlockInterval,
 } from '../shared/utils/schedulerMath.js';
 import { ipc, invoke } from './services/ipc.js';
+import { reloadAfterSync } from './services/sync-refresh.js';
 import { IPC } from '@shared/ipc-channels.js';
 import type { Task } from '../shared/types/task.js';
 
@@ -370,10 +371,16 @@ export function App(): React.ReactElement {
       useTaskStore.getState().loadTasks();
     });
 
+    // The phone's changes were applied behind the screens' backs (Settings > Sync): read everything again.
+    const unsubSyncData = ipc.on(IPC.SYNC.DATA_CHANGED, () => {
+      void reloadAfterSync();
+    });
+
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
       unsubTasksChanged?.();
+      unsubSyncData?.();
       unsubFocus?.();
       unsubTheme?.();
       unsubAccent?.();
