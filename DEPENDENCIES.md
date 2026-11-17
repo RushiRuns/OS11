@@ -237,10 +237,12 @@ If a Preact migration occurs in the future, `motion` (`motion.dev`) is the direc
 **Care:** its default error handling throws inside the process and its socket `error` event is thrown if nobody listens; `src/main/sync/discovery.ts` gives it a handler of ours and listens, so a busy port or a firewall refusal becomes a message.
 **Scope:** `src/main/sync/discovery.ts`
 
-### `qrcode`
-**Does:** Generates QR codes for companion pairing. The pairing QR encodes `{ ip, port, pairingToken }`.
-**Why:** The pairing UX in the spec requires scanning a QR code. `qrcode` renders the QR as an SVG or data URL that the renderer displays in Settings → Companion.
-**Phase 2 scope:** `src/main/services/sync/pairing.ts`
+### `qrcode-generator` — installed, exactly `2.0.4` (2026-11-17, ADR-0011 step 6; owner-approved)
+**Does:** Computes the QR code for companion pairing. The pairing QR encodes `{ v, host, port, fp, otp, dev, name }` (SYNC.md section 9). Only its matrix is used; the SVG picture is drawn in `src/main/sync/qr-svg.ts`, so nothing but a few rectangles reaches the page.
+**Why this one and not `qrcode`:** this entry used to name `qrcode`. `qrcode-generator` has no dependencies at all (one package in the lockfile, MIT); `qrcode` 1.5.4 would have added 17 packages, most of them `yargs` for a command-line tool we do not use. The owner chose it ("qrcode-generator 2.0.4").
+**Pinned:** exact version, no caret; installed with `--ignore-scripts`. Bundled into the main process (it is pure JavaScript).
+**Checked:** the code the page shows was read back with OpenCV's QR decoder and gave the exact pairing text; a unit test checks the matrix (finder squares, quiet border) and that the drawn picture is the matrix.
+**Scope:** `src/main/sync/qr-svg.ts`
 
 ---
 
