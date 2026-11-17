@@ -62,6 +62,8 @@ export class AppSync {
     });
     this.service.onChange(() => this.scheduleStateNotice());
     this.service.onApplied((_peerId, summary) => this.batchApplied(summary));
+    // an attachment file arrived: the strip of that task can show it now
+    this.service.onBlobReceived(() => this.batchApplied({ applied: 1, ignored: 0, parked: 0, rejected: 0, entities: ['attachments'] }));
   }
 
   /** At app start: turns sync on if the owner had left it on. Never throws; a failure is in the state. */

@@ -73,6 +73,8 @@ function sameValue(a: unknown, b: unknown): boolean {
 export class RemoteWriter {
   private readonly db: Database.Database;
   private savepoints = 0;
+  /** Files of attachments that were removed by applied changes. Deleted only after the batch has committed. */
+  private filesToDelete: string[] = [];
 
   constructor(
     handle: Database.Database,
@@ -94,14 +96,36 @@ export class RemoteWriter {
     return summary;
   }
 
+  /**
+   * The files of the attachment rows that the applied changes removed (an attachment, or a task with its attachments), so
+   * the caller can delete them once the batch has committed. Returns them and forgets them.
+   */
+  takeFilesToDelete(): string[] {
+    const files = this.filesToDelete;
+    this.filesToDelete = [];
+    return files;
+  }
+
+  /** Notes the file of the attachment row(s) that are about to be removed with this row. */
+  private rememberFilesOf(entity: string, id: string): void {
+    if (entity !== 'attachments' && entity !== 'tasks') return;
+    const rows = (entity === 'attachments'
+      ? this.db.prepare("SELECT local_path FROM attachments WHERE id = ? AND is_link = 0")
+      : this.db.prepare("SELECT local_path FROM attachments WHERE task_id = ? AND is_link = 0")
+    ).all(id) as Array<{ local_path: string | null }>;
+    for (const row of rows) if (row.local_path) this.filesToDelete.push(row.local_path);
+  }
+
   applyChange(change: Change, ctx: ApplyContext): Outcome {
     const name = `rw_${(this.savepoints += 1)}`;
     this.db.exec(`SAVEPOINT ${name}`);
+    const filesBefore = this.filesToDelete.length;
     try {
       const outcome = this.applyOne(change, ctx, 0);
       this.db.exec(`RELEASE ${name}`);
       return outcome;
     } catch (err) {
+      this.filesToDelete.length = filesBefore; // what was removed is back: its files stay
       this.db.exec(`ROLLBACK TO ${name}`);
       this.db.exec(`RELEASE ${name}`);
       if (err instanceof ClockSkewError) throw err; // the whole batch is refused
@@ -227,6 +251,7 @@ export class RemoteWriter {
         // did when it saw the delete: the row is removed, its data kept next to a tombstone at the parent's clock.
         const parentHlc = (this.db.prepare('SELECT hlc FROM sync_tombstone WHERE entity = ? AND entity_id = ?').get(missing.entity, missing.id) as { hlc: string }).hlc;
         this.recordClocks(entity, id, won);
+        this.rememberFilesOf(entity, id);
         removeRow(this.db, entity, id);
         this.setTombstone(entity, id, parentHlc, def.link ? '{}' : JSON.stringify({ ...stored, ...wonValues }));
         absorbRemoteWrites(this.db, { removedAtHlc: parentHlc, now: this.now });
@@ -290,6 +315,7 @@ export class RemoteWriter {
     if (hidden && stored) {
       snapshot = def.link ? '{}' : JSON.stringify(stored);
       this.rememberReferencesTo(entity, id);
+      this.rememberFilesOf(entity, id);
       removeRow(this.db, entity, id);
       this.setTombstone(entity, id, tombstone, snapshot);
       // Whatever the database removed with it (subtasks, reminders, links) gets a tombstone at the same clock.

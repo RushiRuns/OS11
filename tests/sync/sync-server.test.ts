@@ -456,11 +456,11 @@ describe('The sync server (SYNC.md sections 8 and 9)', () => {
       expect((await phone.closed).code).toBe(1009);
     });
 
-    it('closes on a binary frame (blobs are not part of this protocol step)', async () => {
+    it('refuses a binary frame from a phone that has not proved who it is (chunks of files are for paired phones only)', async () => {
       const phone = await connect();
       phone.sendRaw(Buffer.from([1, 2, 3]), true);
-      expect(await phone.next()).toMatchObject({ t: 'error', code: 'bad_frame' });
-      expect((await phone.closed).code).toBe(1003);
+      expect(await phone.next()).toMatchObject({ t: 'error', code: 'auth_required' });
+      expect((await phone.closed).code).toBe(1008);
     });
 
     it('survives a stream of garbage and still serves the next phone', async () => {

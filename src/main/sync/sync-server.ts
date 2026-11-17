@@ -224,12 +224,16 @@ export class SyncServer {
     const sendFrame = (frame: Frame) => {
       if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(frame));
     };
+    const sendBinary = (data: Buffer) => {
+      if (ws.readyState === WebSocket.OPEN) ws.send(data, { binary: true });
+    };
     const close = (code: number, reason: string) => {
       if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) ws.close(code, reason);
     };
 
     const gate = new ServerAuthGate({
       send: sendFrame,
+      sendBinary,
       close,
       secretFor: (id) => this.options.registry.secretFor(id),
       pair: (id, name) => this.options.registry.pair(id, name),
@@ -251,12 +255,13 @@ export class SyncServer {
       connection.queue = connection.queue
         .then(async () => {
           if (gate.finished) return;
+          const bytes = Buffer.isBuffer(data) ? data : Buffer.concat(data as Buffer[]);
           if (isBinary) {
-            sendFrame(errorFrame('bad_frame', 'Binary frames are not part of the protocol yet'));
-            close(CLOSE.UNSUPPORTED, 'binary');
+            // a chunk of an attachment file: only from a phone that has proved who it is (the gate refuses any other)
+            await gate.receiveBinary(bytes);
             return;
           }
-          const text = (Buffer.isBuffer(data) ? data : Buffer.concat(data as Buffer[])).toString('utf8');
+          const text = bytes.toString('utf8');
           const frame = parseFrame(text);
           if (frame === null) {
             sendFrame(errorFrame('bad_frame', 'Frame not understood'));

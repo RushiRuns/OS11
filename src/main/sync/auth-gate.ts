@@ -25,6 +25,8 @@ export interface SessionHandler {
   onHello(hello: Frame): void | Promise<void>;
   /** Every other frame once authenticated. */
   onFrame(frame: Frame): void | Promise<void>;
+  /** A binary frame (a chunk of an attachment file) once authenticated. */
+  onBinary?(data: Buffer): void | Promise<void>;
   /** The connection is gone. */
   onClose(): void;
   /** Called after a local write: send what is new. */
@@ -36,6 +38,8 @@ export interface SessionHandler {
 export interface SessionPeer {
   deviceId: string;
   send(frame: Frame): void;
+  /** One binary frame (a chunk of an attachment file). */
+  sendBinary(data: Buffer): void;
   close(code: number, reason: string): void;
 }
 
@@ -43,6 +47,7 @@ export type SessionFactory = (peer: SessionPeer) => SessionHandler;
 
 export interface GateContext {
   send(frame: Frame): void;
+  sendBinary(data: Buffer): void;
   close(code: number, reason: string): void;
   /** The device secret of a paired phone (hex), or null if it is not paired. */
   secretFor(deviceId: string): string | null;
@@ -108,6 +113,17 @@ export class ServerAuthGate {
         if (this.stage === 'open') await this.session?.onFrame(frame);
         else this.refuse('auth_required', 'Answer the challenge before sending anything else');
     }
+  }
+
+  /** A binary frame: only a phone that has proved who it is may send one. Returns false if it was refused. */
+  async receiveBinary(data: Buffer): Promise<boolean> {
+    if (this.stage === 'closed') return false;
+    if (this.stage !== 'open') {
+      this.refuse('auth_required', 'Answer the challenge before sending anything else');
+      return false;
+    }
+    await this.session?.onBinary?.(data);
+    return true;
   }
 
   /** After a local write: lets the session send what is new. Does nothing before the phone is accepted. */
@@ -195,6 +211,7 @@ export class ServerAuthGate {
       this.session = this.ctx.createSession({
         deviceId: this.peerId,
         send: (f) => this.ctx.send(f),
+        sendBinary: (d) => this.ctx.sendBinary(d),
         close: (code, reason) => this.end(code, reason),
       });
       this.ctx.log({ event: 'authenticated', deviceId: this.peerId });

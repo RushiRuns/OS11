@@ -1,4 +1,7 @@
 import type { SessionFactory } from './auth-gate.js';
+import { BlobEngine, type Outgoing } from './blob-engine.js';
+import { isBlobFrameType } from './blob-protocol.js';
+import type { BlobStore } from './blob-store.js';
 import { ClockSkewError } from './hlc.js';
 import type { SyncPeerStore } from './peer-store.js';
 import type { PeerRegistry } from './peers.js';
@@ -19,6 +22,10 @@ export interface SessionDeps {
   onClockSkew?: (peerId: string, error: ClockSkewError) => void;
   /** A batch from the phone was applied (or recognised as already applied) and acknowledged. */
   onBatchAcknowledged?: (peerId: string) => void;
+  /** Attachment files: where they are read from and written to. Not set: files are not transferred. */
+  blobStore?: BlobStore;
+  /** A file from the phone arrived and was checked. */
+  onBlobReceived?: (peerId: string, attachmentId: string) => void;
 }
 
 export function createSyncSessionFactory(deps: SessionDeps): SessionFactory {
@@ -31,6 +38,31 @@ export function createSyncSessionFactory(deps: SessionDeps): SessionFactory {
       },
     });
     let touched = false;
+    const blobs = deps.blobStore
+      ? new BlobEngine({
+          store: deps.blobStore,
+          // files follow the changes: when nothing waits for an answer and the outbox is empty
+          ready: () => session.state === 'syncing' && session.isIdle(),
+          onReceived: (attachmentId) => deps.onBlobReceived?.(peer.deviceId, attachmentId),
+          note: (message) => deps.log?.({ event: 'note', deviceId: peer.deviceId, message }),
+        })
+      : null;
+
+    const sendOutgoing = (outgoing: Outgoing[]): void => {
+      for (const item of outgoing) {
+        if (Buffer.isBuffer(item)) peer.sendBinary(item);
+        else peer.send(item);
+      }
+    };
+    /** Runs a step of the file transfer; whatever goes wrong in it must not end the sync of the changes. */
+    const runBlobs = (step: (engine: BlobEngine) => Outgoing[]): void => {
+      if (blobs === null) return;
+      try {
+        sendOutgoing(step(blobs));
+      } catch (err) {
+        deps.log?.({ event: 'error', message: `A file transfer step failed: ${err instanceof Error ? err.message : String(err)}` });
+      }
+    };
 
     const run = (step: () => Frame[]): void => {
       let frames: Frame[];
@@ -67,9 +99,20 @@ export function createSyncSessionFactory(deps: SessionDeps): SessionFactory {
           deps.registry.touch(peer.deviceId);
         }
       },
-      onFrame: (frame) => run(() => session.receive(frame)),
-      poll: () => run(() => session.poll()),
-      retry: () => run(() => session.retry()),
+      onFrame: (frame) => {
+        if (isBlobFrameType(frame.t)) runBlobs((engine) => engine.receive(frame));
+        else run(() => session.receive(frame));
+        runBlobs((engine) => engine.poll());
+      },
+      onBinary: (data) => runBlobs((engine) => engine.receiveChunk(data)),
+      poll: () => {
+        run(() => session.poll());
+        runBlobs((engine) => engine.poll());
+      },
+      retry: () => {
+        run(() => session.retry());
+        runBlobs((engine) => engine.retry());
+      },
       onClose: () => undefined,
     };
   };

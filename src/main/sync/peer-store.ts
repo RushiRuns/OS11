@@ -50,6 +50,8 @@ export interface PeerStoreOptions {
   allowSkew?: (peerId: string) => boolean;
   /** Called after a batch was applied, so the screens can refresh. */
   onApplied?: (peerId: string, summary: BatchSummary) => void;
+  /** The files of attachments that the batch removed: deleted here, after the batch has committed. */
+  deleteFiles?: (paths: string[]) => void;
 }
 
 export class DesktopPeerStore implements SyncPeerStore {
@@ -142,7 +144,21 @@ export class DesktopPeerStore implements SyncPeerStore {
         .run(peerId, throughSeq, newest, new Date(this.nowMs()).toISOString());
       return summary;
     });
-    const summary = run();
+    let summary: BatchSummary;
+    try {
+      summary = run();
+    } catch (err) {
+      this.writer.takeFilesToDelete(); // nothing was removed after all
+      throw err;
+    }
+    const files = this.writer.takeFilesToDelete();
+    if (files.length > 0) {
+      try {
+        this.options.deleteFiles?.(files);
+      } catch {
+        // a file that cannot be deleted now is only wasted space
+      }
+    }
     this.options.onApplied?.(peerId, summary);
   }
 

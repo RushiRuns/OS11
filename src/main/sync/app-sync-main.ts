@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { app } from 'electron';
 import { IPC } from '@shared/ipc-channels.js';
 import { SettingsRepository } from '../repositories/SettingsRepository.js';
@@ -32,6 +33,7 @@ export function startAppSync(hooks: AppSyncHooks = {}): AppSync {
     db: getDb(),
     secrets: new KeytarSecretStore(),
     directory: app.getPath('userData'),
+    service: { attachmentsDir: path.join(app.getPath('userData'), 'attachments') },
     settings: new SettingsRepository(),
     discovery: advertiseWithBonjour,
     // The events carry device ids and counts, never a secret.

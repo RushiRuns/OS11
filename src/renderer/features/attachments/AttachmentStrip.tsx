@@ -3,6 +3,7 @@ import styles from './AttachmentStrip.module.css';
 import { ipc } from '../../services/ipc.js';
 import { IPC } from '@shared/ipc-channels.js';
 import type { Attachment } from '@shared/types/index.js';
+import { attachmentFileState, attachmentStateLabel } from '@shared/utils/attachmentState.js';
 import { useAttachmentStore } from '../../stores/attachmentStore.js';
 
 export interface AttachmentStripProps {
@@ -61,6 +62,14 @@ export const AttachmentStrip = React.forwardRef<AttachmentStripHandle, Attachmen
       fetchAttachments();
     }, [fetchAttachments]);
 
+    // The phone's changes, and the files that follow them, arrive behind this screen's back: read the list again.
+    useEffect(() => {
+      const unsubscribe = ipc.on(IPC.SYNC.DATA_CHANGED, () => {
+        void fetchAttachments();
+      });
+      return () => unsubscribe?.();
+    }, [fetchAttachments]);
+
     const handlePickAndUpload = async () => {
       try {
         const res = await ipc.invoke<Attachment[]>(IPC.ATTACHMENTS.PICK_AND_UPLOAD, { taskId });
@@ -108,6 +117,8 @@ export const AttachmentStrip = React.forwardRef<AttachmentStripHandle, Attachmen
     };
 
     const handleCardClick = (att: Attachment) => {
+      // a file that has not arrived from the phone yet (or is too large to be sent) cannot be opened
+      if (attachmentFileState(att) === 'pending' || attachmentFileState(att) === 'too_large') return;
       if (att.mime_type.startsWith('image/')) {
         setSelectedImage(att);
         return;
@@ -221,13 +232,21 @@ export const AttachmentStrip = React.forwardRef<AttachmentStripHandle, Attachmen
             attachments.map((att) => {
               const isImage = att.mime_type.startsWith('image/');
               const icon = getFileIcon(att.mime_type, att.is_link);
+              const fileState = attachmentFileState(att);
+              const stateLabel = attachmentStateLabel(fileState);
 
               return (
                 <div
                   key={att.id}
                   className={styles.attachmentCard}
                   onClick={() => handleCardClick(att)}
-                  title={att.is_link === 1 ? `Open Link: ${att.local_path}` : `Open ${att.original_name}`}
+                  title={
+                    stateLabel
+                      ? `${att.original_name}: ${stateLabel}`
+                      : att.is_link === 1
+                        ? `Open Link: ${att.local_path}`
+                        : `Open ${att.original_name}`
+                  }
                 >
                   <div className={styles.cardPreviewArea}>
                     {isImage && att.thumbnail_path ? (
@@ -254,7 +273,7 @@ export const AttachmentStrip = React.forwardRef<AttachmentStripHandle, Attachmen
                   <div className={styles.cardInfo}>
                     <span className={styles.fileName}>{att.original_name}</span>
                     <div className={styles.fileMeta}>
-                      <span>{att.is_link === 1 ? 'Link' : formatBytes(att.size_bytes)}</span>
+                      <span>{att.is_link === 1 ? 'Link' : (stateLabel ?? formatBytes(att.size_bytes))}</span>
                       {att.is_link === 1 && <span>↗</span>}
                     </div>
                   </div>

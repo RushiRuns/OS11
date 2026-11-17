@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import type tls from 'node:tls';
 import { WebSocket } from 'ws';
+import { BlobEngine, type Outgoing } from '../../../src/main/sync/blob-engine.js';
+import { isBlobFrameType } from '../../../src/main/sync/blob-protocol.js';
 import { mac } from '../../../src/main/sync/device-auth.js';
 import type { Frame } from '../../../src/main/sync/protocol.js';
 import type { SyncService } from '../../../src/main/sync/sync-service.js';
@@ -22,6 +24,8 @@ export class PhoneConnection {
   private session!: SyncSession;
   private timer: ReturnType<typeof setInterval> | null = null;
   readonly received: Frame[] = [];
+  /** How many binary frames (chunks of attachment files) arrived. */
+  binaryReceived = 0;
   closeCode: number | null = null;
 
   constructor(
@@ -29,7 +33,9 @@ export class PhoneConnection {
     private readonly desktopId: string,
     private readonly port: number,
     private readonly fingerprint: string,
-    private readonly secret: string
+    private readonly secret: string,
+    /** The phone's side of attachment file transfer, if the test is about it. */
+    private readonly blobs: BlobEngine | null = null
   ) {}
 
   async open(): Promise<void> {
@@ -50,11 +56,29 @@ export class PhoneConnection {
     const send = (frames: Frame[]) => {
       for (const frame of frames) if (this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(frame));
     };
-    this.ws.on('message', (data) => {
-      const frame = JSON.parse(data.toString('utf8')) as Frame;
+    const sendOutgoing = (items: Outgoing[]) => {
+      for (const item of items) {
+        if (this.ws.readyState !== WebSocket.OPEN) return;
+        if (Buffer.isBuffer(item)) this.ws.send(item, { binary: true });
+        else this.ws.send(JSON.stringify(item));
+      }
+    };
+    this.ws.on('message', (data, isBinary) => {
+      const bytes = Buffer.isBuffer(data) ? data : Buffer.concat(data as Buffer[]);
+      if (isBinary) {
+        this.binaryReceived += 1;
+        if (this.blobs) sendOutgoing(this.blobs.receiveChunk(bytes));
+        return;
+      }
+      const frame = JSON.parse(bytes.toString('utf8')) as Frame;
       this.received.push(frame);
       if (frame.t === 'challenge') this.ws.send(JSON.stringify({ t: 'auth', mac: mac(this.secret, frame.nonce as string, this.phone.id) }));
-      else send(this.session.receive(frame));
+      else if (isBlobFrameType(frame.t)) {
+        if (this.blobs) sendOutgoing(this.blobs.receive(frame));
+      } else {
+        send(this.session.receive(frame));
+        if (this.blobs) sendOutgoing(this.blobs.poll());
+      }
     });
     this.ws.on('close', (code) => {
       this.closeCode = code;
@@ -69,6 +93,7 @@ export class PhoneConnection {
         quiet = 0;
         send(frames);
       } else if (++quiet % 25 === 0 && !this.session.isIdle()) send(this.session.retry());
+      if (this.blobs && this.session.isIdle()) sendOutgoing(quiet % 25 === 0 ? this.blobs.retry() : this.blobs.poll());
     }, 20);
   }
 

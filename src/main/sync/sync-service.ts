@@ -7,6 +7,7 @@ import { listLanAddresses, pickAdvertisedHost, type LanAddress } from './lan-add
 import { buildPairingPayload, encodePairingPayload, type PairingPayload } from './pairing-payload.js';
 import { PairingToken } from './pairing-token.js';
 import { PeerRegistry, type PairedPeer } from './peers.js';
+import { FileBlobStore } from './blob-store.js';
 import { DesktopPeerStore } from './peer-store.js';
 import { prunedThrough, pruneOutbox } from './outbox.js';
 import { DEFAULT_PORT, type SyncLogger } from './protocol.js';
@@ -97,6 +98,13 @@ export interface SyncServiceOptions {
   interfaces?: () => ReturnType<typeof os.networkInterfaces>;
   /** For tests. */
   limits?: ConstructorParameters<typeof SyncServer>[0]['limits'];
+  /**
+   * The folder attachment files are kept in (`<user data>/attachments`). Not set: attachment files are not transferred,
+   * only their rows (what tests of the rest of sync want).
+   */
+  attachmentsDir?: string;
+  /** Files larger than this many MB are not transferred (`sync_attachment_max_mb`, default 25). */
+  attachmentMaxMb?: number;
 }
 
 export class SyncService {
@@ -108,6 +116,8 @@ export class SyncService {
   private replacedBecause: string | null = null;
   private readonly listeners = new Set<() => void>();
   private readonly appliedListeners = new Set<(peerId: string, summary: BatchSummary) => void>();
+  private readonly blobListeners = new Set<(peerId: string, attachmentId: string) => void>();
+  private readonly blobStore: FileBlobStore | null;
   private starting: Promise<SyncStatus> | null = null;
   private readonly db: Database.Database;
   private readonly writer: RemoteWriter;
@@ -127,11 +137,13 @@ export class SyncService {
     this.db = unwrapDatabase(options.db);
     this.registry = new PeerRegistry(options.db, options.secrets);
     this.token = new PairingToken({ now: options.now, onRotate: () => this.emit() });
+    this.blobStore = options.attachmentsDir ? new FileBlobStore(this.db, options.attachmentsDir, { maxMb: options.attachmentMaxMb }) : null;
     this.writer = new RemoteWriter(this.db, options.now);
     this.store = new DesktopPeerStore(this.db, this.writer, {
       now: options.now,
       allowSkew: (peerId) => this.skewAllowed.has(peerId),
       onApplied: (peerId, summary) => this.batchApplied(peerId, summary),
+      deleteFiles: (paths) => paths.forEach((p) => this.blobStore?.removeFile(p)),
     });
   }
 
@@ -145,6 +157,23 @@ export class SyncService {
   onApplied(listener: (peerId: string, summary: BatchSummary) => void): () => void {
     this.appliedListeners.add(listener);
     return () => this.appliedListeners.delete(listener);
+  }
+
+  /** Called after an attachment file from a phone arrived, was checked and is in place, so the screens can show it. */
+  onBlobReceived(listener: (peerId: string, attachmentId: string) => void): () => void {
+    this.blobListeners.add(listener);
+    return () => this.blobListeners.delete(listener);
+  }
+
+  private blobReceived(peerId: string, attachmentId: string): void {
+    this.options.log?.({ event: 'note', deviceId: peerId, message: `Attachment ${attachmentId} received` });
+    for (const listener of this.blobListeners) {
+      try {
+        listener(peerId, attachmentId);
+      } catch {
+        // a listener that fails must not stop the others, or the sync
+      }
+    }
   }
 
   private batchApplied(peerId: string, summary: BatchSummary): void {
@@ -207,6 +236,8 @@ export class SyncService {
       registry: this.registry,
       log: this.options.log,
       options: this.options.session,
+      blobStore: this.blobStore ?? undefined,
+      onBlobReceived: (peerId, attachmentId) => this.blobReceived(peerId, attachmentId),
       onClockSkew: (peerId) => {
         this.recordClockWarning(peerId, "This phone's clock is more than a day ahead of this computer's, so its changes were not applied. Check the date and time on both, or choose Apply anyway.");
         this.emit();
