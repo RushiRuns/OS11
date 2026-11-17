@@ -12,7 +12,7 @@
 
 ## Schema Version
 
-Current version: `0018`
+Current version: `0019`
 Migration files: `src/main/migrations/`
 Version tracked in: `PRAGMA user_version`
 
@@ -51,7 +51,13 @@ Version tracked in: `PRAGMA user_version`
 | `users` | Known collaborators (peers, not cloud auth) | 2 |
 | `collaboration_members` | Permission grants on shared lists and projects | 2 |
 | `devices` | Trusted companion/peer devices (paired via QR) | 2 |
-| `sync_queue` | Changes queued for companion/peer sync | 2 |
+| `sync_queue` | Outbox of changes for companion/peer sync (reshaped in 0019) | 2 |
+| `sync_field_clock` | Hybrid logical clock of every merge group of every synced row | 2 |
+| `sync_tombstone` | Permanent deletes, with the deleted row's data until purge | 2 |
+| `sync_local_state` | One row: the latest clock value this device issued | 2 |
+| `sync_peer_state` | Per-peer sync cursors | 2 |
+| `sync_pending` | Remote changes waiting for a parent row that has not arrived | 2 |
+| `sync_conflict_log` | Values that lost a merge, shown as "changed on another device" | 2 |
 
 ---
 
@@ -665,12 +671,14 @@ CREATE TABLE devices (
   id              TEXT PRIMARY KEY,              -- UUID from the remote device's local_identity
   device_name     TEXT NOT NULL,                 -- e.g. "Krishna's Pixel 8"
   device_type     TEXT NOT NULL,                 -- 'android' | 'desktop'
-  pairing_token   TEXT NOT NULL,                 -- stored securely in OS keychain via keytar
   last_connected  TEXT,
   is_trusted      INTEGER NOT NULL DEFAULT 1,
   created_at      TEXT NOT NULL
 );
 ```
+
+Since migration 0019 there is no token column: the long-lived device secret of a paired phone lives only in the OS
+keychain (keytar), never in this table or in a log (ADR-0011 item 5).
 
 ---
 
@@ -694,24 +702,139 @@ CREATE UNIQUE INDEX idx_collab_device_resource ON collaboration_members(resource
 
 ---
 
+## Sync tables (migration 0019)
+
+LAN sync with the Android companion follows the Android repository's `SYNC.md` (ADR-0011). Migration 0019 creates the
+tables below, with the same names and columns as the phone's `SCHEMA.md`. **Nothing writes to them yet**: the tracked
+write path that fills them is the next step of the work (ADR-0011, "Order of work"). Sync scope of every synced field
+and merge group is defined in `SYNC.md` sections 5 and 6.
+
 ### `sync_queue`
 
-Changes queued for sync to connected companion or peer devices (Phase 2). The sync worker drains this table — it does not query live tables directly.
+The outbox. Appended in the same transaction as the data write; the sync session drains it in `seq` order and does not
+query live tables directly. Before 0019 this table had a different shape (`table_name`, `record_id`, `insert`/`update`)
+and was never written or read.
 
 ```sql
 CREATE TABLE sync_queue (
-  id          TEXT PRIMARY KEY,
-  operation   TEXT NOT NULL,                     -- 'insert' | 'update' | 'delete'
-  table_name  TEXT NOT NULL,
-  record_id   TEXT NOT NULL,
-  payload     TEXT NOT NULL,                     -- JSON snapshot of changed fields
-  target_device_id TEXT,                         -- null = broadcast to all trusted devices
-  created_at  TEXT NOT NULL,
-  retry_count INTEGER NOT NULL DEFAULT 0
+  seq              INTEGER PRIMARY KEY AUTOINCREMENT,   -- local drain order
+  id               TEXT NOT NULL UNIQUE,                -- UUID v4, idempotency key on the wire
+  operation        TEXT NOT NULL CHECK (operation IN ('upsert', 'delete')),
+  entity           TEXT NOT NULL,                       -- table name
+  entity_id        TEXT NOT NULL,                       -- row id or composite key 'a|b'
+  payload          TEXT NOT NULL,                       -- JSON { field: { value, hlc } }; a delete carries delete_hlc
+  target_device_id TEXT,                                -- null = all trusted peers
+  created_at       TEXT NOT NULL,
+  retry_count      INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE INDEX idx_sync_queue_created_at ON sync_queue(created_at);
 ```
+
+### `sync_field_clock`
+
+One row per merge group (a one-field group is named after its field) that has ever been written. A deleted row keeps its
+clock rows (ADR-0011 item 16).
+
+```sql
+CREATE TABLE sync_field_clock (
+  entity    TEXT NOT NULL,
+  entity_id TEXT NOT NULL,
+  field     TEXT NOT NULL,
+  hlc       TEXT NOT NULL,                       -- '<13-digit wall ms>-<4 hex counter>-<8 hex device>'
+  PRIMARY KEY (entity, entity_id, field)
+);
+```
+
+### `sync_tombstone`
+
+Permanent deletes. `snapshot` holds the deleted row's synced fields as JSON (`{}` for a link row such as a task-tag) until
+the tombstone is purged (90 days and acknowledged by every trusted peer), so a newer edit from another device brings the
+whole row back. NULL: the row's data was not available.
+
+```sql
+CREATE TABLE sync_tombstone (
+  entity     TEXT NOT NULL,
+  entity_id  TEXT NOT NULL,
+  hlc        TEXT NOT NULL,
+  deleted_at TEXT NOT NULL,
+  snapshot   TEXT,
+  PRIMARY KEY (entity, entity_id)
+);
+```
+
+### `sync_local_state`
+
+One row: the latest clock value this device issued, updated in the same transaction as every write that ticks the
+clock. Created by 0019 at the seed clock `0000000000000-0000-00000000`.
+
+```sql
+CREATE TABLE sync_local_state (
+  id       INTEGER PRIMARY KEY CHECK (id = 1),
+  last_hlc TEXT NOT NULL
+);
+```
+
+### `sync_peer_state`
+
+Per-peer cursors. `last_sent_seq`: the highest `sync_queue.seq` the peer confirmed. `last_received_seq`: the highest seq
+of the peer's outbox applied here; a session sends it in `hello`, and it moves in the same transaction as the changes it
+covers.
+
+```sql
+CREATE TABLE sync_peer_state (
+  peer_device_id    TEXT PRIMARY KEY REFERENCES devices(id) ON DELETE CASCADE,
+  last_sent_seq     INTEGER NOT NULL DEFAULT 0,
+  last_received_seq INTEGER NOT NULL DEFAULT 0,
+  last_received_hlc TEXT,
+  last_synced_at    TEXT
+);
+```
+
+### `sync_pending`
+
+Remote changes whose parent row has not arrived yet. Retried when the awaited row is applied; dropped after 14 days.
+
+```sql
+CREATE TABLE sync_pending (
+  id                    TEXT PRIMARY KEY,
+  entity                TEXT NOT NULL,
+  entity_id             TEXT NOT NULL,
+  payload               TEXT NOT NULL,
+  waiting_for_entity    TEXT NOT NULL,
+  waiting_for_entity_id TEXT NOT NULL,
+  received_at           TEXT NOT NULL
+);
+
+CREATE INDEX idx_sync_pending_waiting ON sync_pending(waiting_for_entity, waiting_for_entity_id);
+```
+
+### `sync_conflict_log`
+
+The value that lost a merge, for "changed on another device" in the task detail.
+
+```sql
+CREATE TABLE sync_conflict_log (
+  id               TEXT PRIMARY KEY,
+  entity           TEXT NOT NULL,
+  entity_id        TEXT NOT NULL,
+  field            TEXT NOT NULL,
+  losing_value     TEXT,
+  winning_value    TEXT,
+  losing_device_id TEXT,
+  occurred_at      TEXT NOT NULL
+);
+
+CREATE INDEX idx_sync_conflict_entity ON sync_conflict_log(entity, entity_id);
+```
+
+### Ids that both apps must share
+
+Defined in `src/main/sync/ids.ts`, identical on the Android side (`DeterministicIds`):
+
+- default workspace `ws_default` and default area `area_default` (literals, not UUIDs; seeded by migration 0008);
+- `OS11_NAMESPACE` = `6ba7b810-9dad-11d1-80b4-00c04fd430c8`;
+- the next occurrence of a recurring task has the id `uuidv5(OS11_NAMESPACE, "occurrence:" + completedTaskId + ":" + newDueDate)`.
 
 ---
 
@@ -766,6 +889,7 @@ objectives
         └── linked from → tasks & projects (via key_result_id)
 
 -- Phase 2 --
-devices ← paired via QR, token in OS keychain
+devices ← paired via QR, device secret in OS keychain
+  ├── has one → sync_peer_state (cursors)
   └── trusted for → sync_queue entries
 ```
