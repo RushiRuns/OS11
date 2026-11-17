@@ -230,10 +230,12 @@ If a Preact migration occurs in the future, `motion` (`motion.dev`) is the direc
 **Pinned:** exact version, no caret. Its optional add-ons `bufferutil` and `utf-8-validate` are not installed (pure JavaScript fallback); the package is `external` in the main-process build (`vite.config.ts`). No `@types/ws`: the few members we use are declared in `src/main/sync/ws.d.ts`.
 **Scope:** `src/main/sync/`
 
-### `bonjour-service`
-**Does:** mDNS (Multicast DNS) — advertises the desktop as `os11-sync._tcp.local` on the local network so companion apps can discover the desktop's IP and port without manual configuration.
-**Why:** The companion app doesn't need to know the desktop's IP address manually. mDNS handles discovery automatically when both devices are on the same WiFi.
-**Phase 2 scope:** `src/main/services/sync/discovery.ts`
+### `bonjour-service` — installed, exactly `1.4.4` (2026-11-17, ADR-0011 step 4; owner-approved)
+**Does:** mDNS (Multicast DNS) — advertises the desktop as `_os11-sync._tcp.local` on the local network so companion apps can discover the desktop's IP and port without manual configuration.
+**Why:** The companion app doesn't need to know the desktop's IP address manually. mDNS handles discovery automatically when both devices are on the same WiFi. The agreed choice of the Android side (SYNC.md section 9), and the same version its mock desktop was tested with.
+**Pinned:** exact version, no caret. Installed with `--ignore-scripts`. It brings four small pure-JavaScript packages (MIT, no install scripts, no native code): `multicast-dns` 7.2.5, `dns-packet` 5.6.1, `@leichtgewicht/ip-codec` 2.0.5, `thunky` 1.1.0 (`fast-deep-equal` was already there). Marked `external` in the main-process build (`vite.config.ts`) and loaded only when the sync server starts with announcing switched on.
+**Care:** its default error handling throws inside the process and its socket `error` event is thrown if nobody listens; `src/main/sync/discovery.ts` gives it a handler of ours and listens, so a busy port or a firewall refusal becomes a message.
+**Scope:** `src/main/sync/discovery.ts`
 
 ### `qrcode`
 **Does:** Generates QR codes for companion pairing. The pairing QR encodes `{ ip, port, pairingToken }`.
