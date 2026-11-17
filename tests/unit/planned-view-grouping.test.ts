@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { Task } from '../../src/shared/types/task.js';
 import {
   buildPlannedGroups,
+  getTaskPlannedGroupKey,
   sortTasksWithinDay,
   resolvePlannedDrop,
 } from '../../src/renderer/hooks/usePlannedGroups.js';
@@ -136,6 +137,30 @@ describe('Planned View Grouping Logic (buildPlannedGroups)', () => {
     expect(groups.length).toBe(1);
     expect(groups[0].kind).toBe('later');
     expect(groups[0].taskIds).toEqual(['t-nov']);
+  });
+
+  it('ignores tasks whose due date is not a real day instead of crashing (a phone once sent "someday")', () => {
+    const tasks: Task[] = [
+      makeTask({ id: 't-word', due_date: 'someday' }),
+      makeTask({ id: 't-compact', due_date: '20261117' }),
+      makeTask({ id: 't-millis', due_date: '1794487510789' }),
+      makeTask({ id: 't-impossible', due_date: '2026-02-30' }),
+      makeTask({ id: 't-garbage-iso', due_date: 'garbageT10:00:00Z' }),
+      makeTask({ id: 't-good', due_date: '2026-11-12' }),
+    ];
+
+    let groups: ReturnType<typeof buildPlannedGroups> = [];
+    expect(() => {
+      groups = buildPlannedGroups(tasks, today);
+    }).not.toThrow();
+
+    expect(groups.map(g => g.key)).toEqual(['later:2026-11']);
+    expect(groups[0].taskIds).toEqual(['t-good']);
+  });
+
+  it('gives a bad-date task no planned group key', () => {
+    expect(getTaskPlannedGroupKey(makeTask({ due_date: 'someday' }), today)).toBeNull();
+    expect(getTaskPlannedGroupKey(makeTask({ due_date: '2026-11-12' }), today)).toBe('later:2026-11');
   });
 
   it('respects precedence: when today is Sunday, Monday is Tomorrow, not Next Week', () => {

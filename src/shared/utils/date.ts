@@ -60,8 +60,22 @@ export function getNextWeekRange(date: Date | string): { startISO: string; endIS
   };
 }
 
+const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * True when the value, cut down to its date part, is a real calendar day written `YYYY-MM-DD`.
+ * Words like "someday", numbers like "20261117", and impossible days like "2026-02-30" are not.
+ */
+export function isCalendarDate(value: string | null | undefined): boolean {
+  if (!value) return false;
+  const dateOnly = toISODateOnly(value);
+  return DATE_ONLY_PATTERN.test(dateOnly) && isValid(parseISO(dateOnly));
+}
+
 export function formatMonthLabel(date: Date | string): string {
   const d = typeof date === 'string' ? parseISO(toISODateOnly(date)) : date;
+  // A bad value must not take the whole screen down: show what we were given instead.
+  if (!isValid(d)) return typeof date === 'string' ? date : '';
   const now = new Date();
   if (d.getFullYear() === now.getFullYear()) {
     return format(d, 'MMMM');

@@ -8,6 +8,7 @@ import {
   formatMonthLabel,
   formatForDisplay,
   formatOverdueLabel,
+  isCalendarDate,
 } from '@shared/utils/date.js';
 import { parseISO, format } from 'date-fns';
 
@@ -40,6 +41,8 @@ export interface PlannedDropData {
  */
 export function getTaskPlannedGroupKey(task: Task, today: string): string | null {
   if (!task.due_date || task.is_trashed === 1 || task.is_completed === 1) return null;
+  // A due date that is not a real day (e.g. the word "someday") belongs to no group.
+  if (!isCalendarDate(task.due_date)) return null;
   const taskDateStr = toISODateOnly(task.due_date);
   const todayStr = toISODateOnly(today);
   const tomorrowStr = addDaysISO(todayStr, 1);
@@ -143,9 +146,14 @@ export function buildPlannedGroups(
   const nextWeekStartStr = nextWeekRange.startISO;
   const nextWeekEndStr = nextWeekRange.endISO;
 
-  // Filter out trashed and completed tasks (unless currently lingering)
+  // Filter out trashed and completed tasks (unless currently lingering), and tasks whose due date is
+  // not a real day. Dates are compared as text below, so a word like "someday" would sort after every
+  // real date and end up in "Later" with no month to name it.
   const eligibleTasks = tasks.filter(
-    (t) => t.due_date && t.is_trashed === 0 && (t.is_completed === 0 || Boolean(isLingering?.(t.id)))
+    (t) =>
+      isCalendarDate(t.due_date) &&
+      t.is_trashed === 0 &&
+      (t.is_completed === 0 || Boolean(isLingering?.(t.id)))
   );
 
   // Group buckets collectors
