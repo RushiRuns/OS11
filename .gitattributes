@@ -1,0 +1,2 @@
+# The shared sync vectors come from the Android repository and must stay byte-for-byte as they are.
+tests/sync/vectors/*.json -text
