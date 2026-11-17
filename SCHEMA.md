@@ -12,7 +12,7 @@
 
 ## Schema Version
 
-Current version: `0019`
+Current version: `0020`
 Migration files: `src/main/migrations/`
 Version tracked in: `PRAGMA user_version`
 
@@ -832,7 +832,9 @@ CREATE INDEX idx_sync_conflict_entity ON sync_conflict_log(entity, entity_id);
 
 Defined in `src/main/sync/ids.ts`, identical on the Android side (`DeterministicIds`):
 
-- default workspace `ws_default` and default area `area_default` (literals, not UUIDs; seeded by migration 0008);
+- default workspace `ws_default` and default area `area_default` (literals, not UUIDs; seeded by migration 0008).
+  A database migrated by an earlier draft of 0008 held `workspace_default` and `area_personal` instead; data-only
+  migration 0020 renames them (and repairs references to an area that no longer exists). It is a no-op elsewhere;
 - `OS11_NAMESPACE` = `6ba7b810-9dad-11d1-80b4-00c04fd430c8`;
 - the next occurrence of a recurring task has the id `uuidv5(OS11_NAMESPACE, "occurrence:" + completedTaskId + ":" + newDueDate)`.
 

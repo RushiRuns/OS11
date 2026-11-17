@@ -82,3 +82,20 @@ start from step 1 without waiting for the phone.
 - Rows that are links between two others (`task_tags`, `task_dependencies`) have no field to carry a clock, so a re-add
   after a delete cannot beat the tombstone; they need a presence field with a clock. To be decided with the Android side.
 - Whether the sync server runs only while the app window is open or also from the tray (assumed tray).
+
+## Amendment (2026-11-17): the fixed ids were not true of every database
+"Context" and item 7 say the default workspace and area are already `ws_default` and `area_default`. That is true of a
+database created by the committed migration `0008`, but not of one that was migrated by an earlier draft of it. A copy of
+the owner's real database showed: the default area is `area_personal` (no `area_default`), two of three areas belong to a
+workspace `workspace_default` next to `ws_default`, and two trashed tasks point at an area that no longer exists. The
+phone parks an area whose workspace it does not know and drops it after 14 days, so most of the data would never have
+reached it.
+
+Decision (owner approved "Yes, write 0020"): a data-only migration `0020_default_ids.sql` renames `area_personal` to
+`area_default`, moves the areas of `workspace_default` into `ws_default` and removes the empty old workspace, repoints
+projects, tasks and goals, and repairs references to a deleted area. It changes no other field (not `updated_at`), does
+nothing on a database that is already right, and does not merge two areas if both ids exist. It runs before the first
+clocks are stamped on existing rows, so sync never sees the old ids.
+
+Found with it: the runner's backup copied only the main database file, which in WAL mode can be days older than the
+newest writes. It now folds the write-ahead log into the main file first (`wal_checkpoint(TRUNCATE)`).
