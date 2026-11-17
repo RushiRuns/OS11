@@ -139,3 +139,56 @@ would miss one sooner or later. Decision: tracking is done by the database, not 
   accepted, frames over 1 MiB closed with 1009, binary frames refused (blobs come later), silent connections dropped by
   pinging every 30 s.
 - **Opt-in.** The server does not start by itself. The Settings > Sync page (step D6) starts it and shows the pairing code.
+
+## Amendment (2026-11-17): sessions and applying the phone's changes (step D4)
+The session follows SYNC.md sections 5 and 6 and is a port of the Android `SyncSession`
+(`src/main/sync/sync-session.ts`, `session-adapter.ts`); applying changes follows section 7 and is a port of
+`ApplyRemoteWriter` (`remote-writer.ts`, `remote-entities.ts`, `change-codec.ts`, `peer-store.ts`).
+- **Frames.** `hello` / `hello_ack` / `changes` / `ack` / `ping` / `pong` / `resync_request` / `error` / `bye`. The batch id is
+  `<sender device id>-<first seq>-<last seq>`. A batch has at most 200 items or 256 KB, whichever comes first (about 130
+  tasks), and one is in flight at a time. The `hello` carries the highest sequence number of the *other* device's outbox
+  that was applied here; `hello_ack` carries ours. After a cut connection both sides resume from those, and an item seen
+  twice is acknowledged and applied once (applying is idempotent, and the cursor moves in the same transaction as the
+  rows). Unanswered frames are sent again every 5 s. `changes` and `ack` are not described field by field in SYNC.md: the
+  shapes come from the Kotlin code and the mock desktop.
+- **Clock skew.** A change more than 24 hours ahead of this computer's clock refuses the whole batch with `error` code
+  `clock_skew` and closes the connection; nothing of it is applied. The Settings page shows why and offers "Apply anyway",
+  which accepts that phone's clock until its connection ends (the desktop's own clock is never moved by it). `clock_skew` is
+  **not in SYNC.md's list of codes**; a phone that does not know it shows a generic refusal. `resync_unsupported` is
+  also not in the list: it is what a phone answers to a `resync_request`, since a full resync is built on neither side yet.
+- **A bad change cannot block the rest.** A change this desktop's tables refuse is set aside in `sync_conflict_log`
+  (`field = '__rejected__'`), counted in the status, and the following changes still apply. Each change runs in its own
+  savepoint inside the batch's transaction. A frame that is not valid JSON, or an item with a bad id or clock, is a
+  `bad_frame` refusal.
+- **Never echoed.** What a phone sends is written with tracking marks cleared (`absorbRemoteWrites`), so it never enters this
+  desktop's outbox and never bounces back.
+- **Missing parent (section 7).** A change that points at a row that has not arrived waits in `sync_pending`, is applied
+  when the row does, and is dropped after 14 days. An edit of a row whose creation is still waiting waits behind it.
+- **Deleted parent** (not specified in SYNC.md; found with a random two-device simulator and decided here). Where the
+  database itself would empty the reference when its target is deleted (a task's project, area or section, a project's
+  area, a tag's parent), it is emptied here too, and *remembered*: if the target is brought back by a later edit and nobody
+  changed the field in between, it is given back. Where a row cannot exist without its parent (a subtask, a reminder, an
+  attachment, a section or milestone, a link), a new row waits, and a row that is already here and is put under a deleted
+  parent is removed with a tombstone at the parent's clock, with its data kept (what the other device did when it saw the
+  delete).
+- **Same tag name on both devices (section 7).** The lower id wins, the loser's links and sub-tags are moved to it, the
+  loser is deleted (tracked, so the phone learns it), and later changes naming the loser are redirected
+  (`sync_meta` key `tag_merge:<id>`). **The phone has no such rule:** it would fail on its unique name index and lose the whole
+  batch, so tags with the same name on both sides must be renamed before the first sync, or the phone must implement
+  section 7.
+- **Cycles.** SYNC.md says the later placement "is rejected and the task keeps its previous parent". Without history that
+  is not possible to do the same way on both devices, so the desktop moves the task whose placement clock is highest to
+  the top level, on whichever device finds the cycle, and the same is decided on both. A dependency cycle removes the link
+  with the highest `present` clock. Both are written to the conflict log.
+- **Pushing.** A local change reaches the outbox, then a connected phone, after a 300 ms pause (a burst of edits goes out as
+  one batch). The pause is a timer, never inside the write itself, which may not be committed yet.
+- **Not done, and said so.** Attachment *files* are not transferred (a file attachment made on the phone has an empty path
+  here); the outbox is never pruned; there is no resync. Settings, comments and pomodoro sessions are not synced.
+- **A limit that remains.** The simulator (random edits on two desktops, a link that loses, repeats, reorders and cuts
+  frames) agrees on all but one of the first 3,000 histories. In that one, a task is deleted on one device and brought back
+  by an edit while one of its subtasks is edited and its project has not arrived: one subtask stays missing on one device.
+  It is kept as a test that is expected to fail (seed 2438), so nobody forgets it.
+- **A bug that was already in the app.** Inserting a task that has a project and no area fails with "database disk image is
+  malformed" (migration 0009's triggers against the full-text trigger). The app never does it; sync does it in two steps
+  (insert, then set the project). Not fixed in the migrations, because their README asks for sign-off near the full-text
+  index.

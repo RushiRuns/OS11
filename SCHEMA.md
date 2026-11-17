@@ -794,6 +794,12 @@ CREATE TABLE sync_peer_state (
 ### `sync_pending`
 
 Remote changes whose parent row has not arrived yet. Retried when the awaited row is applied; dropped after 14 days.
+Two kinds of row live here. An ordinary row (`id` = the change's id) is a whole change from the phone, kept in `payload`.
+A row whose `id` starts with `restore:` is a *remembered reference*, not a change: a task's project, area or section (or
+a project's area, a tag's parent) that was emptied because the row it pointed at was deleted. `payload` is
+`{"restore": {"field", "value", "hlc"}}`; if the deleted row is brought back by a later edit, and nobody has changed that
+field since (its clock still equals `hlc`), the reference is given back. Only the first kind counts as "waiting" in the
+status; both are dropped after 14 days.
 
 ```sql
 CREATE TABLE sync_pending (
@@ -811,7 +817,10 @@ CREATE INDEX idx_sync_pending_waiting ON sync_pending(waiting_for_entity, waitin
 
 ### `sync_conflict_log`
 
-The value that lost a merge, for "changed on another device" in the task detail.
+The value that lost a merge, for "changed on another device" in the task detail. Two special rows: `field = '__rejected__'`
+is a whole change from the phone that this desktop's tables refused (`losing_value` is the change, `winning_value` has the
+reason); it is counted in the sync status instead of being lost. A row with a `note` inside `winning_value` records a
+repair made by a rule of SYNC.md section 7 (a subtask cycle, two tags with one name).
 
 ```sql
 CREATE TABLE sync_conflict_log (
@@ -856,6 +865,11 @@ CREATE TABLE sync_meta (             -- small facts about sync; 'tracking_baseli
   value TEXT NOT NULL
 );
 ```
+
+Keys in `sync_meta`: `tracking_baseline` (see above); `tag_merge:<tag id>` = the id of the tag that replaced it after two
+devices made a tag with the same name (changes that still name the old id are redirected); `clock_skew:<phone id>` = the
+sentence the Settings page shows when that phone's clock was more than a day ahead (removed when a batch is applied or the
+phone is unpaired).
 
 Rows that existed before sync are brought under tracking once, when the app first opens the migrated database: each gets
 a clock dated by its own `updated_at` (`created_at` where there is none; the seed clock where there is no usable
