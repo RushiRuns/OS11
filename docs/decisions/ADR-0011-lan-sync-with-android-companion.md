@@ -115,3 +115,27 @@ would miss one sooner or later. Decision: tracking is done by the database, not 
 - A test fails when a synced table gets a column that nobody classified, or a trigger drifts from the field list.
 - Only the ten entities the phone applies are tracked; settings, comments and pomodoro sessions wait until it applies them.
 - `workspace_id` is a constant (`ws_default`) on tasks and projects; areas send their own column.
+
+## Amendment (2026-11-17): the transport (step 3 of the order of work)
+- **`wss://` only.** The server (`src/main/sync/sync-server.ts`, package `ws` 8.18.0, exact) has no cleartext listener and no
+  fallback. TLS 1.2 or newer. A plain HTTPS request gets "426 Upgrade Required" and nothing else.
+- **Certificate.** Made once on the first run (`certificate.ts`), written as DER by hand with Node's `crypto`: no package and
+  no `openssl` program. RSA 2048 with SHA-256, the same kind of certificate the Android mock desktop uses and the phone's
+  pinned TLS client was built and tested against. (EC was considered first and dropped: the reason, a size limit of the
+  credential store, was measured and does not exist.) The fingerprint in the QR code is the SHA-256 of the DER encoding. It
+  is replaced only when unusable (missing or damaged half, key that does not match, under 30 days left); phones paired with
+  the old one then have to pair again, and the status says so.
+- **Secrets.** The certificate's private key and every phone's device secret are in the operating system credential store
+  through `keytar` (already a dependency; measured on Windows: 2,000 characters round trip) and nowhere else: not in the
+  database, not in a file, not in a log. If the credential store cannot be used, sync does not start; there is no file
+  fallback. `devices.pairing_token` is gone (migration 0019).
+- **Pairing and authentication** follow SYNC.md section 9 and the Android reference (`ServerAuthGate`): one-time token (16
+  URL-safe characters from 12 random bytes, 5 minutes, single use, replaced when used, expired or guessed at ten times in a
+  row), `pair` / `pair_ok`, `hello` / `challenge` / `auth` / `hello_ack`, refusal codes `otp_invalid`, `otp_expired`,
+  `unknown_peer`, `auth_required`, `auth_failed`, `version_mismatch`. One addition not in SYNC.md's list, taken from the mock
+  desktop: `bad_frame` for a frame that is not part of the protocol. The answer is `HMAC-SHA256(secret, nonce || phone id)`;
+  `auth_vectors.json` passes and 2,000 random cases agree with the mock desktop's independent implementation.
+- **Limits on strangers:** at most 8 connections that have not yet been accepted (more are turned away unread), 15 s to be
+  accepted, frames over 1 MiB closed with 1009, binary frames refused (blobs come later), silent connections dropped by
+  pinging every 30 s.
+- **Opt-in.** The server does not start by itself. The Settings > Sync page (step D6) starts it and shows the pairing code.
