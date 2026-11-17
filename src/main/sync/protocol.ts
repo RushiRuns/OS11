@@ -77,6 +77,8 @@ export type SyncLogEvent =
   | { event: 'session_end'; deviceId?: string }
   | { event: 'applied'; deviceId: string; applied: number; ignored: number; parked: number; rejected: number }
   | { event: 'note'; deviceId?: string; message: string }
+  | { event: 'advertising'; name: string; port: number }
+  | { event: 'advertise_failed'; message: string }
   | { event: 'tls_error'; message: string }
   | { event: 'error'; message: string };
 

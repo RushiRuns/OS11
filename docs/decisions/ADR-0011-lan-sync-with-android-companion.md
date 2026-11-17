@@ -192,3 +192,22 @@ The session follows SYNC.md sections 5 and 6 and is a port of the Android `SyncS
   malformed" (migration 0009's triggers against the full-text trigger). The app never does it; sync does it in two steps
   (insert, then set the project). Not fixed in the migrations, because their README asks for sign-off near the full-text
   index.
+
+## Amendment (2026-11-17): being found on the Wi-Fi (step D5)
+- **What is announced** (SYNC.md section 9, "Discovery"): the service `_os11-sync._tcp` on the port of the `wss://` server, named
+  "OS11 <computer name>", with the TXT records `dev` (this desktop's device id, the same value as `dev` in the QR code) and `v`
+  (`1`, as text). IPv4 only, as the phone looks for IPv4 only. Checked against the real package's records without any network
+  traffic (`tests/sync/discovery.test.ts`).
+- **Package:** `bonjour-service` 1.4.4, exact, owner-approved, installed with `--ignore-scripts` (see DEPENDENCIES.md).
+- **A convenience, never trust.** The phone checks the pinned certificate and the challenge-response whoever answers. If
+  announcing fails (the package cannot load, another program holds the mDNS port, a firewall refuses) the server keeps
+  running and pairing by QR code is unaffected; the reason is in `status().discovery.error`. The package's own error handling
+  would throw inside the main process, so `discovery.ts` hands it a handler and listens to its socket's `error` event.
+- **Lifecycle.** Announcing starts after the server listens and ends when it stops. A check every 30 s compares the computer's
+  IPv4 addresses with those announced and announces again after a change of network (a laptop moved to another Wi-Fi);
+  a failure on one network is retried on the next.
+- **Off unless asked for.** `SyncService` announces only when it is given `discovery: advertiseWithBonjour`. Tests do not,
+  because announcing opens UDP port 5353 and can bring up the firewall question. **Step D6 must pass it** when it wires the
+  service into the app.
+- **Not verified:** that a real phone on a real Wi-Fi sees the announcement (D7), and the Windows firewall behaviour the first
+  time the app announces (Windows may ask whether to let the app use private networks; "Private" is enough).

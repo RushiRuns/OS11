@@ -2,6 +2,7 @@ import os from 'node:os';
 import type Database from 'better-sqlite3';
 import type { SessionFactory } from './auth-gate.js';
 import { unwrapDatabase } from './db-handle.js';
+import { announcedAddresses, type AdvertiseResult, type Advertiser, type DiscoveryFactory } from './discovery.js';
 import { listLanAddresses, pickAdvertisedHost, type LanAddress } from './lan-address.js';
 import { buildPairingPayload, encodePairingPayload, type PairingPayload } from './pairing-payload.js';
 import { PairingToken } from './pairing-token.js';
@@ -41,6 +42,11 @@ export interface SyncStatus {
   error: string | null;
   /** When a new certificate had to be made although one existed, why: phones paired before must pair again. */
   certificateReplacedBecause: string | null;
+  /**
+   * Whether the phone can find this computer by itself (mDNS). `off`: not asked for. `failed`: it could not be started
+   * or broke (`error` says why in words); sync still works through the address saved at pairing, or typed in.
+   */
+  discovery: { state: 'off' | 'announcing' | 'failed'; name: string | null; error: string | null };
 }
 
 /** A paired phone as the Settings page shows it. */
@@ -76,6 +82,13 @@ export interface SyncServiceOptions {
   session?: SessionOptions;
   /** How long after a local change the phones are told about it, so a burst of edits goes out as one batch. Default 300 ms. */
   pushDelayMs?: number;
+  /**
+   * What announces this computer on the Wi-Fi (`advertiseWithBonjour` in the app). Not set: nothing is announced, which
+   * is what tests of the server want (announcing opens a network port and may bring up the firewall question).
+   */
+  discovery?: DiscoveryFactory;
+  /** How often to look for a change of network (another Wi-Fi, a cable) and announce again. Default 30 s. */
+  discoveryRefreshMs?: number;
   now?: () => number;
   /** For tests: which network adapters to look at. */
   interfaces?: () => ReturnType<typeof os.networkInterfaces>;
@@ -100,6 +113,12 @@ export class SyncService {
   private readonly skewAllowed = new Set<string>();
   private stopWatchingOutbox: (() => void) | null = null;
   private pushTimer: ReturnType<typeof setTimeout> | null = null;
+  private advertiser: Advertiser | null = null;
+  private discoveryError: string | null = null;
+  private discoveryTimer: ReturnType<typeof setInterval> | null = null;
+  /** The addresses that were announced, to notice when they change. */
+  private announced = '';
+  private refreshing = false;
 
   constructor(private readonly options: SyncServiceOptions) {
     this.db = unwrapDatabase(options.db);
@@ -230,7 +249,7 @@ export class SyncService {
         identity,
         registry: this.registry,
         pairingToken: this.token,
-        desktop: { deviceId: getDeviceId(this.options.db), name: this.options.deviceName ?? os.hostname() },
+        desktop: { deviceId: getDeviceId(this.options.db), name: this.deviceName() },
         sessionFactory: this.buildSessionFactory(),
         host: this.options.host,
         port: this.options.port ?? DEFAULT_PORT,
@@ -249,6 +268,11 @@ export class SyncService {
       this.server = null;
       this.error = err instanceof Error ? err.message : String(err);
     }
+    // After the server: what is announced is its port. A failure to announce never stops the server.
+    if (this.server) {
+      await this.startDiscovery();
+      this.watchNetwork();
+    }
     this.emit();
     return this.status();
   }
@@ -261,8 +285,79 @@ export class SyncService {
     if (this.pushTimer) clearTimeout(this.pushTimer);
     this.pushTimer = null;
     this.skewAllowed.clear();
+    if (this.discoveryTimer) clearInterval(this.discoveryTimer);
+    this.discoveryTimer = null;
+    await this.stopDiscovery();
     await server?.stop();
     this.emit();
+  }
+
+  // --- being found on the Wi-Fi -----------------------------------------------------------------------------------
+
+  private deviceName(): string {
+    return this.options.deviceName ?? os.hostname();
+  }
+
+  /** Announces the server's port. Replaces an earlier announcement. Never throws. */
+  private async startDiscovery(): Promise<void> {
+    const factory = this.options.discovery;
+    const server = this.server;
+    await this.stopDiscovery();
+    if (!factory || !server?.listening || server.port === null) return;
+    this.announced = announcedAddresses(this.options.interfaces?.());
+    let result: AdvertiseResult;
+    try {
+      result = await factory({
+        deviceId: getDeviceId(this.db),
+        deviceName: this.deviceName(),
+        port: server.port,
+        log: this.options.log,
+        onProblem: (reason) => {
+          if (this.server !== server) return;
+          this.discoveryError = reason;
+          this.emit();
+        },
+      });
+    } catch (err) {
+      result = { ok: false, reason: err instanceof Error ? err.message : String(err) };
+    }
+    if (!result.ok) {
+      this.discoveryError = result.reason;
+      return;
+    }
+    if (this.server !== server) {
+      // stopped while it was starting
+      await result.advertiser.stop();
+      return;
+    }
+    this.advertiser = result.advertiser;
+  }
+
+  private async stopDiscovery(): Promise<void> {
+    const advertiser = this.advertiser;
+    this.advertiser = null;
+    this.discoveryError = null;
+    try {
+      await advertiser?.stop();
+    } catch {
+      // it is being shut down anyway
+    }
+  }
+
+  /** A laptop that moves to another Wi-Fi has other addresses: what was announced is then wrong, so it is announced again. */
+  private watchNetwork(): void {
+    if (!this.options.discovery || this.discoveryTimer) return;
+    this.discoveryTimer = setInterval(() => {
+      if (this.refreshing || !this.server) return;
+      if (announcedAddresses(this.options.interfaces?.()) === this.announced) return;
+      this.refreshing = true;
+      this.startDiscovery()
+        .then(() => this.emit())
+        .finally(() => {
+          this.refreshing = false;
+        });
+    }, this.options.discoveryRefreshMs ?? 30_000);
+    this.discoveryTimer.unref?.();
   }
 
   status(): SyncStatus {
@@ -284,6 +379,11 @@ export class SyncService {
       rejectedChanges: (this.db.prepare("SELECT COUNT(*) AS n FROM sync_conflict_log WHERE field = '__rejected__'").get() as { n: number }).n,
       error: this.error,
       certificateReplacedBecause: this.replacedBecause,
+      discovery: {
+        state: this.discoveryError ? 'failed' : this.advertiser ? 'announcing' : 'off',
+        name: this.advertiser?.name ?? null,
+        error: this.discoveryError,
+      },
     };
   }
 
@@ -303,7 +403,7 @@ export class SyncService {
       fingerprint: this.fingerprint,
       otp: this.token.value,
       deviceId: getDeviceId(this.options.db),
-      name: this.options.deviceName ?? os.hostname(),
+      name: this.deviceName(),
     });
     return { ok: true, payload, text: encodePairingPayload(payload), expiresAt: this.token.expiresAt };
   }
