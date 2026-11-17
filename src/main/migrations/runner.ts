@@ -35,8 +35,32 @@ function hasV18Schema(db: Database.Database): boolean {
   );
 }
 
+// Migration 0019 (LAN sync foundation). Only the sync tables are checked, never devices.pairing_token: if this check
+// demoted a database to 18, 0019 would run again and DROP the outbox, so it must not be fooled by anything but a
+// really missing table.
+function hasV19Schema(db: Database.Database): boolean {
+  return (
+    hasColumn(db, 'sync_queue', 'seq') &&
+    hasTable(db, 'sync_field_clock') &&
+    hasTable(db, 'sync_tombstone') &&
+    hasTable(db, 'sync_local_state') &&
+    hasTable(db, 'sync_peer_state') &&
+    hasTable(db, 'sync_pending') &&
+    hasTable(db, 'sync_conflict_log')
+  );
+}
+
 function reconcileSchemaVersion(db: Database.Database, recordedVersion: number): number {
   let verifiedVersion = recordedVersion > 0 ? recordedVersion : 0;
+
+  // A database that already has the sync tables must never run 0019 again: it would drop a filled outbox.
+  if (verifiedVersion < 19 && hasV19Schema(db)) {
+    verifiedVersion = 19;
+  }
+
+  if (verifiedVersion >= 19 && !hasV19Schema(db)) {
+    verifiedVersion = 18;
+  }
 
   if (verifiedVersion < 18 && hasV18Schema(db)) {
     verifiedVersion = 18;

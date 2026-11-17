@@ -14,8 +14,11 @@ describe('Integration: OKR Migration 0018 & Runner Reconciliation', () => {
     db = new Database(':memory:');
     tempMigrationsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'os11-okr-migration-test-'));
 
-    // Copy all migrations 0001 to 0018 into temp dir
-    const files = fs.readdirSync(realMigrationsDir).filter((f) => f.endsWith('.sql'));
+    // Copy migrations 0001 to 0018 into temp dir. Later migrations (0019 and on) have their own tests; this one is
+    // about the state at version 18, so it must not move when a migration is added.
+    const files = fs
+      .readdirSync(realMigrationsDir)
+      .filter((f) => f.endsWith('.sql') && parseInt(f.slice(0, 4), 10) <= 18);
     for (const f of files) {
       fs.copyFileSync(path.join(realMigrationsDir, f), path.join(tempMigrationsDir, f));
     }
