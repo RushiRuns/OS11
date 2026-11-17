@@ -281,6 +281,48 @@ describe("Applying the phone's changes (SYNC.md sections 5 to 7, Android ADR-A18
     });
   });
 
+  describe('reminders that come from the phone', () => {
+    const reminder = (id: string) => d.raw.prepare('SELECT remind_at, is_triggered FROM reminders WHERE id = ?').get(id) as { remind_at: string; is_triggered: number } | undefined;
+    const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+
+    beforeEach(() => {
+      apply(upsert('tasks', 't1', { title: ['T', H(1)] }));
+    });
+
+    it('are marked as having gone off when they were already due on arrival: the phone is where they fire, and the first sync must not notify for every old one', () => {
+      apply(upsert('reminders', 'old', { task_id: ['t1', H(10)], remind_at: [inDays(-3), H(10)] }));
+      expect(reminder('old')).toMatchObject({ is_triggered: 1 });
+    });
+
+    it('wait for their time when it is still ahead', () => {
+      apply(upsert('reminders', 'soon', { task_id: ['t1', H(10)], remind_at: [inDays(2), H(10)] }));
+      expect(reminder('soon')).toMatchObject({ is_triggered: 0 });
+    });
+
+    it('go off again when the phone moves them to a later time, and stay quiet when it moves one into the past', () => {
+      apply(upsert('reminders', 'r1', { task_id: ['t1', H(10)], remind_at: [inDays(-1), H(10)] }));
+      expect(reminder('r1')?.is_triggered).toBe(1);
+      apply(upsert('reminders', 'r1', { remind_at: [inDays(5), H(20)] }));
+      expect(reminder('r1')).toMatchObject({ is_triggered: 0 });
+      apply(upsert('reminders', 'r1', { remind_at: [inDays(-2), H(30)] }));
+      expect(reminder('r1')?.remind_at).toBeTruthy();
+      expect(d.raw.prepare("SELECT COUNT(*) AS n FROM sync_queue WHERE entity = 'reminders'").get()).toEqual({ n: 0 }); // is_triggered stays on this computer
+    });
+
+    it('are named in the summary of a batch, so the app knows to schedule them', () => {
+      const summary = d.raw.transaction(() =>
+        d.writer.applyBatch(
+          [
+            { seq: 1, change: upsert('reminders', 'r1', { task_id: ['t1', H(10)], remind_at: [inDays(1), H(10)] }) },
+            { seq: 2, change: upsert('tasks', 't2', { title: ['Two', H(10)] }) },
+          ],
+          ctx
+        )
+      )();
+      expect(summary).toEqual({ applied: 2, ignored: 0, parked: 0, rejected: 0, entities: ['reminders', 'tasks'] });
+    });
+  });
+
   describe('races found by the two-device simulator', () => {
     it('an edit to a row whose creation is still waiting waits too, and nothing is made out of that one field', () => {
       // the subtask is created under a parent that has not arrived; a later edit of its notes comes before the parent

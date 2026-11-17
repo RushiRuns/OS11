@@ -82,6 +82,16 @@ export class SyncServer {
     return [...this.connections].filter((c) => c.gate.authenticated).length;
   }
 
+  /** The ids of the phones that are connected and past the challenge. */
+  get authenticatedDeviceIds(): string[] {
+    const ids = new Set<string>();
+    for (const c of this.connections) {
+      const id = c.gate.authenticated ? c.gate.deviceId : null;
+      if (id) ids.add(id);
+    }
+    return [...ids];
+  }
+
   async start(): Promise<{ host: string; port: number }> {
     if (this.httpsServer) throw new SyncServerStartError('The sync server is already running');
     const host = this.options.host ?? '0.0.0.0';

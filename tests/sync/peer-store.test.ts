@@ -64,7 +64,7 @@ describe('The desktop side of a session: what is applied, what is sent, where ea
       expect(store.cursorFrom(PHONE)).toBe(9);
       expect(state()).toMatchObject({ last_received_seq: 9, last_received_hlc: H(11) });
       expect(state().last_synced_at).toBeTruthy();
-      expect(applied).toEqual([[PHONE, { applied: 2, ignored: 0, parked: 0, rejected: 0 }]]);
+      expect(applied).toEqual([[PHONE, { applied: 2, ignored: 0, parked: 0, rejected: 0, entities: ["tasks"] }]]);
     });
 
     it('never moves the cursor backwards, and applying the same items again changes nothing', () => {

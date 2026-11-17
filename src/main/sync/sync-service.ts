@@ -60,6 +60,8 @@ export interface SyncPeerStatus extends PairedPeer {
   clockWarning: string | null;
   /** True after "Apply anyway", until that phone's connection ends. */
   applyingAnyway: boolean;
+  /** Connected right now and past the challenge. */
+  connected: boolean;
 }
 
 export type PairingCode =
@@ -362,6 +364,7 @@ export class SyncService {
 
   status(): SyncStatus {
     const interfaces = this.options.interfaces?.();
+    const connectedIds = new Set(this.server?.authenticatedDeviceIds ?? []);
     return {
       running: this.server?.listening ?? false,
       port: this.server?.port ?? null,
@@ -373,6 +376,7 @@ export class SyncService {
         lastSyncedAt: this.lastSyncedAt(peer.id),
         clockWarning: this.clockWarningOf(peer.id),
         applyingAnyway: this.skewAllowed.has(peer.id),
+        connected: connectedIds.has(peer.id),
       })),
       connectedPeers: this.server?.authenticatedCount ?? 0,
       waitingChanges: this.writer.pendingCount(),

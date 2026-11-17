@@ -152,6 +152,15 @@ export function saveRow(db: Database.Database, entity: string, id: string, field
     }
   }
 
+  // Whether a reminder has gone off is kept per device (it is not synced), and the phone is where it goes off. A reminder
+  // that is already due when it arrives here is marked as done, or the first sync would fire a notification for every
+  // old reminder on the phone. One moved to a later time starts again.
+  if (def.entity === 'reminders' && 'remind_at' in values) {
+    const due = Date.parse(String(values.remind_at)) <= Date.parse(ctx.nowIso);
+    if (!existing) values.is_triggered = due ? 1 : 0;
+    else if (!due) values.is_triggered = 0;
+  }
+
   if (existing) {
     const names = Object.keys(values);
     if (columnNamed('updated_at')) names.push('updated_at');

@@ -42,6 +42,8 @@ export interface BatchSummary {
   ignored: number;
   parked: number;
   rejected: number;
+  /** Which kinds of rows the applied changes were about (sorted, each once), so the app knows what to read again. */
+  entities: string[];
 }
 
 const MAX_RETRY_DEPTH = 20;
@@ -70,10 +72,14 @@ export class RemoteWriter {
 
   /** Applies a batch (inside the caller's transaction). A clock too far ahead throws and nothing is applied. */
   applyBatch(items: SyncItem[], ctx: ApplyContext): BatchSummary {
-    const summary: BatchSummary = { applied: 0, ignored: 0, parked: 0, rejected: 0 };
+    const summary: BatchSummary = { applied: 0, ignored: 0, parked: 0, rejected: 0, entities: [] };
+    const touched = new Set<string>();
     for (const item of items) {
-      summary[this.applyChange(item.change, ctx)] += 1;
+      const outcome = this.applyChange(item.change, ctx);
+      summary[outcome] += 1;
+      if (outcome === 'applied') touched.add(item.change.entity);
     }
+    summary.entities = [...touched].sort();
     return summary;
   }
 
