@@ -1,5 +1,5 @@
 import { itemSize, itemToWire, parseIncomingItem, type SyncItem } from './change-codec.js';
-import type { SyncPeerStore } from './peer-store.js';
+import type { LeftOutItem, SyncPeerStore } from './peer-store.js';
 import { MAX_BATCH_BYTES, MAX_BATCH_ITEMS, PROTOCOL_VERSION, SYNC_SCHEMA_VERSION, errorFrame, type Frame } from './protocol.js';
 
 /**
@@ -154,14 +154,22 @@ export class SyncSession {
     }
     const cursor = this.store.cursorFrom(this.peerId);
     const valid: SyncItem[] = [];
+    const leftOut: LeftOutItem[] = [];
     for (const raw of batch.items as unknown[]) {
       const parsed = parseIncomingItem(raw);
       if (parsed.ok) valid.push(parsed.item);
-      else this.options.note?.(`An item of batch ${batch.batchId} was left out: ${parsed.reason}`);
+      else {
+        this.options.note?.(`An item of batch ${batch.batchId} was left out: ${parsed.reason}`);
+        // one that came before (its seq is at or below the cursor) was dealt with already: a repeated batch changes nothing
+        if (parsed.seq === null || parsed.seq > cursor) leftOut.push({ seq: parsed.seq, reason: parsed.reason, raw });
+      }
     }
     const fresh = valid.filter((item) => item.seq > cursor).sort((a, b) => a.seq - b.seq);
-    const toSeq = typeof batch.toSeq === 'number' && Number.isSafeInteger(batch.toSeq) && batch.toSeq >= 0 ? batch.toSeq : (valid.at(-1)?.seq ?? cursor);
-    if (fresh.length > 0) this.store.applyFromPeer(this.peerId, fresh, Math.max(toSeq, fresh[fresh.length - 1].seq));
+    const seqs = [...valid.map((v) => v.seq), ...leftOut.map((l) => l.seq).filter((s): s is number => s !== null)];
+    const toSeq = typeof batch.toSeq === 'number' && Number.isSafeInteger(batch.toSeq) && batch.toSeq >= 0 ? batch.toSeq : seqs.length > 0 ? Math.max(...seqs) : cursor;
+    if (fresh.length > 0 || (leftOut.length > 0 && toSeq > cursor)) {
+      this.store.applyFromPeer(this.peerId, fresh, Math.max(toSeq, fresh.length > 0 ? fresh[fresh.length - 1].seq : 0), leftOut);
+    }
     // An old or repeated batch is acknowledged again and applied never.
     return [{ t: 'ack', batchId: batch.batchId, upToSeq: toSeq }];
   }

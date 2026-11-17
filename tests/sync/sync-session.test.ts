@@ -200,6 +200,43 @@ describe('A sync session (SYNC.md section 8; Android SyncSession)', () => {
       return server;
     };
 
+    describe('an item that cannot be read', () => {
+      const badItem = (seq: number): unknown => ({ seq, change: { id: `bad${seq}`, operation: 'upsert', entity: 'tasks', entityId: `t${seq}`, fields: { my_day_date: { value: '2026-11-17', hlc: '1794909350665-0000-someother' } } } });
+      const batchOf = (items: unknown[], toSeq: number): Frame => ({ t: 'changes', batchId: `phone-${toSeq}`, fromSeq: 1, toSeq, items });
+      const log = () => b.raw.prepare("SELECT entity, entity_id, losing_device_id, winning_value FROM sync_conflict_log WHERE field = '__rejected__' ORDER BY rowid").all() as Array<Record<string, string>>;
+      const cursor = () => b.store.cursorFrom(a.id);
+
+      it('is set aside where the page counts it, and does not hold the cursor back: a batch of only such items moves on', () => {
+        const server = open();
+        const answer = server.receive(batchOf([badItem(5), badItem(6)], 6));
+        expect(answer).toEqual([{ t: 'ack', batchId: 'phone-6', upToSeq: 6 }]);
+        expect(cursor()).toBe(6); // before this, it stayed at 0 and the same batch came in every session
+        expect(log()).toHaveLength(2);
+        expect(log()[0]).toMatchObject({ entity: 'tasks', entity_id: 't5', losing_device_id: a.id });
+        expect(JSON.parse(log()[0]!.winning_value).note).toContain('no valid clock');
+        expect(JSON.parse(log()[0]!.winning_value).note).toContain('change number 5');
+        expect(b.raw.prepare('SELECT COUNT(*) AS n FROM tasks').get()).toEqual({ n: 0 }); // and no row was made from it
+      });
+
+      it('does not stop the good items next to it', () => {
+        const server = open();
+        const good = (phoneBatch(7, 'good', 'Fine') as unknown as { items: unknown[] }).items[0];
+        server.receive(batchOf([badItem(6), good], 7));
+        expect(b.state().tasks.good.title).toBe('Fine');
+        expect(cursor()).toBe(7);
+        expect(log()).toHaveLength(1);
+      });
+
+      it('is set aside once: the same batch again (an acknowledgement was lost) changes nothing', () => {
+        const server = open();
+        server.receive(batchOf([badItem(5)], 5));
+        const again = server.receive(batchOf([badItem(5)], 5));
+        expect(again).toEqual([{ t: 'ack', batchId: 'phone-5', upToSeq: 5 }]);
+        expect(log()).toHaveLength(1);
+        expect(cursor()).toBe(5);
+      });
+    });
+
     it('applies it and acknowledges it by its id, up to its last number', () => {
       const server = open();
       expect(server.receive(phoneBatch(1, 't1', 'one'))).toEqual([{ t: 'ack', batchId: 'phone-1-1', upToSeq: 1 }]);

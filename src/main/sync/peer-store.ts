@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { outboxRowToItem, type SyncItem } from './change-codec.js';
 import { unwrapDatabase } from './db-handle.js';
@@ -20,11 +21,18 @@ export interface SyncPeerStore {
    * Applies `items` from the phone (ascending, all above the cursor) and moves the cursor to `throughSeq`, as one
    * unit: after a crash either both happened or neither did. Applying a change twice changes nothing.
    */
-  applyFromPeer(peerId: string, items: SyncItem[], throughSeq: number): void;
+  applyFromPeer(peerId: string, items: SyncItem[], throughSeq: number, leftOut?: LeftOutItem[]): void;
   /** The phone confirmed everything up to `seq` of the own outbox. */
   recordAcked(peerId: string, seq: number): void;
   /** The highest sequence number of the own outbox (0 if it is empty). */
   highestOutboxSeq(): number;
+}
+
+/** An item of a batch that could not be read (a bad clock, a bad id). It is kept in the conflict log, and the cursor passes it. */
+export interface LeftOutItem {
+  seq: number | null;
+  reason: string;
+  raw: unknown;
 }
 
 export interface PeerStoreOptions {
@@ -82,10 +90,13 @@ export class DesktopPeerStore implements SyncPeerStore {
     return row?.n ?? 0;
   }
 
-  applyFromPeer(peerId: string, items: SyncItem[], throughSeq: number): void {
+  applyFromPeer(peerId: string, items: SyncItem[], throughSeq: number, leftOut: LeftOutItem[] = []): void {
     const run = this.db.transaction((): BatchSummary => {
       // What this desktop changed itself is tracked first, so the phone's changes are never mixed up with it.
       flushDirty(this.db, { now: this.options.now });
+      // An item that cannot be read is set aside where the page counts it, and the cursor goes past it: left where it was,
+      // it would come again in every session and hold back everything after it.
+      this.setAside(peerId, leftOut);
       const state = this.db.prepare('SELECT last_received_seq, last_received_hlc, last_synced_at FROM sync_peer_state WHERE peer_device_id = ?').get(peerId) as
         | { last_received_seq: number; last_received_hlc: string | null; last_synced_at: string | null }
         | undefined;
@@ -109,6 +120,24 @@ export class DesktopPeerStore implements SyncPeerStore {
     });
     const summary = run();
     this.options.onApplied?.(peerId, summary);
+  }
+
+  private setAside(peerId: string, leftOut: LeftOutItem[]): void {
+    const insert = this.db.prepare(
+      'INSERT INTO sync_conflict_log (id, entity, entity_id, field, losing_value, winning_value, losing_device_id, occurred_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    );
+    for (const item of leftOut) {
+      const raw = (item.raw ?? {}) as { change?: { entity?: unknown; entityId?: unknown } };
+      const entity = typeof raw.change?.entity === 'string' ? raw.change.entity.slice(0, 64) : '?';
+      const entityId = typeof raw.change?.entityId === 'string' ? raw.change.entityId.slice(0, 256) : '?';
+      let text: string;
+      try {
+        text = JSON.stringify(item.raw).slice(0, 4000);
+      } catch {
+        text = '"(not readable)"';
+      }
+      insert.run(randomUUID(), entity, entityId, '__rejected__', text, JSON.stringify({ note: `${item.reason}${item.seq === null ? '' : ` (phone's change number ${item.seq})`}` }), peerId, new Date(this.nowMs()).toISOString());
+    }
   }
 
   recordAcked(peerId: string, seq: number): void {

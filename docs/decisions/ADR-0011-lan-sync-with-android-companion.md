@@ -260,8 +260,12 @@ The session follows SYNC.md sections 5 and 6 and is a port of the Android `SyncS
 - A rejection now names the field, the row and the value received, so a mismatch like this one can be read from the log.
 - "Last synced" on the page counts a session that reached the syncing state even if no batch moved (before, a session with
   nothing new left it at the time of the last batch).
-- **Still open:** an unreadable item that is alone in a batch keeps the cursor where it is and is resent every session; it is
-  only noted in the log, not counted as refused on the page.
+- **Unreadable items.** An item that cannot be read (a bad clock, a bad id) is now set aside in the conflict log, so the page counts it
+  under "could not be applied", and the cursor moves past it. Before, a batch made only of such items left the cursor where it was
+  and came again in every session, holding back everything after it.
+- **What is left, and who needs to do it:** `docs/ANDROID-SYNC-HANDOFF.md` (the phone's clock id, the first-pairing snapshot, tags with
+  the same name, applying settings, attachment files, and the SYNC.md corrections). Settings sync on the desktop and outbox pruning
+  were left on purpose until the phone side exists (see that file).
 - **Found in the same test: empty rows.** After the "localdev" change was accepted, six changes that set only `my_day_date` on
   tasks this computer had never received created six tasks with an empty title in the owner's real database (visible in My
   Day). Cause: the phone sends only changes made since it last synced with any computer, and the first-pairing full snapshot of
