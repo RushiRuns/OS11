@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runMigrations } from '../migrations/runner.js';
 import { trackDatabase, startSweeper } from '../sync/tracked-db.js';
-import { bringExistingRowsUnderTracking, flushDirtySafely } from '../sync/tracker.js';
+import { bringExistingRowsUnderTracking, bringSettingsUnderTracking, flushDirtySafely } from '../sync/tracker.js';
 
 let dbInstance: Database.Database | null = null;
 let stopSweeper: (() => void) | null = null;
@@ -68,6 +68,9 @@ export function initDb(customDbPath?: string): Database.Database {
   try {
     const baseline = bringExistingRowsUnderTracking(db);
     if (baseline) console.log(`[OS11 Sync] Brought ${baseline.rows} existing rows under change tracking.`);
+    // The synced settings started after the other entities: a database tracked before gets them tracked now, once.
+    const settingsBaseline = bringSettingsUnderTracking(db);
+    if (settingsBaseline) console.log(`[OS11 Sync] Brought ${settingsBaseline.rows} synced settings under change tracking.`);
   } catch (err) {
     console.error('[OS11 Sync] Could not bring existing rows under change tracking:', err);
   }

@@ -5,7 +5,8 @@ import fs from 'fs';
 import os from 'os';
 import { runMigrations } from '../../src/main/migrations/runner.js';
 import { trackDatabase } from '../../src/main/sync/tracked-db.js';
-import { bringExistingRowsUnderTracking, clockFromTimestamp, getDeviceId, flushDirty } from '../../src/main/sync/tracker.js';
+import { bringExistingRowsUnderTracking, bringSettingsUnderTracking, clockFromTimestamp, getDeviceId, flushDirty } from '../../src/main/sync/tracker.js';
+import { SYNCED_SETTING_KEYS } from '../../src/main/sync/synced-fields.js';
 import { SEED_HLC, compareHlc, deviceSuffix } from '../../src/main/sync/hlc.js';
 
 const migrationsDir = path.resolve(__dirname, '../../src/main/migrations');
@@ -37,6 +38,12 @@ describe('Rows that existed before sync are brought under tracking once', () => 
 
   afterEach(() => db.close());
 
+  /** How many of the settings the migrations seed are on the sync allowlist (they are tracked with the rest). */
+  function syncedSettings(): number {
+    const keys = SYNCED_SETTING_KEYS.map((k) => `'${k}'`).join(', ');
+    return (db.prepare(`SELECT COUNT(*) AS n FROM settings WHERE key IN (${keys})`).get() as { n: number }).n;
+  }
+
   function legacyRows() {
     // Written by an older version of the app: nobody tracked it.
     db.prepare("INSERT INTO projects (id, name, area_id, created_at, updated_at) VALUES ('p1', 'Plan', 'area_default', '2026-10-01T08:00:00.000Z', '2026-10-05T08:00:00.000Z')").run();
@@ -57,8 +64,8 @@ describe('Rows that existed before sync are brought under tracking once', () => 
 
     const result = bringExistingRowsUnderTracking(db, { now: () => NOW });
 
-    // 2 areas? no: the default area, plus the project, 3 tasks, the tag and the link
-    expect(result).toEqual({ rows: 7 });
+    // the default area, the project, 3 tasks, the tag and the link, and the allowlisted settings the migrations seed
+    expect(result).toEqual({ rows: 7 + syncedSettings() });
     const parent = queueOf('tasks', 't-parent')[0];
     expect(parent.operation).toBe('upsert');
     const stamps = new Set(Object.values(parent.payload).map((f) => f.hlc));
@@ -98,7 +105,7 @@ describe('Rows that existed before sync are brought under tracking once', () => 
     legacyRows();
     bringExistingRowsUnderTracking(db, { now: () => NOW });
     expect((db.prepare("SELECT COUNT(*) AS n FROM sync_field_clock WHERE entity = 'tasks' AND entity_id = 't-parent'").get() as { n: number }).n).toBeGreaterThan(10);
-    expect((db.prepare('SELECT COUNT(*) AS n FROM sync_shadow').get() as { n: number }).n).toBe(7);
+    expect((db.prepare('SELECT COUNT(*) AS n FROM sync_shadow').get() as { n: number }).n).toBe(7 + syncedSettings());
     expect(db.prepare('SELECT COUNT(*) AS n FROM sync_dirty').get()).toEqual({ n: 0 });
     expect(db.prepare("SELECT COUNT(*) AS n FROM sync_meta WHERE key = 'tracking_baseline'").get()).toEqual({ n: 1 });
   });
@@ -140,6 +147,34 @@ describe('Rows that existed before sync are brought under tracking once', () => 
     bringExistingRowsUnderTracking(db, { now: () => NOW });
     db.prepare("INSERT INTO tasks (id, title, created_at, updated_at) VALUES ('late', 'Late', 'x', 'x')").run();
     expect(flushDirty(db)).toEqual({ examined: 1, queued: 1 });
+  });
+});
+
+describe('The synced settings are brought under tracking after the rest (migration 0022)', () => {
+  let db: Database.Database;
+  beforeEach(() => {
+    db = new Database(':memory:');
+    db.pragma('foreign_keys = ON');
+    runMigrations(db, path.resolve(__dirname, '../../src/main/migrations'));
+  });
+  afterEach(() => db.close());
+
+  it('does it once for a database that was tracked before, with the seed clock, and only for the keys on the allowlist', () => {
+    bringExistingRowsUnderTracking(db); // the first baseline (it already takes the allowlisted settings of a new database)
+    db.prepare('DELETE FROM sync_queue').run();
+    db.prepare("DELETE FROM sync_shadow WHERE entity = 'settings'").run();
+    db.prepare("DELETE FROM sync_field_clock WHERE entity = 'settings'").run();
+    db.prepare("DELETE FROM sync_meta WHERE key = 'tracking_baseline_settings'").run();
+    db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('sidebar_show_all_tasks', 'true')").run(); // never synced
+
+    const first = bringSettingsUnderTracking(db);
+    expect(first!.rows).toBeGreaterThan(0);
+    expect(first!.rows).toBeLessThanOrEqual(SYNCED_SETTING_KEYS.length);
+    const queued = db.prepare("SELECT entity_id, payload FROM sync_queue WHERE entity = 'settings'").all() as Array<{ entity_id: string; payload: string }>;
+    expect(queued.map((q) => q.entity_id).every((k) => SYNCED_SETTING_KEYS.includes(k))).toBe(true);
+    for (const q of queued) expect(JSON.parse(q.payload).value.hlc).toBe(SEED_HLC); // anything a person does later beats it
+    expect(db.prepare("SELECT COUNT(*) AS n FROM sync_shadow WHERE entity = 'settings' AND entity_id = 'sidebar_show_all_tasks'").get()).toEqual({ n: 0 });
+    expect(bringSettingsUnderTracking(db)).toBeNull(); // once
   });
 });
 

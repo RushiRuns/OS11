@@ -42,7 +42,20 @@ export interface EntityDef {
   link?: boolean;
   /** The column that says when the row was last changed (or created), used to date rows that existed before tracking. */
   timestampColumn?: string;
+  /** Only rows with these keys sync (the settings allowlist); the others never leave this device and are never accepted. */
+  onlyKeys?: readonly string[];
 }
+
+/** SCHEMA.md, "settings (local, with an allowlist)"; the same list as Android's `SYNCED_SETTINGS_ALLOWLIST` and migration 0022. */
+export const SYNCED_SETTING_KEYS: readonly string[] = [
+  'day_starts_at',
+  'pomodoro_work_minutes',
+  'pomodoro_break_minutes',
+  'pomodoro_long_break_minutes',
+  'pomodoro_sessions_before_long_break',
+  'waiting_stale_days',
+  'follow_up_notify_time',
+];
 
 const text = (name: string, extra: Partial<FieldDef> = {}): FieldDef => ({ name, kind: 'text', ...extra });
 const int = (name: string): FieldDef => ({ name, kind: 'int' });
@@ -159,6 +172,8 @@ export const SYNCED_ENTITIES: readonly EntityDef[] = [
       text('link_url', { expr: 'CASE WHEN is_link = 1 THEN local_path ELSE NULL END', columns: ['is_link', 'local_path'] }),
     ],
   },
+  // The settings on the allowlist: one field, the JSON text as stored. No timestamp column: existing rows get the seed clock.
+  { entity: 'settings', table: 'settings', idColumns: ['key'], fields: [text('value')], onlyKeys: SYNCED_SETTING_KEYS },
   { entity: 'task_tags', table: 'task_tags', idColumns: ['task_id', 'tag_id'], fields: [], link: true },
   { entity: 'task_dependencies', table: 'task_dependencies', idColumns: ['task_id', 'depends_on_id'], fields: [], link: true },
 ];
@@ -167,6 +182,16 @@ const BY_NAME = new Map(SYNCED_ENTITIES.map((e) => [e.entity, e]));
 
 export function getEntityDef(entity: string): EntityDef | undefined {
   return BY_NAME.get(entity);
+}
+
+/** True if a row with this id may sync at all (always, unless the entity has an allowlist). */
+export function isSyncedKey(def: EntityDef, entityId: string): boolean {
+  return def.onlyKeys === undefined || def.onlyKeys.includes(entityId);
+}
+
+/** An SQL condition that keeps only the rows that may sync (for scans of the whole table), or `1 = 1`. */
+export function syncedRowsFilter(def: EntityDef): string {
+  return def.onlyKeys ? `${def.idColumns[0]} IN (${def.onlyKeys.map((k) => `'${k}'`).join(', ')})` : '1 = 1';
 }
 
 /** The fields as they travel; a link has the single field `present`. */

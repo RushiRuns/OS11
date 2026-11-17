@@ -152,6 +152,21 @@ describe('Sync end to end: a real server, a real secure connection, and two comp
     next.close();
   });
 
+  it('a setting on the allowlist travels both ways over the real connection, and one that is not stays where it is', async () => {
+    await connect();
+    await until('connected', () => service.status().connectedPeers === 1);
+    const settingOn = (d: TestDevice, key: string) => (d.raw.prepare('SELECT value FROM settings WHERE key = ?').get(key) as { value: string } | undefined)?.value;
+
+    phone.db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('pomodoro_work_minutes', '45')").run();
+    phone.db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('sidebar_show_all_tasks', 'true')").run();
+    await until('the desktop has the phone\'s setting', () => settingOn(desktop, 'pomodoro_work_minutes') === '45');
+    expect(settingOn(desktop, 'sidebar_show_all_tasks')).not.toBe('true'); // not on the allowlist: stays on the phone
+
+    await new Promise((r) => setTimeout(r, 20));
+    desktop.db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('day_starts_at', '\"06:15\"')").run();
+    await until('the phone has the desktop\'s setting', () => settingOn(phone, 'day_starts_at') === '"06:15"');
+  });
+
   it('a deleted task is deleted on the other side too', async () => {
     const t = desktop.tasks.create({ title: 'Short-lived' });
     await connect();

@@ -6,7 +6,7 @@ import { flushDirty, getDeviceId } from '../../../src/main/sync/tracker.js';
 import { DesktopPeerStore } from '../../../src/main/sync/peer-store.js';
 import { RemoteWriter } from '../../../src/main/sync/remote-writer.js';
 import { SyncSession, type SessionOptions } from '../../../src/main/sync/sync-session.js';
-import { SYNCED_ENTITIES, readSyncedRow, entityIdOf } from '../../../src/main/sync/synced-fields.js';
+import { SYNCED_ENTITIES, readSyncedRow, entityIdOf, syncedRowsFilter } from '../../../src/main/sync/synced-fields.js';
 import type { Frame } from '../../../src/main/sync/protocol.js';
 import { TaskRepository } from '../../../src/main/repositories/TaskRepository.js';
 import { ProjectRepository } from '../../../src/main/repositories/ProjectRepository.js';
@@ -89,7 +89,7 @@ export class TestDevice {
   state(): Record<string, Record<string, Record<string, unknown>>> {
     const out: Record<string, Record<string, Record<string, unknown>>> = {};
     for (const def of SYNCED_ENTITIES) {
-      const rows = this.raw.prepare(`SELECT ${def.idColumns.join(', ')} FROM ${def.table}`).all() as Array<Record<string, unknown>>;
+      const rows = this.raw.prepare(`SELECT ${def.idColumns.join(', ')} FROM ${def.table} WHERE ${syncedRowsFilter(def)}`).all() as Array<Record<string, unknown>>;
       const byId: Record<string, Record<string, unknown>> = {};
       for (const row of rows) {
         const id = entityIdOf(def, row);

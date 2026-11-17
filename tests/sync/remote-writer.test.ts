@@ -318,6 +318,58 @@ describe("Applying the phone's changes (SYNC.md sections 5 to 7, Android ADR-A18
     });
   });
 
+  describe('settings from the phone (SCHEMA.md: only the allowlist travels)', () => {
+    const setting = (key: string) => (d.raw.prepare('SELECT value FROM settings WHERE key = ?').get(key) as { value: string } | undefined)?.value;
+
+    it('applies a setting on the allowlist, as the JSON text the settings table keeps, and never sends it back', () => {
+      expect(apply(upsert('settings', 'day_starts_at', { value: ['"07:30"', H(10)] }))).toEqual(['applied']);
+      expect(setting('day_starts_at')).toBe('"07:30"');
+      expect(apply(upsert('settings', 'pomodoro_work_minutes', { value: ['50', H(11)] }))).toEqual(['applied']);
+      expect(setting('pomodoro_work_minutes')).toBe('50');
+      expect(d.outbox().filter((o) => o.entity === 'settings')).toEqual([]);
+      expect(d.dirty()).toBe(0);
+    });
+
+    it('keeps the later of two values by their clocks, like any other field', () => {
+      apply(upsert('settings', 'waiting_stale_days', { value: ['14', H(20)] }));
+      expect(apply(upsert('settings', 'waiting_stale_days', { value: ['3', H(10)] }))).toEqual(['ignored']);
+      expect(setting('waiting_stale_days')).toBe('14');
+    });
+
+    it('never accepts a key that is not on the allowlist, whatever the phone says', () => {
+      for (const key of ['app_lock_enabled', 'theme', 'backup_folder', 'sync_enabled', 'sidebar_show_all_tasks', '../../etc']) {
+        const before = setting(key);
+        expect(apply(upsert('settings', key, { value: ['true', H(10)] })), key).toEqual(['ignored']);
+        expect(setting(key), key).toBe(before);
+      }
+    });
+
+    it('sets aside a value that is not JSON text, and a setting is never deleted', () => {
+      expect(apply(upsert('settings', 'day_starts_at', { value: ['not json', H(10)] }))).toEqual(['rejected']);
+      expect(setting('day_starts_at')).not.toBe('not json');
+      expect(d.raw.prepare("SELECT COUNT(*) AS n FROM sync_conflict_log WHERE field = '__rejected__'").get()).toEqual({ n: 1 });
+      apply(upsert('settings', 'day_starts_at', { value: ['"06:00"', H(20)] }));
+      expect(apply(remove('settings', 'day_starts_at', H(30)))).toEqual(['ignored']);
+      expect(setting('day_starts_at')).toBe('"06:00"');
+    });
+
+    it('is named in the summary of a batch, so the app can tell what depends on it', () => {
+      const summary = d.raw.transaction(() => d.writer.applyBatch([{ seq: 1, change: upsert('settings', 'day_starts_at', { value: ['"05:00"', H(10)] }) }], ctx))();
+      expect(summary.entities).toEqual(['settings']);
+    });
+
+    it('is tracked when it is changed here (an allowlisted key), and sent with its text; others stay on this computer', () => {
+      d.db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('day_starts_at', '\"09:15\"')").run();
+      d.db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('sidebar_show_all_tasks', 'true')").run();
+      d.flush();
+      const queued = d.outbox().filter((o) => o.entity === 'settings');
+      expect(queued).toHaveLength(1);
+      expect(queued[0]).toMatchObject({ entity_id: 'day_starts_at', operation: 'upsert' });
+      expect(queued[0]!.payload.value.value).toBe('"09:15"');
+      expect(queued[0]!.payload.value.hlc).toMatch(/^\d{13}-[0-9a-f]{4}-[0-9a-f]{8}$/);
+    });
+  });
+
   describe('reminders that come from the phone', () => {
     const reminder = (id: string) => d.raw.prepare('SELECT remind_at, is_triggered FROM reminders WHERE id = ?').get(id) as { remind_at: string; is_triggered: number } | undefined;
     const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();

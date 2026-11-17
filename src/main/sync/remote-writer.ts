@@ -6,7 +6,7 @@ import { ClockSkewError, SEED_HLC, compareHlc, parseHlc } from './hlc.js';
 import { getGroupName } from './merge-groups.js';
 import { findMissingParent, loadRow, missingRequiredFields, removeRow, rowExists, saveRow, type MissingParent, type WriteContext } from './remote-entities.js';
 import { isVisible, planRemoteApply, type Change, type RowState } from './remote-apply.js';
-import { getEntityDef, wireFieldNames } from './synced-fields.js';
+import { getEntityDef, isSyncedKey, wireFieldNames } from './synced-fields.js';
 import { absorbRemoteWrites, flushDirty, getClock, getDeviceId } from './tracker.js';
 
 /**
@@ -53,6 +53,17 @@ const PENDING_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 interface Local {
   state: RowState;
   tombstone: { hlc: string; snapshot: string | null } | null;
+}
+
+/** A setting's value is the JSON text of the value, as the settings table keeps it (a string, a number, a flag...). */
+function isJsonText(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length === 0 || value.length > 4096) return false;
+  try {
+    JSON.parse(value);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function sameValue(a: unknown, b: unknown): boolean {
@@ -108,7 +119,15 @@ export class RemoteWriter {
   // --- one change -------------------------------------------------------------------------------------------------
 
   private applyOne(original: Change, ctx: ApplyContext, depth: number): Outcome {
-    if (!getEntityDef(original.entity)) return 'ignored'; // an entity this build does not know
+    const def = getEntityDef(original.entity);
+    if (!def) return 'ignored'; // an entity this build does not know
+    // A setting that is not on the allowlist is never accepted, whatever the phone says (it could set an app lock or a path),
+    // and a setting is never deleted.
+    if (!isSyncedKey(def, original.entityId) || (def.entity === 'settings' && original.operation === 'delete')) return 'ignored';
+    if (def.entity === 'settings') {
+      const value = original.fields.value?.value;
+      if (original.fields.value !== undefined && !isJsonText(value)) throw new Error(`The setting ${original.entityId} is not JSON text`);
+    }
     const change = this.redirect(original);
     if (change === null) return 'ignored';
     if (!ctx.allowSkew) this.foldClock(change);

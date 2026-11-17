@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import Database from 'better-sqlite3';
 import path from 'path';
 import { runMigrations } from '../../src/main/migrations/runner.js';
-import { SYNCED_ENTITIES, triggerColumns, wireFieldNames, toWire, fromWire, entityIdOf, splitEntityId, getEntityDef } from '../../src/main/sync/synced-fields.js';
+import { SYNCED_SETTING_KEYS, SYNCED_ENTITIES, triggerColumns, wireFieldNames, toWire, fromWire, entityIdOf, splitEntityId, getEntityDef } from '../../src/main/sync/synced-fields.js';
 
 const migrationsDir = path.resolve(__dirname, '../../src/main/migrations');
 
@@ -23,6 +23,7 @@ const STAYS_ON_THIS_DEVICE: Record<string, string[]> = {
   attachments: ['local_path', 'thumbnail_path', 'created_at'],
   task_tags: [],
   task_dependencies: [],
+  settings: [],
 };
 
 describe('Synced fields (SYNC.md section 12 item 6, Android SyncedFields.kt)', () => {
@@ -36,10 +37,20 @@ describe('Synced fields (SYNC.md section 12 item 6, Android SyncedFields.kt)', (
 
   const columnsOf = (table: string) => (db.pragma(`table_info(${table})`) as Array<{ name: string }>).map((c) => c.name);
 
-  it('covers exactly the ten entities the phone applies', () => {
+  it('covers exactly the ten entities the phone applies, and the settings on the allowlist', () => {
     expect(SYNCED_ENTITIES.map((e) => e.entity).sort()).toEqual(
-      ['areas', 'attachments', 'milestones', 'projects', 'reminders', 'sections', 'tags', 'task_dependencies', 'task_tags', 'tasks'].sort()
+      ['areas', 'attachments', 'milestones', 'projects', 'reminders', 'sections', 'settings', 'tags', 'task_dependencies', 'task_tags', 'tasks'].sort()
     );
+  });
+
+  it('syncs exactly the seven settings of the allowlist (SCHEMA.md; Android TrackedWriter.SYNCED_SETTINGS_ALLOWLIST), in the triggers too', () => {
+    const expected = ['day_starts_at', 'follow_up_notify_time', 'pomodoro_break_minutes', 'pomodoro_long_break_minutes', 'pomodoro_sessions_before_long_break', 'pomodoro_work_minutes', 'waiting_stale_days'];
+    expect([...SYNCED_SETTING_KEYS].sort()).toEqual(expected);
+    for (const name of ['trg_sync_settings_ai', 'trg_sync_settings_au', 'trg_sync_settings_ad']) {
+      const sql = (db.prepare("SELECT sql FROM sqlite_master WHERE type = 'trigger' AND name = ?").get(name) as { sql: string }).sql;
+      const listed = [...sql.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).filter((k) => k !== 'settings');
+      expect([...new Set(listed)].sort(), name).toEqual(expected);
+    }
   });
 
   it('syncs the fields of the phone, in its order, for tasks', () => {

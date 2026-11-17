@@ -115,6 +115,8 @@ export async function bootstrapMainProcess(): Promise<void> {
         // Reminders that came from the phone get their timers (and ones it deleted lose them).
         if (summary.entities.includes('reminders')) getReminderService()?.rescheduleAfterSleep();
         if (summary.entities.includes('tasks')) refreshTrayBadge();
+        // A setting from the phone (when the day starts, ...): what depends on it is told, as when it is changed here.
+        if (summary.entities.includes('settings')) app.emit('os11:day_starts_at_changed' as never);
       },
     });
 

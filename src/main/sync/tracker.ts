@@ -9,6 +9,7 @@ import {
   entityIdOf,
   getEntityDef,
   readSyncedRow,
+  syncedRowsFilter,
   wireFieldNames,
   type EntityDef,
 } from './synced-fields.js';
@@ -267,6 +268,7 @@ export interface BaselineResult {
 }
 
 const BASELINE_KEY = 'tracking_baseline';
+const SETTINGS_BASELINE_KEY = 'tracking_baseline_settings';
 
 /**
  * Brings the rows that existed before sync under tracking, once: a clock for every group of every row (dated by the
@@ -274,9 +276,26 @@ const BASELINE_KEY = 'tracking_baseline';
  * first sync sends them, and a shadow copy. Returns null if it was already done or the schema has no tracking.
  */
 export function bringExistingRowsUnderTracking(handle: Database.Database, options: TrackerOptions = {}): BaselineResult | null {
+  return baseline(handle, options, SYNCED_ENTITIES, BASELINE_KEY);
+}
+
+/**
+ * The same for the settings on the allowlist, which started to sync after the other entities (migration 0022): a database
+ * that was brought under tracking before has its allowlisted settings brought under it now, once.
+ */
+export function bringSettingsUnderTracking(handle: Database.Database, options: TrackerOptions = {}): BaselineResult | null {
+  return baseline(
+    handle,
+    options,
+    SYNCED_ENTITIES.filter((e) => e.entity === 'settings'),
+    SETTINGS_BASELINE_KEY
+  );
+}
+
+function baseline(handle: Database.Database, options: TrackerOptions, defs: readonly EntityDef[], metaKey: string): BaselineResult | null {
   const db = unwrapDatabase(handle);
   if (!hasTracking(db)) return null;
-  if (db.prepare('SELECT 1 FROM sync_meta WHERE key = ?').get(BASELINE_KEY)) return null;
+  if (db.prepare('SELECT 1 FROM sync_meta WHERE key = ?').get(metaKey)) return null;
   const now = options.now ?? Date.now;
   const deviceId = getDeviceId(db);
 
@@ -285,12 +304,12 @@ export function bringExistingRowsUnderTracking(handle: Database.Database, option
     const nowMs = now();
     const nowIso = new Date(nowMs).toISOString();
     let rows = 0;
-    for (const def of SYNCED_ENTITIES) {
+    for (const def of defs) {
       const idSelect = def.idColumns.join(', ');
       const stampSelect = def.timestampColumn ? `, ${def.timestampColumn} AS stamp` : '';
       // Parents before their subtasks, so the other device can place them at once.
       const order = def.entity === 'tasks' ? 'ORDER BY parent_task_id IS NOT NULL, rowid' : 'ORDER BY rowid';
-      const found = db.prepare(`SELECT ${idSelect}${stampSelect} FROM ${def.table} ${order}`).all() as Array<Record<string, unknown>>;
+      const found = db.prepare(`SELECT ${idSelect}${stampSelect} FROM ${def.table} WHERE ${syncedRowsFilter(def)} ${order}`).all() as Array<Record<string, unknown>>;
       for (const row of found) {
         const entityId = entityIdOf(def, row);
         if (st.getShadow.get(def.entity, entityId)) continue; // already tracked
@@ -306,8 +325,8 @@ export function bringExistingRowsUnderTracking(handle: Database.Database, option
         rows += 1;
       }
     }
-    db.prepare('DELETE FROM sync_dirty').run(); // everything is tracked now
-    db.prepare('INSERT INTO sync_meta (key, value) VALUES (?, ?)').run(BASELINE_KEY, JSON.stringify({ at: nowIso, rows }));
+    if (metaKey === BASELINE_KEY) db.prepare('DELETE FROM sync_dirty').run(); // everything is tracked now
+    db.prepare('INSERT INTO sync_meta (key, value) VALUES (?, ?)').run(metaKey, JSON.stringify({ at: nowIso, rows }));
     return { rows };
   });
   return run();
