@@ -4,14 +4,13 @@ import { fileURLToPath } from 'node:url';
 import { APP_DEFAULTS } from '@shared/constants/index.js';
 import { IPC } from '@shared/ipc-channels.js';
 import { getAppIconPath } from '../utils/icon.js';
+import { isAppQuitting } from './quit-state.js';
+
+// Kept here as well so existing imports keep working; the flag itself lives in quit-state.ts.
+export { setAppIsQuitting } from './quit-state.js';
 
 let mainWindow: BrowserWindow | null = null;
-let isAppQuitting = false;
 let wasHidden = false;
-
-export function setAppIsQuitting(quitting: boolean): void {
-  isAppQuitting = quitting;
-}
 
 export function createMainWindow(): BrowserWindow {
   if (mainWindow && !mainWindow.isDestroyed()) {
@@ -46,7 +45,7 @@ export function createMainWindow(): BrowserWindow {
 
   // Intercept window close: hide to tray, do NOT destroy (PERFORMANCE.md §1)
   mainWindow.on('close', (e) => {
-    if (!isAppQuitting) {
+    if (!isAppQuitting()) {
       e.preventDefault();
       wasHidden = true;
       mainWindow?.hide();

@@ -113,6 +113,38 @@ describe('Sync in the app: the Electron wiring', () => {
       expect(again).toEqual([]);
     });
 
+    it('quits anyway when sync is slow to close, once and only after the wait', async () => {
+      const { main, sync } = await setUp();
+      vi.spyOn(sync, 'shutdown').mockImplementation(() => new Promise<void>(() => undefined)); // never answers
+      vi.useFakeTimers();
+      try {
+        const calls: string[] = [];
+        expect(main.stopAppSyncBeforeQuit({ preventDefault: () => calls.push('held') }, () => calls.push('quit'))).toBe(true);
+        vi.advanceTimersByTime(main.SHUTDOWN_WAIT_MS - 1);
+        expect(calls).toEqual(['held']); // still waiting
+        vi.advanceTimersByTime(1);
+        expect(calls).toEqual(['held', 'quit']);
+        vi.advanceTimersByTime(60_000);
+        expect(calls).toEqual(['held', 'quit']); // only once
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('does not quit twice when sync closes in time', async () => {
+      const { main } = await setUp();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        const calls: string[] = [];
+        main.stopAppSyncBeforeQuit({ preventDefault: () => calls.push('held') }, () => calls.push('quit'));
+        await vi.waitFor(() => expect(calls).toEqual(['held', 'quit']));
+        vi.advanceTimersByTime(main.SHUTDOWN_WAIT_MS * 2); // the wait was cancelled
+        expect(calls).toEqual(['held', 'quit']);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it('does not hold the quit when sync was never set up', async () => {
       const main = await import('../../src/main/sync/app-sync-main.js');
       const held: string[] = [];

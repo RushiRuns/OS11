@@ -51,17 +51,28 @@ export function getAppSync(): AppSync {
   return instance;
 }
 
+/** The longest the quit waits for sync to close: if it hangs, the app must still be able to quit. */
+export const SHUTDOWN_WAIT_MS = 3000;
+
 /**
  * At quit: lets the server close and the announcement be withdrawn before the process ends (a few hundred milliseconds),
- * then quits again. Returns true if it took over the quit.
+ * then quits again. Waits at most `SHUTDOWN_WAIT_MS`. Returns true if it took over the quit.
  */
 export function stopAppSyncBeforeQuit(event: { preventDefault: () => void }, quit: () => void): boolean {
   if (!instance || stopped) return false;
   event.preventDefault();
   stopped = true;
+  let quitCalled = false;
+  const quitOnce = () => {
+    if (quitCalled) return;
+    quitCalled = true;
+    clearTimeout(timer);
+    quit();
+  };
+  const timer = setTimeout(quitOnce, SHUTDOWN_WAIT_MS);
   void instance
     .shutdown()
     .catch(() => undefined)
-    .finally(quit);
+    .finally(quitOnce);
   return true;
 }

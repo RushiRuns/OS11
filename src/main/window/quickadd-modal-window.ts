@@ -1,6 +1,7 @@
 import { BrowserWindow } from 'electron';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isAppQuitting } from './quit-state.js';
 
 let quickAddModalWindow: BrowserWindow | null = null;
 
@@ -40,6 +41,8 @@ export function createQuickAddModalWindow(): BrowserWindow {
   });
 
   quickAddModalWindow.on('close', (e) => {
+    // Hide instead of closing, except when the app is quitting: a window that refuses to close cancels the whole quit.
+    if (isAppQuitting()) return;
     e.preventDefault();
     quickAddModalWindow?.hide();
   });
