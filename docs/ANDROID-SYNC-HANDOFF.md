@@ -1,64 +1,58 @@
-# What the Android app still needs for sync (found in the first real phone test, 2026-11-17)
+# Sync between the desktop and the Android app: what was found, what was done, what is left
 
-The desktop side of LAN sync works with a real phone: pairing by QR, both directions, creates, edits, completes. These are
-the things that are left, and which side each needs. Everything below was seen in the desktop's log or read in the Android
-source (read only from the desktop repository; nothing in the Android project was changed from here).
+Found in the first real phone test (2026-11-17), when the owner paired a real phone with the desktop. With the owner's permission
+the findings that needed the Android app were fixed there too, on the branch `fix/desktop-sync-findings` of the Android
+project (not merged, not pushed). This file is the status of each.
 
-## Needs the Android app
+## Done on the Android side (branch `fix/desktop-sync-findings`)
 
-### 1. The clock's device part (a bug; one line)
-`app/src/main/java/com/os11/app/di/DatabaseModule.kt`, line 26:
+### 1. The clock's device part (it was a bug)
+`DatabaseModule.kt` made the clock with the placeholder id `"local-device"`, which `Hlc.format` turned into `localdev`, so every
+change the phone stamped carried a device part that is not 8 hex characters (SYNC.md section 4). The desktop refused them.
+Now `DefaultHlcClock` is made without an id and refuses to stamp until `bindDevice()` gives it the phone's real id (the first 8
+hex characters of `local_identity.id`); `TrackedWriter` and `ApplyRemoteWriter` bind it before they stamp anything
+(`HlcBinding.kt`). `bindDevice` accepts only a UUID or hex text, so a name cannot slip in again, and it picks up where the stored
+clock left off. Changes already stamped `localdev` stay as they are; the desktop accepts exactly that value for them
+(`LEGACY_PHONE_DEVICE_PART` in `src/main/sync/hlc.ts`) and the exception can go once no phone has such clocks left.
 
-    DefaultHlcClock(clock, "local-device")
-
-SYNC.md section 4: the device part is the first 8 hex characters of `local_identity.id` without dashes. `Hlc.format` turns
-`"local-device"` into `localdev`, so every change the phone stamps carries `-localdev`, and a strict receiver refuses it. The
-desktop accepts exactly that value (`LEGACY_PHONE_DEVICE_PART` in `src/main/sync/hlc.ts`) so nothing already stamped is lost.
-
-To do: build the clock with the phone's real id (the one it sends in `hello`, e.g. `f8413eef-...` gives `f8413eef`), and make
-`Hlc.parse` check the format (13 digits, 4 hex, 8 hex) so a test would have caught this. Changes already stamped `localdev`
-stay as they are; they are only strings that sort after every hex suffix. When no phone has such clocks left, the desktop's
-exception can be removed.
-
-### 2. First pairing: the full snapshot (SYNC.md section 8, "First pairing and resync")
-The phone only sends what is in its outbox, and the outbox is cut to the newest 5,000 entries (`MAX_OUTBOX_CAP`) and
-emptied of what a peer acknowledged. A computer paired for the first time therefore never receives the rows that
-existed before: in the test, only later edits arrived, as partial changes (for example "My Day" for a task the desktop
-had never seen). The desktop now holds such a change back instead of making an empty task, but the task itself never comes.
-
-To do: when a computer is paired for the first time (or asks with `resync_request`), send every synced row as an upsert with
-all its fields and its stored clocks (`sync_field_clock`), and every tombstone (a delete with its `delete_hlc`), in ordinary
-`changes` batches. The desktop applies them with the normal merge; rows it already has are not changed by an older clock.
-The phone answers `resync_request` today with `resync_unsupported`.
+### 2. First pairing: "Send everything" (SYNC.md section 8)
+The outbox only holds what changed since the phone last synced with any computer (and is cut to the newest 5,000), so a computer
+paired for the first time never received the rows from before. `TrackedWriter.queueSnapshot()` queues every synced row with the
+clocks it already has, and every tombstone, as ordinary changes; nothing is stamped anew, sending twice changes nothing, and a
+newer edit on the other side is never overwritten. It is a button on the Sync screen ("Send everything", with a confirmation)
+and not automatic on pairing, on purpose: it sends whatever is on the phone, including test data left over from earlier (the mock
+desktop's "Mock task 1" to "Mock task 6" are on the owner's phone), so the person decides when, after cleaning up.
 
 ### 3. Two tags with the same name (SYNC.md section 7)
-The phone has no rule for a tag that arrives with a name another tag already has (different id). Its unique index on the name
-makes the apply fail and the whole batch is lost. The rule: the lower id wins, links and sub-tags move to it, the other tag is
-deleted. The desktop already does this (`remote-writer.ts`, `resolveTagCollision`); until the phone does, avoid making a tag on
-one side that exists on the other under another id.
+`ApplyRemoteWriter` now merges them like the desktop: the lower id wins, links and sub-tags move to it (tracked writes), the other
+tag is deleted, and later changes that name the loser are pointed at the winner (the loser's tombstone keeps `__merged_into`).
+Before, the unique name index made the whole batch fail.
 
-### 4. Settings from the desktop
-The phone sends the 7 allowlisted settings (`SYNCED_SETTINGS_ALLOWLIST`) but does not apply a `settings` change it receives:
-its remote entities are workspaces, tasks, areas, projects, sections, tags, milestones, reminders, attachments, task_tags and
-task_dependencies. The desktop does not apply or send `settings` yet either. Both sides should do it together, with the
-allowlist enforced on receiving (a peer must not be able to set any other key).
+### 4. A change with only some of a row's fields
+A change that sets only "My Day" on a task the phone never received made an empty task, as it did on the desktop. It now waits
+(in `sync_pending`) until the creation arrives and is applied after it.
 
-### 5. Attachment files (SYNC.md section 7, "Attachment blobs")
-Not built on either side. Rows for file attachments arrive with an empty path on the desktop.
+### 5. Settings
+The phone sent its 7 allowlisted settings but dropped the ones it received. It now applies them (`SettingRemote`): only the
+allowlist is ever accepted, a value that is not JSON text is ignored before any clock is recorded, and a peer can never delete a
+setting. The desktop sends and applies them too (migration 0022, `settings` entity with `onlyKeys`).
 
-## Needs a decision, or SYNC.md updated (Android repository)
-- Error codes the desktop sends that SYNC.md does not list: `clock_skew` (the phone's clock is more than a day ahead; the phone
-  shows only "The computer refused to sync."), `bad_frame`, and `resync_unsupported` (sent by the phone).
-- The `changes` and `ack` frames' fields are not in the field table (section 9); the desktop follows the Kotlin code.
-- Subtask cycles (section 7): "the task keeps its previous parent" cannot be done without history. The desktop detaches the task
-  whose placement clock is highest to the top level, on whichever device finds the cycle, and both reach the same result.
-- Goals stay device-local by design (they do not sync).
+## Done on the desktop side
+- Accepts the phone's old `localdev` clocks (and only them); sets an unreadable item aside in the conflict log, counted on the
+  Settings > Sync page, and moves on instead of holding every later change back; a change with only some fields of an unknown
+  row waits instead of creating an empty row; settings sync (item 5).
 
-## Needs the desktop only (done or deliberately left)
-- Done: a change that cannot be read is now set aside in the conflict log (counted on the Settings > Sync page) and the cursor
-  moves past it, so one bad change can no longer hold every later change back.
-- Left on purpose: pruning the desktop's outbox. It is small (403 entries after the first real sync), and without the snapshot
-  of item 2 a newly paired phone could only be brought up to date from the outbox.
-- Left until the phone applies settings: syncing the 7 settings.
-- Needs the owner's sign-off (the migrations README asks for it near the full-text index): inserting a task that has a project and
-  no area fails with "database disk image is malformed" because of migration 0009's triggers; sync works around it.
+## Left
+- **Attachment files** (SYNC.md section 7, "Attachment blobs"): not built on either side. Rows for file attachments arrive with an
+  empty path on the desktop.
+- **Pruning the desktop's outbox**: left on purpose (it is small: 403 entries after the first real sync, and a newly paired phone
+  is brought up to date from it).
+- **A resync request** (`resync_request`): the phone answers `resync_unsupported`; "Send everything" covers the first-pairing case.
+- **The migrations README asks for the owner's sign-off** before anyone touches the full-text index area. Inserting a task that has a
+  project and no area fails with "database disk image is malformed" because of migration 0009's triggers; sync works around it.
+- **Goals** stay device-local by design.
+
+## SYNC.md (Android repository) corrections that were made
+The error codes the desktop sends and the phone answers (`clock_skew`, `bad_frame`, `resync_unsupported`), the fields of the
+`changes` and `ack` frames, the rule for subtask cycles (the desktop detaches the task whose placement clock is highest), the
+legacy `localdev` clocks, and what "Send everything" is.

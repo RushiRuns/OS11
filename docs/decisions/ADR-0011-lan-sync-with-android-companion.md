@@ -276,3 +276,17 @@ The session follows SYNC.md sections 5 and 6 and is a port of the Android `SyncS
   rows already made were left alone on purpose: deleting them here would be tracked and sent to the phone as a delete of real
   tasks. **Still open (needs the phone):** the full snapshot on first pairing. Until it exists, tasks made on the phone before
   pairing do not appear here.
+
+## Amendment (2026-11-17): settings sync, and the phone-side fixes (step D8)
+The owner allowed changes to the Android project for what the first real phone test found
+(branch `fix/desktop-sync-findings` there; see `docs/ANDROID-SYNC-HANDOFF.md` for each item).
+- **Settings sync, both ways.** Of all settings only the seven of SCHEMA.md's allowlist travel (`day_starts_at`, the four pomodoro
+  numbers, `waiting_stale_days`, `follow_up_notify_time`), as `settings` entities keyed by `key` with one field, `value`, the JSON text
+  as stored. Migration `0022` adds triggers that mark a row only for those keys; `synced-fields.ts` has the entity with `onlyKeys`; a
+  database that was tracked before has its seven keys brought under tracking once (`tracking_baseline_settings`, seed clock). The
+  desktop refuses any other key from the phone, sets aside a value that is not JSON text, and never lets the phone delete a setting;
+  when one arrives, what depends on the day start is told (`os11:day_starts_at_changed`). The phone does the same on its side. The
+  list is the same in three places (the triggers, `SYNCED_SETTING_KEYS`, Android `SYNCED_SETTINGS_ALLOWLIST`) and a test fails when
+  they differ. `sync_schema_version` stays 1: the phone already counted `settings` among what it sends.
+- **Phone-side fixes** (Android): the clock stamps with the phone's real device id; "Send everything" (the first-pairing snapshot, a
+  button); the same-name tag merge; a partial change to an unknown row waits; settings are applied.
