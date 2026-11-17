@@ -116,6 +116,27 @@ describe('Sync end to end: a real server, a real secure connection, and two comp
     expect(same()).toBe(true);
   });
 
+  it('a resync_request over the real connection makes the desktop send everything it has again', async () => {
+    const a = desktop.tasks.create({ title: 'First' });
+    const b = desktop.tasks.create({ title: 'Second' });
+    const connection = await connect();
+    await until('the first exchange is done', () => same() && phone.state().tasks[b.id] !== undefined);
+    const batches = () => connection.received.filter((f) => f.t === 'changes').length;
+    const before = batches();
+
+    connection.sendFrame({ t: 'resync_request', reason: 'user_asked' });
+
+    await until('a snapshot batch arrives', () => batches() > before);
+    const everything = connection.received
+      .filter((f) => f.t === 'changes')
+      .slice(before)
+      .flatMap((f) => (f.items as Array<{ change: { entityId: string } }>).map((i) => i.change.entityId));
+    expect(everything).toContain(a.id);
+    expect(everything).toContain(b.id);
+    expect(connection.refusedWith).toBeUndefined();
+    expect(same()).toBe(true);
+  });
+
   it('the later of two edits to the same field wins on both sides', async () => {
     const t = desktop.tasks.create({ title: 'Original' });
     await connect();

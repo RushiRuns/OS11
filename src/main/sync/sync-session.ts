@@ -88,7 +88,7 @@ export class SyncSession {
       case 'ping':
         return [{ t: 'pong' }];
       case 'resync_request':
-        return [errorFrame('resync_unsupported', 'Full resync is not built yet')];
+        return this.onResyncRequest(frame);
       case 'error':
         return this.close('refused');
       case 'bye':
@@ -129,10 +129,7 @@ export class SyncSession {
     // A repeated hello (the answer was lost) is answered again without moving the send position backwards.
     if (this.state !== 'syncing') {
       this.ackedUpTo = cursor;
-      const highest = this.store.highestOutboxSeq();
-      if (cursor > highest) {
-        this.options.note?.(`The phone says it has applied our changes up to ${cursor}, but our outbox ends at ${highest}: it will not be sent anything older than that (a full resync is not built yet)`);
-      }
+      this.checkCursor(cursor);
     }
     this.state = 'syncing';
     const ack: Frame = { t: 'hello_ack', deviceId: this.store.deviceId, protocolVersion: this.protocolVersion, syncSchemaVersion: this.syncSchemaVersion, cursor: this.store.cursorFrom(this.peerId) };
@@ -145,6 +142,24 @@ export class SyncSession {
     if (refused) return refused;
     this.ackedUpTo = typeof ack.cursor === 'number' && Number.isSafeInteger(ack.cursor) && ack.cursor >= 0 ? ack.cursor : 0;
     this.state = 'syncing';
+    this.checkCursor(this.ackedUpTo);
+    return this.nextBatch();
+  }
+
+  /** What the peer says it has applied is compared with what the outbox still holds; a snapshot is queued if they do not fit. */
+  private checkCursor(cursor: number): void {
+    const done = this.store.ensureOutboxCovers?.(this.peerId, cursor);
+    if (done) this.options.note?.(done);
+  }
+
+  /** The peer asked for everything: queue a snapshot and send it as ordinary batches. */
+  private onResyncRequest(frame: Frame): Frame[] {
+    if (this.state !== 'syncing') return [];
+    if (!this.store.resyncFor) return [errorFrame('resync_unsupported', 'This side cannot send a full snapshot')];
+    const reason = typeof frame.reason === 'string' ? frame.reason.slice(0, 100) : '';
+    // the snapshot is queued whether or not anyone listens to the note (an optional call would skip its argument too)
+    const done = this.store.resyncFor(this.peerId, reason);
+    this.options.note?.(done);
     return this.nextBatch();
   }
 

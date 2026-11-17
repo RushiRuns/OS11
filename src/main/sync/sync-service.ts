@@ -8,6 +8,7 @@ import { buildPairingPayload, encodePairingPayload, type PairingPayload } from '
 import { PairingToken } from './pairing-token.js';
 import { PeerRegistry, type PairedPeer } from './peers.js';
 import { DesktopPeerStore } from './peer-store.js';
+import { prunedThrough, pruneOutbox } from './outbox.js';
 import { DEFAULT_PORT, type SyncLogger } from './protocol.js';
 import { RemoteWriter, type BatchSummary } from './remote-writer.js';
 import type { SecretStore } from './secret-store.js';
@@ -217,8 +218,19 @@ export class SyncService {
       } catch {
         // housekeeping only
       }
+      this.pruneOutboxSafely();
       return inner(peer);
     };
+  }
+
+  /** Deletes outbox rows every phone has confirmed (SYNC.md section 8). Housekeeping: a failure is only logged. */
+  private pruneOutboxSafely(): void {
+    try {
+      const deleted = pruneOutbox(this.db, { now: this.options.now });
+      if (deleted > 0) this.options.log?.({ event: 'outbox_pruned', deleted, prunedThrough: prunedThrough(this.db) });
+    } catch (err) {
+      this.options.log?.({ event: 'error', message: `The outbox could not be cleaned up: ${err instanceof Error ? err.message : String(err)}` });
+    }
   }
 
   private emit(): void {
@@ -247,6 +259,7 @@ export class SyncService {
       this.fingerprint = identity.fingerprint;
       this.replacedBecause = identity.replacedBecause;
       await this.registry.load();
+      this.pruneOutboxSafely();
       const server = new SyncServer({
         identity,
         registry: this.registry,

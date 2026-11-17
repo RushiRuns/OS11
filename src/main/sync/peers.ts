@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3';
 import { newSecret } from './device-auth.js';
+import { forgetSnapshotMark } from './outbox.js';
 import type { SecretStore } from './secret-store.js';
 
 /**
@@ -126,5 +127,6 @@ export class PeerRegistry {
     this.secrets.delete(deviceId);
     await this.store.delete(SECRET_PREFIX + deviceId);
     this.db.prepare('DELETE FROM devices WHERE id = ?').run(deviceId); // sync_peer_state goes with it
+    forgetSnapshotMark(this.db, deviceId); // a snapshot that was on its way to this phone is not on its way to the next one
   }
 }

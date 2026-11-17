@@ -72,6 +72,11 @@ export class PhoneConnection {
     }, 20);
   }
 
+  /** Sends a frame of the phone's own making (a `resync_request`, a blob request) on the open connection. */
+  sendFrame(frame: Frame): void {
+    this.ws.send(JSON.stringify(frame));
+  }
+
   close(): void {
     if (this.timer) clearInterval(this.timer);
     this.ws?.terminate();

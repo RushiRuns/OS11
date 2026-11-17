@@ -30,7 +30,7 @@ export type ErrorCode =
   | 'bad_frame'
   /** The phone's clock is more than a day ahead: nothing of this batch was applied (SYNC.md section 4). */
   | 'clock_skew'
-  /** The phone asked for a full snapshot, which is not built yet (same code the Android session answers with). */
+  /** The answer of a side that cannot send a full snapshot (a build from before it existed). */
   | 'resync_unsupported';
 
 /** WebSocket close codes this server uses. */
@@ -77,6 +77,7 @@ export type SyncLogEvent =
   | { event: 'session_end'; deviceId?: string }
   | { event: 'applied'; deviceId: string; applied: number; ignored: number; parked: number; rejected: number }
   | { event: 'note'; deviceId?: string; message: string }
+  | { event: 'outbox_pruned'; deleted: number; prunedThrough: number }
   | { event: 'advertising'; name: string; port: number }
   | { event: 'advertise_failed'; message: string }
   | { event: 'tls_error'; message: string }

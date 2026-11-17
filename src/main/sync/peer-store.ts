@@ -3,6 +3,7 @@ import type Database from 'better-sqlite3';
 import { outboxRowToItem, type SyncItem } from './change-codec.js';
 import { unwrapDatabase } from './db-handle.js';
 import { compareHlc } from './hlc.js';
+import { ensureOutboxCovers, prunedThrough, queueSnapshot } from './outbox.js';
 import type { BatchSummary, RemoteWriter } from './remote-writer.js';
 import { flushDirty, getDeviceId } from './tracker.js';
 
@@ -26,6 +27,14 @@ export interface SyncPeerStore {
   recordAcked(peerId: string, seq: number): void;
   /** The highest sequence number of the own outbox (0 if it is empty). */
   highestOutboxSeq(): number;
+  /**
+   * The cursor check after the handshake (SYNC.md section 8): `peerCursor` is what the phone says it has applied of the
+   * own outbox. If the outbox can no longer bring it up to date (it was cleaned up, or the phone is ahead of the own
+   * numbering) a snapshot is queued. Returns a sentence for the log when something was done.
+   */
+  ensureOutboxCovers?(peerId: string, peerCursor: number): string | null;
+  /** The phone asked for everything (`resync_request`): queues a snapshot of the own data. Returns a sentence for the log. */
+  resyncFor?(peerId: string, reason: string): string;
 }
 
 /** An item of a batch that could not be read (a bad clock, a bad id). It is kept in the conflict log, and the cursor passes it. */
@@ -83,6 +92,21 @@ export class DesktopPeerStore implements SyncPeerStore {
   highestOutboxSeq(): number {
     flushDirty(this.db, { now: this.options.now });
     return (this.db.prepare('SELECT COALESCE(MAX(seq), 0) AS n FROM sync_queue').get() as { n: number }).n;
+  }
+
+  ensureOutboxCovers(peerId: string, peerCursor: number): string | null {
+    return ensureOutboxCovers(this.db, peerId, peerCursor, { now: this.options.now });
+  }
+
+  resyncFor(peerId: string, reason: string): string {
+    const result = queueSnapshot(this.db, peerId, { now: this.options.now });
+    const why = reason ? ` (${reason})` : '';
+    return result.alreadyOnItsWay ? `The phone asked for everything${why}: a snapshot is already on its way` : `The phone asked for everything${why}: snapshot queued (${result.queued} changes)`;
+  }
+
+  /** The highest outbox number that has been cleaned up. */
+  prunedThrough(): number {
+    return prunedThrough(this.db);
   }
 
   cursorFrom(peerId: string): number {

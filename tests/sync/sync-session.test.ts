@@ -293,14 +293,16 @@ describe('A sync session (SYNC.md section 8; Android SyncSession)', () => {
   });
 
   describe('everything else a connection can say', () => {
-    it('answers ping with pong, ignores pong, tells the phone a full resync is not built, and ends on bye or error', () => {
+    it('answers ping with pong, ignores pong, answers a resync request with a snapshot, and ends on bye or error', () => {
       const server = new SyncSession(b.store, a.id);
       server.receive({ t: 'hello', deviceId: a.id, protocolVersion: 1, syncSchemaVersion: 1, cursor: 0 });
       expect(server.receive({ t: 'ping' })).toEqual([{ t: 'pong' }]);
       expect(server.receive({ t: 'pong' })).toEqual([]);
       expect(server.receive({ t: 'whatever-next-version' })).toEqual([]);
-      expect(server.receive({ t: 'resync_request', reason: 'cursor' })[0]).toMatchObject({ t: 'error', code: 'resync_unsupported' });
-      expect(server.state).toBe('syncing'); // as on the phone: it says no and carries on
+      // a full resync is built: the phone asked, so everything is queued and sent as ordinary batches (the refusal for a side
+      // that cannot do it is covered in outbox.test.ts)
+      expect(server.receive({ t: 'resync_request', reason: 'cursor' })[0]).toMatchObject({ t: 'changes' });
+      expect(server.state).toBe('syncing');
       expect(server.receive({ t: 'bye' })).toEqual([]);
       expect(server.state).toBe('closed');
 
