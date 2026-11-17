@@ -207,6 +207,13 @@ export function runMigrations(db: Database.Database, migrationsDir: string): voi
       // Create backup before applying migration on real database files
       if (db.name && db.name !== ':memory:' && fs.existsSync(db.name)) {
         try {
+          // In WAL mode the newest writes can sit in the -wal file while the main file is days old. Fold them into
+          // the main file first, or the copy below would be a stale backup.
+          try {
+            db.pragma('wal_checkpoint(TRUNCATE)');
+          } catch {
+            // Not fatal: the copy below is still made.
+          }
           const backupPath = `${db.name}.pre-v${fileVersion}.bak`;
           fs.copyFileSync(db.name, backupPath);
           console.log(`[OS11 Migration] Backed up database to ${backupPath}`);
