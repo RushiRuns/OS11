@@ -10,6 +10,7 @@ import { validateCreate, validateUpdate, ValidationError } from '../../domain/ta
 import { validateTimeBlock, findOverlap } from '../../domain/timeBlock.js';
 import { getEffectiveToday } from '../../../shared/utils/date.js';
 import { calculateNextOccurrence } from '../../../shared/utils/recurrence.js';
+import { recurringOccurrenceId } from '../../sync/ids.js';
 import { wouldCreateCycle } from '../../domain/dependency-check.js';
 import { workerManager } from '../worker-manager.js';
 import { AttachmentService } from '../attachment/AttachmentService.js';
@@ -348,23 +349,30 @@ export class TaskService {
       );
       if (nextDate) {
         const nextDateStr = nextDate.toISOString().split('T')[0];
-        this.create({
-          title: existing.title,
-          notes: existing.notes,
-          area_id: existing.area_id,
-          list_id: existing.list_id,
-          project_id: existing.project_id,
-          section_id: existing.section_id,
-          parent_task_id: existing.parent_task_id,
-          due_date: nextDateStr,
-          due_time: existing.due_time,
-          all_day: existing.all_day === 1,
-          recurrence_rule: existing.recurrence_rule,
-          recurrence_basis: existing.recurrence_basis,
-          priority: existing.priority,
-          is_starred: existing.is_starred === 1,
-          estimated_minutes: existing.estimated_minutes,
-        });
+        // The id is derived from the completed task and the new due date (SYNC.md, "Recurring tasks"): if the phone
+        // completes the same task before the two sync, it makes the same row, so the two creates merge into one.
+        // The same rule keeps complete -> undo -> complete from adding a second copy on this device.
+        const occurrenceId = recurringOccurrenceId(existing.id, nextDateStr);
+        if (!this.taskRepo.getById(occurrenceId)) {
+          this.create({
+            id: occurrenceId,
+            title: existing.title,
+            notes: existing.notes,
+            area_id: existing.area_id,
+            list_id: existing.list_id,
+            project_id: existing.project_id,
+            section_id: existing.section_id,
+            parent_task_id: existing.parent_task_id,
+            due_date: nextDateStr,
+            due_time: existing.due_time,
+            all_day: existing.all_day === 1,
+            recurrence_rule: existing.recurrence_rule,
+            recurrence_basis: existing.recurrence_basis,
+            priority: existing.priority,
+            is_starred: existing.is_starred === 1,
+            estimated_minutes: existing.estimated_minutes,
+          });
+        }
       }
     }
 
