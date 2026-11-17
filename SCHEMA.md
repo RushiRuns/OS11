@@ -869,7 +869,13 @@ CREATE TABLE sync_meta (             -- small facts about sync; 'tracking_baseli
 Keys in `sync_meta`: `tracking_baseline` (see above); `tag_merge:<tag id>` = the id of the tag that replaced it after two
 devices made a tag with the same name (changes that still name the old id are redirected); `clock_skew:<phone id>` = the
 sentence the Settings page shows when that phone's clock was more than a day ahead (removed when a batch is applied or the
-phone is unpaired).
+phone is unpaired); `snapshot_through:<phone id>` = the highest outbox number when a full snapshot was queued for that phone, so a
+second one is not queued while the first is unconfirmed (removed when the phone is unpaired).
+
+`sync_queue` is cleaned up (SYNC.md section 8, "Outbox retention"): rows every paired phone has confirmed are deleted once they are
+older than 14 days. The newest row always stays, and the oldest rows go first, so `MIN(seq) - 1` is how much is gone. An attachment
+file is on disk at `<user data>/attachments/<task id>/<attachment id><extension>`; `attachments.local_path` holds that path for a
+file whose bytes are here and is empty for one that has not arrived (it is per computer and never synced).
 
 Rows that existed before sync are brought under tracking once, when the app first opens the migrated database: each gets
 a clock dated by its own `updated_at` (`created_at` where there is none; the seed clock where there is no usable

@@ -43,11 +43,9 @@ setting. The desktop sends and applies them too (migration 0022, `settings` enti
   row waits instead of creating an empty row; settings sync (item 5).
 
 ## Left
-- **Attachment files** (SYNC.md section 7, "Attachment blobs"): not built on either side. Rows for file attachments arrive with an
-  empty path on the desktop.
-- **Pruning the desktop's outbox**: left on purpose (it is small: 403 entries after the first real sync, and a newly paired phone
-  is brought up to date from it).
-- **A resync request** (`resync_request`): the phone answers `resync_unsupported`; "Send everything" covers the first-pairing case.
+- **Attachment files**, **cleaning up the outbox** and **a resync request**: built on both sides on 2026-11-18, see
+  "Done since" below. What is not built: files bigger than 25 MB, and a button on the desktop that asks the phone for everything
+  (the phone answers such a request; only the phone's screen has the button).
 - **The migrations README asks for the owner's sign-off** before anyone touches the full-text index area. Inserting a task that has a
   project and no area fails with "database disk image is malformed" because of migration 0009's triggers; sync works around it.
 - **Goals** stay device-local by design.
@@ -56,3 +54,16 @@ setting. The desktop sends and applies them too (migration 0022, `settings` enti
 The error codes the desktop sends and the phone answers (`clock_skew`, `bad_frame`, `resync_unsupported`), the fields of the
 `changes` and `ack` frames, the rule for subtask cycles (the desktop detaches the task whose placement clock is highest), the
 legacy `localdev` clocks, and what "Send everything" is.
+
+## Done since (2026-11-18): the outbox is cleaned up, a full resync works, attachment files travel
+All of it is in the Android SYNC.md (sections 7, 8 and 9) and built on both sides.
+- **Outbox cleanup.** A row goes when every paired phone confirmed it and it is older than 14 days; a phone not seen for 90 days does not
+  hold it back; no paired phone means nothing is deleted; the newest row stays. Runs when sync starts and at the start of every session.
+- **Cursor check and snapshot.** After the handshake each side compares the other's cursor with what its outbox still holds: a peer
+  behind the cleaned-up part gets a snapshot (every row with its stored clocks, and every tombstone, as ordinary changes); a peer
+  *ahead* of the outbox's numbering (this database came back from an older copy) gets the numbers reserved first.
+- **`resync_request`** (`{ reason }`, the reason may be missing): the receiver queues a snapshot. The phone's Sync screen has "Get everything
+  from the computer".
+- **Attachment files.** Frames `blob_request`, `blob_offer`, `blob_done` and one binary chunk frame (SYNC.md section 9); one window of at
+  most 1 MiB per request; SHA-256 of the whole file checked; resumable; 25 MB limit; the path is made from the two ids and a plain
+  extension, never from the name the other side sent; a deleted attachment (or task) deletes its file on the device that applies it.

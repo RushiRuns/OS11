@@ -290,3 +290,25 @@ The owner allowed changes to the Android project for what the first real phone t
   they differ. `sync_schema_version` stays 1: the phone already counted `settings` among what it sends.
 - **Phone-side fixes** (Android): the clock stamps with the phone's real device id; "Send everything" (the first-pairing snapshot, a
   button); the same-name tag merge; a partial change to an unknown row waits; settings are applied.
+
+## Amendment (2026-11-18): the outbox is cleaned up, a full resync works, attachment files travel (step D9)
+The owner asked for the three things that were left (attachment files, cleaning up the outbox, a resync request). Both apps were
+changed (desktop `feat/lan-sync`, Android `fix/desktop-sync-findings`); the contract is the Android `SYNC.md` sections 7, 8 and 9.
+- **Gaps in SYNC.md found and filled** (and written into it): the fields of `blob_request`, `blob_offer` and `blob_done` and the layout
+  of the binary chunk frame were not specified (only the names were); `resync_request` had a `reason` on the phone and no fields in the
+  document; the outbox had no retention rule (only tombstones did). The choices are in the document: windows of 1 MiB per request as
+  flow control (OkHttp closes a connection whose send queue passes 16 MiB), an offer that carries the SHA-256 of the whole file, ids that
+  may become part of a path are `[A-Za-z0-9_-]{1,64}`, and 14 days / 90 days for the outbox.
+- **Outbox** (`src/main/sync/outbox.ts`): `pruneOutbox`, `queueSnapshot`, `ensureOutboxCovers`. The pruned-through number is `MIN(seq) - 1`
+  and the newest row is never deleted, which also keeps `MAX(seq)` honest for the "peer is ahead of us" check. No schema change: the one
+  new fact is `sync_meta` key `snapshot_through:<phone id>`.
+- **Files** (`blob-protocol.ts`, `blob-store.ts`, `blob-engine.ts`): one engine per connection, started when the session has nothing else
+  to send; the server now accepts binary frames from an authenticated phone and refuses them before (`auth_required`). `attachments.local_path`
+  is set only after the file passed its check, and it is not a synced field, so nothing is echoed back.
+- **Known limits.** Files over 25 MB are rows only ("Too large to sync"). The snapshot goes into the outbox that every phone reads, so with
+  two phones the second also receives it (harmless, wasted traffic). A file that the phone deleted while the computer was off is removed when
+  the delete arrives; a file for an attachment that was removed some other way stays on disk. `protocol_version` was not bumped: an old
+  build on one side and a new one on the other would see binary frames it does not know, so update both apps together.
+- **Verified:** the engine and the disk side on two real folders and databases (loss, repeats, reordering, a flipped bit, a cut and resume),
+  over the real secure connection on the desktop, and on the phone side in Robolectric with two real databases. **Not verified:** a real phone
+  sending and receiving a real file (to be done by hand), and a transfer over a Wi-Fi that drops.
