@@ -2,6 +2,7 @@ import { ipcMain, dialog, BrowserWindow } from 'electron';
 import fs from 'node:fs';
 import { IPC } from '@shared/ipc-channels.js';
 import { AnalyticsService } from '../services/analytics/AnalyticsService.js';
+import { toISODateOnly } from '@shared/utils/date.js';
 
 export function registerAnalyticsHandlers(service = new AnalyticsService()): void {
   ipcMain.handle(IPC.ANALYTICS.GET_PERSONAL_STATS, async (_event, payload?: { from?: string; to?: string }) => {
@@ -103,7 +104,7 @@ export function registerAnalyticsHandlers(service = new AnalyticsService()): voi
 
       const win = BrowserWindow.fromWebContents(event.sender);
       if (dialog && win) {
-        const defaultName = `OS11-Analytics-Report-${new Date().toISOString().slice(0, 10)}.pdf`;
+        const defaultName = `OS11-Analytics-Report-${toISODateOnly()}.pdf`;
         const { canceled, filePath } = await dialog.showSaveDialog(win, {
           title: 'Export Analytics PDF',
           defaultPath: defaultName,
@@ -131,7 +132,7 @@ export function registerAnalyticsHandlers(service = new AnalyticsService()): voi
         let targetPath: string | undefined;
 
         if (dialog && win) {
-          const defaultName = `OS11-Analytics-Report-${new Date().toISOString().slice(0, 10)}.csv`;
+          const defaultName = `OS11-Analytics-Report-${toISODateOnly()}.csv`;
           const { canceled, filePath } = await dialog.showSaveDialog(win, {
             title: 'Export Analytics CSV',
             defaultPath: defaultName,

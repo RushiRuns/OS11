@@ -3,6 +3,7 @@ import { TaskRepository } from '../../repositories/TaskRepository.js';
 import { NotificationService } from '../notification/NotificationService.js';
 import { updateTrayPomodoroState } from '../../tray/tray.js';
 import { showTimerWindow, hideTimerWindow, getTimerWindow } from '../../window/timer-window.js';
+import { toISODateOnly } from '@shared/utils/date.js';
 import type {
   PomodoroSession,
   CreatePomodoroPayload,
@@ -73,7 +74,7 @@ export class PomodoroService {
   }
 
   public getTodayStats(): PomodoroStats {
-    const today = new Date().toISOString().split('T')[0];
+    const today = toISODateOnly();
     return this.pomodoroRepo.getStats(today, today);
   }
 

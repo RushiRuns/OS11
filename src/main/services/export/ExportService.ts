@@ -11,6 +11,7 @@ import { ObjectiveRepository } from '../../repositories/ObjectiveRepository.js';
 import { PomodoroRepository } from '../../repositories/PomodoroRepository.js';
 import { SettingsRepository } from '../../repositories/SettingsRepository.js';
 import { createZipArchive, type ZipEntry } from '../../utils/zip-util.js';
+import { toISODateOnly } from '../../../shared/utils/date.js';
 import type {
   OS11ExportData,
   ExportFormat,
@@ -450,7 +451,7 @@ export class ExportService {
       return null;
     }
 
-    const dateStr = new Date().toISOString().split('T')[0];
+    const dateStr = toISODateOnly();
     let ext = 'json';
     let filterName = 'JSON Document';
 

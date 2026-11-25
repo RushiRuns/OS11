@@ -1,6 +1,13 @@
 import type Database from 'better-sqlite3';
 import fs from 'node:fs';
+import { differenceInCalendarDays, isValid, parseISO } from 'date-fns';
 import { getDb } from '../../repositories/db.js';
+import {
+  addDaysISO,
+  localDayOfTimestamp,
+  parseStoredTimestamp,
+  toISODateOnly,
+} from '../../../shared/utils/date.js';
 import type {
   PersonalStats,
   ProductiveDayStat,
@@ -22,6 +29,27 @@ const PRIORITY_META: Record<number, { label: string; color: string }> = {
   4: { label: 'Critical', color: '#c0392b' },
 };
 
+/** Database handles that already have the local clock functions below. */
+const withLocalClock = new WeakSet<Database.Database>();
+
+/**
+ * Adds `local_day(timestamp)` and `local_hour(timestamp)` to SQL. Timestamps are stored in UTC, but the figures are
+ * about the user's days and hours. SQLite's own 'localtime' is not used, so that SQL and the rest of the app always
+ * agree on the time zone.
+ */
+function addLocalClock(db: Database.Database): void {
+  if (withLocalClock.has(db)) return;
+  db.function('local_day', (value: unknown) =>
+    typeof value === 'string' ? localDayOfTimestamp(value) : null
+  );
+  db.function('local_hour', (value: unknown) => {
+    if (typeof value !== 'string') return null;
+    const moment = parseStoredTimestamp(value);
+    return isValid(moment) ? moment.getHours() : null;
+  });
+  withLocalClock.add(db);
+}
+
 export class AnalyticsService {
   private customDb?: Database.Database;
 
@@ -30,7 +58,9 @@ export class AnalyticsService {
   }
 
   private get db(): Database.Database {
-    return this.customDb ?? getDb();
+    const db = this.customDb ?? getDb();
+    addLocalClock(db);
+    return db;
   }
 
   /**
@@ -38,8 +68,9 @@ export class AnalyticsService {
    * average completion hours, on-time rate %, tasks today, and focus minutes.
    */
   public getPersonalStats(from?: string, to?: string): PersonalStats {
-    const todayStr = new Date().toISOString().slice(0, 10);
-    const toBound = to ? `${to}T23:59:59.999Z` : undefined;
+    const todayStr = toISODateOnly();
+    const fromDay = from ? toISODateOnly(from) : undefined;
+    const toDay = to ? toISODateOnly(to) : undefined;
 
     // 1. Completed count in range
     let countSql = `
@@ -48,13 +79,13 @@ export class AnalyticsService {
       WHERE is_completed = 1 AND is_trashed = 0
     `;
     const countParams: unknown[] = [];
-    if (from) {
-      countSql += ` AND completed_at >= ?`;
-      countParams.push(from);
+    if (fromDay) {
+      countSql += ` AND local_day(completed_at) >= ?`;
+      countParams.push(fromDay);
     }
-    if (toBound) {
-      countSql += ` AND completed_at <= ?`;
-      countParams.push(toBound);
+    if (toDay) {
+      countSql += ` AND local_day(completed_at) <= ?`;
+      countParams.push(toDay);
     }
     const completedCountRow = this.db.prepare(countSql).get(...countParams) as { count: number };
     const completedCount = completedCountRow?.count ?? 0;
@@ -62,7 +93,7 @@ export class AnalyticsService {
     // 2. Daily completion dates for streak calculation
     const streakRows = this.db
       .prepare(
-        `SELECT DISTINCT substr(completed_at, 1, 10) as comp_date
+        `SELECT DISTINCT local_day(completed_at) as comp_date
          FROM tasks
          WHERE is_completed = 1 AND is_trashed = 0 AND completed_at IS NOT NULL
          ORDER BY comp_date DESC`
@@ -72,30 +103,11 @@ export class AnalyticsService {
     const dateSet = new Set(streakRows.map((r) => r.comp_date));
     let streak = 0;
 
-    // Calculate yesterday's date
-    const d = new Date();
-    const yesterday = new Date(d);
-    yesterday.setDate(yesterday.getDate() - 1);
-    const yesterdayStr = yesterday.toISOString().slice(0, 10);
-
-    let checkDate: Date | null = null;
-    if (dateSet.has(todayStr)) {
-      checkDate = new Date(d);
-    } else if (dateSet.has(yesterdayStr)) {
-      checkDate = new Date(yesterday);
-    }
-
-    if (checkDate) {
-      let isStreakActive = true;
-      while (isStreakActive) {
-        const currIso = checkDate.toISOString().slice(0, 10);
-        if (dateSet.has(currIso)) {
-          streak++;
-          checkDate.setDate(checkDate.getDate() - 1);
-        } else {
-          isStreakActive = false;
-        }
-      }
+    // The streak runs back from today, or from yesterday while nothing is done yet today
+    let checkDay = dateSet.has(todayStr) ? todayStr : addDaysISO(todayStr, -1);
+    while (dateSet.has(checkDay)) {
+      streak++;
+      checkDay = addDaysISO(checkDay, -1);
     }
 
     // 3. Average completion time (hours from created_at to completed_at)
@@ -105,13 +117,13 @@ export class AnalyticsService {
       WHERE is_completed = 1 AND is_trashed = 0 AND completed_at IS NOT NULL AND created_at IS NOT NULL
     `;
     const avgParams: unknown[] = [];
-    if (from) {
-      avgSql += ` AND completed_at >= ?`;
-      avgParams.push(from);
+    if (fromDay) {
+      avgSql += ` AND local_day(completed_at) >= ?`;
+      avgParams.push(fromDay);
     }
-    if (toBound) {
-      avgSql += ` AND completed_at <= ?`;
-      avgParams.push(toBound);
+    if (toDay) {
+      avgSql += ` AND local_day(completed_at) <= ?`;
+      avgParams.push(toDay);
     }
     const avgRow = this.db.prepare(avgSql).get(...avgParams) as { avg_hours: number | null };
     const rawAvg = avgRow?.avg_hours != null ? Math.max(0, avgRow.avg_hours) : 0;
@@ -121,18 +133,18 @@ export class AnalyticsService {
     let onTimeSql = `
       SELECT
         COUNT(*) as total_with_due,
-        SUM(CASE WHEN substr(completed_at, 1, 10) <= due_date THEN 1 ELSE 0 END) as on_time
+        SUM(CASE WHEN local_day(completed_at) <= due_date THEN 1 ELSE 0 END) as on_time
       FROM tasks
       WHERE is_completed = 1 AND is_trashed = 0 AND completed_at IS NOT NULL AND due_date IS NOT NULL
     `;
     const onTimeParams: unknown[] = [];
-    if (from) {
-      onTimeSql += ` AND completed_at >= ?`;
-      onTimeParams.push(from);
+    if (fromDay) {
+      onTimeSql += ` AND local_day(completed_at) >= ?`;
+      onTimeParams.push(fromDay);
     }
-    if (toBound) {
-      onTimeSql += ` AND completed_at <= ?`;
-      onTimeParams.push(toBound);
+    if (toDay) {
+      onTimeSql += ` AND local_day(completed_at) <= ?`;
+      onTimeParams.push(toDay);
     }
     const onTimeRow = this.db.prepare(onTimeSql).get(...onTimeParams) as {
       total_with_due: number;
@@ -147,7 +159,7 @@ export class AnalyticsService {
       .prepare(
         `SELECT COUNT(*) as count
          FROM tasks
-         WHERE is_completed = 1 AND is_trashed = 0 AND substr(completed_at, 1, 10) = ?`
+         WHERE is_completed = 1 AND is_trashed = 0 AND local_day(completed_at) = ?`
       )
       .get(todayStr) as { count: number };
     const tasksToday = tasksTodayRow?.count ?? 0;
@@ -159,13 +171,13 @@ export class AnalyticsService {
       WHERE type = 'work' AND was_completed = 1
     `;
     const pomoParams: unknown[] = [];
-    if (from) {
-      pomoSql += ` AND started_at >= ?`;
-      pomoParams.push(from);
+    if (fromDay) {
+      pomoSql += ` AND local_day(started_at) >= ?`;
+      pomoParams.push(fromDay);
     }
-    if (toBound) {
-      pomoSql += ` AND started_at <= ?`;
-      pomoParams.push(toBound);
+    if (toDay) {
+      pomoSql += ` AND local_day(started_at) <= ?`;
+      pomoParams.push(toDay);
     }
     const pomoRow = this.db.prepare(pomoSql).get(...pomoParams) as { total_minutes: number };
     const totalFocusMinutes = pomoRow?.total_minutes ?? 0;
@@ -186,7 +198,7 @@ export class AnalyticsService {
   public getMostProductiveDay(): ProductiveDayStat {
     const row = this.db
       .prepare(
-        `SELECT CAST(strftime('%w', completed_at) AS INTEGER) as day_of_week, COUNT(*) as count
+        `SELECT CAST(strftime('%w', local_day(completed_at)) AS INTEGER) as day_of_week, COUNT(*) as count
          FROM tasks
          WHERE is_completed = 1 AND is_trashed = 0 AND completed_at IS NOT NULL
          GROUP BY day_of_week
@@ -210,7 +222,7 @@ export class AnalyticsService {
   public getMostProductiveHour(): ProductiveHourStat {
     const row = this.db
       .prepare(
-        `SELECT CAST(strftime('%H', completed_at) AS INTEGER) as hour, COUNT(*) as count
+        `SELECT local_hour(completed_at) as hour, COUNT(*) as count
          FROM tasks
          WHERE is_completed = 1 AND is_trashed = 0 AND completed_at IS NOT NULL
          GROUP BY hour
@@ -242,21 +254,19 @@ export class AnalyticsService {
    * Daily task completions across date range (default: last 30 days)
    */
   public getCompletionsByDay(from?: string, to?: string): CompletionDayStat[] {
-    const now = new Date();
-    const toDateStr = to ?? now.toISOString().slice(0, 10);
-    const fromDateStr =
-      from ?? new Date(now.getTime() - 29 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const toDateStr = to ? toISODateOnly(to) : toISODateOnly();
+    const fromDateStr = from ? toISODateOnly(from) : addDaysISO(toISODateOnly(), -29);
 
     const rows = this.db
       .prepare(
         `SELECT
-           substr(completed_at, 1, 10) as date,
+           local_day(completed_at) as date,
            COUNT(*) as count,
-           SUM(CASE WHEN due_date IS NULL OR substr(completed_at, 1, 10) <= due_date THEN 1 ELSE 0 END) as on_time_count,
-           SUM(CASE WHEN due_date IS NOT NULL AND substr(completed_at, 1, 10) > due_date THEN 1 ELSE 0 END) as late_count
+           SUM(CASE WHEN due_date IS NULL OR local_day(completed_at) <= due_date THEN 1 ELSE 0 END) as on_time_count,
+           SUM(CASE WHEN due_date IS NOT NULL AND local_day(completed_at) > due_date THEN 1 ELSE 0 END) as late_count
          FROM tasks
          WHERE is_completed = 1 AND is_trashed = 0 AND completed_at IS NOT NULL
-           AND substr(completed_at, 1, 10) >= ? AND substr(completed_at, 1, 10) <= ?
+           AND local_day(completed_at) >= ? AND local_day(completed_at) <= ?
          GROUP BY date
          ORDER BY date ASC`
       )
@@ -278,11 +288,7 @@ export class AnalyticsService {
 
     // Fill contiguous days between fromDateStr and toDateStr
     const result: CompletionDayStat[] = [];
-    const current = new Date(`${fromDateStr}T00:00:00.000Z`);
-    const end = new Date(`${toDateStr}T00:00:00.000Z`);
-
-    while (current <= end) {
-      const dStr = current.toISOString().slice(0, 10);
+    for (let dStr = fromDateStr; dStr <= toDateStr; dStr = addDaysISO(dStr, 1)) {
       const existing = map.get(dStr);
       result.push({
         date: dStr,
@@ -290,7 +296,6 @@ export class AnalyticsService {
         onTimeCount: existing?.onTimeCount ?? 0,
         lateCount: existing?.lateCount ?? 0,
       });
-      current.setDate(current.getDate() + 1);
     }
 
     return result;
@@ -426,11 +431,9 @@ export class AnalyticsService {
    * Focus session statistics from completed Pomodoro sessions
    */
   public getPomodoroStats(from?: string, to?: string): PomodoroAnalytics {
-    const toBound = to ? `${to}T23:59:59.999Z` : undefined;
-
     let sql = `
       SELECT
-        substr(started_at, 1, 10) as date,
+        local_day(started_at) as date,
         COUNT(*) as sessions,
         COALESCE(ROUND(SUM(duration_seconds) / 60.0), 0) as minutes
       FROM pomodoro_sessions
@@ -438,12 +441,12 @@ export class AnalyticsService {
     `;
     const params: unknown[] = [];
     if (from) {
-      sql += ` AND started_at >= ?`;
-      params.push(from);
+      sql += ` AND local_day(started_at) >= ?`;
+      params.push(toISODateOnly(from));
     }
-    if (toBound) {
-      sql += ` AND started_at <= ?`;
-      params.push(toBound);
+    if (to) {
+      sql += ` AND local_day(started_at) <= ?`;
+      params.push(toISODateOnly(to));
     }
     sql += ` GROUP BY date ORDER BY date ASC`;
 
@@ -478,17 +481,18 @@ export class AnalyticsService {
       | undefined;
 
     const projectName = project?.name ?? 'Project';
+    const today = toISODateOnly();
 
     const counts = this.db
       .prepare(
         `SELECT
            COUNT(*) as total_tasks,
            SUM(CASE WHEN is_completed = 1 THEN 1 ELSE 0 END) as completed_tasks,
-           SUM(CASE WHEN is_completed = 0 AND due_date IS NOT NULL AND due_date < date('now') THEN 1 ELSE 0 END) as overdue_tasks
+           SUM(CASE WHEN is_completed = 0 AND due_date IS NOT NULL AND due_date < ? THEN 1 ELSE 0 END) as overdue_tasks
          FROM tasks
          WHERE project_id = ? AND is_trashed = 0`
       )
-      .get(projectId) as {
+      .get(today, projectId) as {
       total_tasks: number;
       completed_tasks: number | null;
       overdue_tasks: number | null;
@@ -504,24 +508,22 @@ export class AnalyticsService {
         `SELECT COUNT(*) as count
          FROM tasks
          WHERE project_id = ? AND is_trashed = 0 AND is_completed = 1
-           AND completed_at >= date('now', '-28 days')`
+           AND local_day(completed_at) >= ?`
       )
-      .get(projectId) as { count: number };
+      .get(projectId, addDaysISO(today, -28)) as { count: number };
     const velocity = Math.round(((velocityRow?.count ?? 0) / 4) * 10) / 10;
 
     // Burndown calculation: create points across project span (or last 30 days)
-    const now = new Date();
-    const createdStr = project?.created_at?.slice(0, 10) ?? new Date(now.getTime() - 14 * 86400000).toISOString().slice(0, 10);
-    const dueStr = project?.due_date ?? new Date(now.getTime() + 14 * 86400000).toISOString().slice(0, 10);
-
-    const startDate = new Date(`${createdStr}T00:00:00.000Z`);
-    const endDate = new Date(`${dueStr}T00:00:00.000Z`);
-    const totalDays = Math.max(1, Math.round((endDate.getTime() - startDate.getTime()) / 86400000));
+    const createdStr = project?.created_at
+      ? localDayOfTimestamp(project.created_at)
+      : addDaysISO(today, -14);
+    const dueStr = project?.due_date ?? addDaysISO(today, 14);
+    const totalDays = Math.max(1, differenceInCalendarDays(parseISO(dueStr), parseISO(createdStr)));
 
     // Get completions by date within project
     const completions = this.db
       .prepare(
-        `SELECT substr(completed_at, 1, 10) as date, COUNT(*) as count
+        `SELECT local_day(completed_at) as date, COUNT(*) as count
          FROM tasks
          WHERE project_id = ? AND is_trashed = 0 AND is_completed = 1 AND completed_at IS NOT NULL
          GROUP BY date
@@ -536,12 +538,11 @@ export class AnalyticsService {
 
     const burndown: BurndownPoint[] = [];
     let cumCompleted = 0;
-    const curr = new Date(startDate);
+    let dStr = createdStr;
     const dayStep = totalDays > 60 ? Math.ceil(totalDays / 30) : 1;
 
     let dayIndex = 0;
-    while (curr <= endDate || burndown.length < 5) {
-      const dStr = curr.toISOString().slice(0, 10);
+    while (dStr <= dueStr || burndown.length < 5) {
       cumCompleted += compByDate.get(dStr) ?? 0;
       const remaining = Math.max(0, totalTasks - cumCompleted);
       const idealProgress = Math.min(1, dayIndex / totalDays);
@@ -554,7 +555,7 @@ export class AnalyticsService {
         completed: cumCompleted,
       });
 
-      curr.setDate(curr.getDate() + dayStep);
+      dStr = addDaysISO(dStr, dayStep);
       dayIndex += dayStep;
       if (burndown.length > 60) break;
     }

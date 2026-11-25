@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { Task } from '@shared/types/task.js';
 import { Button } from '../../components/Button/Button.js';
+import { useToday } from '../../hooks/useToday.js';
 import styles from './WaitingRow.module.css';
 
 interface WaitingRowProps {
@@ -18,7 +19,7 @@ export function WaitingRow({
   const [waitingOnInput, setWaitingOnInput] = useState(task.waiting_on || '');
   const [followUpDateInput, setFollowUpDateInput] = useState(task.follow_up_date || '');
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = useToday();
   const isOverdue = Boolean(task.follow_up_date && task.follow_up_date < todayStr);
 
   const handleSave = () => {

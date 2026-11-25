@@ -1,5 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import type { Task } from '@shared/types/task.js';
+import { toISODateOnly } from '@shared/utils/date.js';
+import { useToday } from '../../hooks/useToday.js';
 import { useWaitingForTasks, useTaskStore } from '../../stores/taskStore.js';
 import { Checkbox } from '../../components/Checkbox/Checkbox.js';
 import { DropdownMenu, type DropdownMenuItemConfig } from '../../components/primitives/DropdownMenu/DropdownMenu.js';
@@ -43,7 +45,7 @@ export function WaitingForView({
     onOpenTaskDetail: handleOpenTaskDetail,
   });
 
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const todayStr = useToday();
 
   const { overdueTasks, upcomingTasks, unscheduledTasks } = useMemo(() => {
     const overdue: Task[] = [];
@@ -66,7 +68,7 @@ export function WaitingForView({
   const handleSnooze = async (task: Task, days: number) => {
     const d = new Date();
     d.setDate(d.getDate() + days);
-    const nextDate = d.toISOString().split('T')[0];
+    const nextDate = toISODateOnly(d);
     await setWaiting({
       taskId: task.id,
       waitingOn: task.waiting_on || '',

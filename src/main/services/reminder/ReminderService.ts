@@ -1,6 +1,7 @@
 import { ReminderRepository } from '../../repositories/ReminderRepository.js';
 import { NotificationService } from '../notification/NotificationService.js';
 import { TaskRepository } from '../../repositories/TaskRepository.js';
+import { toISODateOnly } from '@shared/utils/date.js';
 import type { Reminder, CreateReminderPayload } from '@shared/types/index.js';
 
 export class ReminderService {
@@ -83,7 +84,7 @@ export class ReminderService {
   }
 
   public checkDueFollowUps(dateStr?: string): number {
-    const today = dateStr ?? new Date().toISOString().split('T')[0];
+    const today = dateStr ?? toISODateOnly();
     const dueFollowUps = this.taskRepository.getDueFollowUps(today);
     for (const task of dueFollowUps) {
       const title = task.waiting_on ? `Waiting For: ${task.waiting_on}` : 'Waiting For Follow-Up';
@@ -202,7 +203,7 @@ export class ReminderService {
   }
 
   public sendMorningSummary(dateStr?: string): number {
-    const today = dateStr ?? new Date().toISOString().split('T')[0];
+    const today = dateStr ?? toISODateOnly();
     const myDayTasks = this.taskRepository.getMyDay(today);
     const plannedTasks = this.taskRepository.getPlanned().filter(
       (t) => t.due_date === today && t.is_completed === 0

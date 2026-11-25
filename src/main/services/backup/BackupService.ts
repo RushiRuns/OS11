@@ -8,11 +8,18 @@ import { SettingsRepository } from '../../repositories/SettingsRepository.js';
 import { ExportService } from '../export/ExportService.js';
 import { ImportService } from '../import/ImportService.js';
 import { extractZipArchive } from '../../utils/zip-util.js';
+import { localDayOfTimestamp, toISODateOnly } from '../../../shared/utils/date.js';
 import type {
   BackupInfo,
   BackupSettings,
   RestoreResult,
 } from '../../../shared/types/index.js';
+
+/** The moment written into a backup's file name (UTC), or undefined for a name without one. */
+function timestampInFileName(fileName: string): string | undefined {
+  const match = /(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})/.exec(fileName);
+  return match ? `${match[1]}T${match[2]}:${match[3]}:${match[4]}Z` : undefined;
+}
 
 export class BackupService {
   private db: Database.Database;
@@ -123,11 +130,14 @@ export class BackupService {
       return null;
     }
 
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = toISODateOnly();
     const existingBackups = this.listBackups();
 
+    // The file's date and the one in its name are both UTC moments: compare the local days they fall on.
     const alreadyBackedUpToday = existingBackups.some((b) =>
-      b.createdAt.startsWith(todayStr) || b.fileName.includes(todayStr)
+      [b.createdAt, timestampInFileName(b.fileName)].some(
+        (moment) => moment !== undefined && localDayOfTimestamp(moment) === todayStr
+      )
     );
 
     if (alreadyBackedUpToday) {

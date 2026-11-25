@@ -1,6 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import { ModuleRepository } from '../../repositories/ModuleRepository.js';
 import { TaskRepository } from '../../repositories/TaskRepository.js';
+import { toISODateOnly } from '@shared/utils/date.js';
 import type {
   CalendarEvent,
   CalendarProvider,
@@ -139,7 +140,7 @@ export class CalendarService {
   }
 
   private populateSampleEvents(provider: CalendarProvider): void {
-    const today = new Date().toISOString().split('T')[0];
+    const today = toISODateOnly();
     const color = provider === 'google' ? '#4285F4' : provider === 'apple' ? '#FF3B30' : '#0078D4';
     const name = provider === 'google' ? 'Google Calendar' : provider === 'apple' ? 'iCloud Calendar' : 'Outlook Calendar';
 

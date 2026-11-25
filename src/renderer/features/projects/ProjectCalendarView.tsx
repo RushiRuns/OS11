@@ -1,7 +1,9 @@
 import React, { useState, useMemo } from 'react';
 import type { Project, Task } from '@shared/types/index.js';
 import { capitalizeFirstLetter } from '@shared/utils/index.js';
+import { toISODateOnly } from '@shared/utils/date.js';
 import { useTaskStore } from '../../stores/taskStore.js';
+import { useToday } from '../../hooks/useToday.js';
 import styles from './ProjectCalendarView.module.css';
 
 interface ProjectCalendarViewProps {
@@ -22,7 +24,7 @@ export function ProjectCalendarView({
   const [currentDate, setCurrentDate] = useState(new Date());
   const [dragOverDate, setDragOverDate] = useState<string | null>(null);
 
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const todayStr = useToday();
 
   // Compute month cells
   const { year, month, daysInMonth, startWeekday, prevMonthDays } = useMemo(() => {
@@ -55,7 +57,7 @@ export function ProjectCalendarView({
     for (let i = startWeekday - 1; i >= 0; i--) {
       const dayNum = prevMonthDays - i;
       const d = new Date(year, month - 1, dayNum);
-      const dateStr = d.toISOString().split('T')[0];
+      const dateStr = toISODateOnly(d);
       cells.push({
         dateStr,
         dayNumber: dayNum,
@@ -67,7 +69,7 @@ export function ProjectCalendarView({
     // Current month days
     for (let dayNum = 1; dayNum <= daysInMonth; dayNum++) {
       const d = new Date(year, month, dayNum);
-      const dateStr = d.toISOString().split('T')[0];
+      const dateStr = toISODateOnly(d);
       cells.push({
         dateStr,
         dayNumber: dayNum,
@@ -80,7 +82,7 @@ export function ProjectCalendarView({
     const remaining = 35 - cells.length >= 0 ? 35 - cells.length : 42 - cells.length;
     for (let dayNum = 1; dayNum <= remaining; dayNum++) {
       const d = new Date(year, month + 1, dayNum);
-      const dateStr = d.toISOString().split('T')[0];
+      const dateStr = toISODateOnly(d);
       cells.push({
         dateStr,
         dayNumber: dayNum,

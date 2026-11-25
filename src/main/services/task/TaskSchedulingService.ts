@@ -6,6 +6,7 @@ import { ReminderRepository } from '../../repositories/ReminderRepository.js';
 import type { ReminderService } from '../reminder/ReminderService.js';
 import { applySchedulingTransition } from '../../domain/scheduling.js';
 import { isStalled } from '../../domain/project-health.js';
+import { toISODateOnly } from '@shared/utils/date.js';
 import type {
   Task,
   SchedulingState,
@@ -224,7 +225,7 @@ export class TaskSchedulingService {
    * Aggregates badge counts for GTD navigation, including stalled projects count.
    */
   public getGtdCounts(today?: string): GtdCounts {
-    const effectiveToday = today ?? new Date().toISOString().split('T')[0];
+    const effectiveToday = today ?? toISODateOnly();
     const taskCounts = this.taskRepo.getGtdTaskCounts(effectiveToday);
 
     // Calculate stalled active projects

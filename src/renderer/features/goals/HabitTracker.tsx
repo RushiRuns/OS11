@@ -5,6 +5,7 @@ import { useModuleStore } from '../../stores/moduleStore.js';
 import { useOkrMetrics } from '../../hooks/useOkrMetrics.js';
 import { useToday } from '../../hooks/useToday.js';
 import { addDays } from '@shared/utils/okr.js';
+import { localDayOfTimestamp } from '@shared/utils/date.js';
 import { Checkbox } from '../../components/Checkbox/Checkbox.js';
 import { EmptyState } from '../../components/EmptyState/EmptyState.js';
 import styles from './HabitTracker.module.css';
@@ -44,7 +45,7 @@ export function HabitTracker(): React.ReactElement {
     const completionsByDate: Record<string, number> = {};
     for (const task of habitTasks) {
       if (task.completed_at) {
-        const date = task.completed_at.substring(0, 10);
+        const date = localDayOfTimestamp(task.completed_at);
         completionsByDate[date] = (completionsByDate[date] ?? 0) + 1;
       }
     }

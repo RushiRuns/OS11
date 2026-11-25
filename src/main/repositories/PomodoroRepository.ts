@@ -1,4 +1,6 @@
+import { endOfDay, parseISO, startOfDay } from 'date-fns';
 import { BaseRepository } from './base-repository.js';
+import { localDayOfTimestamp } from '../../shared/utils/date.js';
 import type { PomodoroSession, CreatePomodoroPayload, PomodoroStats } from '../../shared/types/PomodoroSession.js';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -55,9 +57,10 @@ export class PomodoroRepository extends BaseRepository {
     return stmt.all(taskId) as PomodoroSession[];
   }
 
+  /** `from` and `to` are local days (`YYYY-MM-DD`, both included) or exact timestamps. */
   public getStats(from: string, to: string): PomodoroStats {
-    const fromStr = from.includes('T') ? from : `${from}T00:00:00.000Z`;
-    const toStr = to.includes('T') ? to : `${to}T23:59:59.999Z`;
+    const fromStr = from.includes('T') ? from : startOfDay(parseISO(from)).toISOString();
+    const toStr = to.includes('T') ? to : endOfDay(parseISO(to)).toISOString();
 
     const stmt = this.db.prepare(`
       SELECT * FROM pomodoro_sessions
@@ -74,7 +77,7 @@ export class PomodoroRepository extends BaseRepository {
     for (const session of sessions) {
       totalSeconds += session.duration_seconds;
       totalMinutes += Math.round(session.duration_seconds / 60);
-      const day = session.started_at.substring(0, 10);
+      const day = localDayOfTimestamp(session.started_at);
       sessionsByDay[day] = (sessionsByDay[day] ?? 0) + 1;
     }
 

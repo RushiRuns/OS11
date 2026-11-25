@@ -20,6 +20,7 @@ import { AttachmentService } from '../../src/main/services/attachment/Attachment
 import { PomodoroService } from '../../src/main/services/pomodoro/PomodoroService.js';
 import { AppLockService } from '../../src/main/services/security/AppLockService.js';
 import { parseQuickAdd } from '../../src/main/domain/nlp.js';
+import { addDaysISO, toISODateOnly } from '../../src/shared/utils/date.js';
 
 describe('E2E Flows: Phase 19 End-to-End System Scenarios', () => {
   let db: Database.Database;
@@ -226,10 +227,7 @@ describe('E2E Flows: Phase 19 End-to-End System Scenarios', () => {
     const updatedTask = taskService.getById(task.id);
     expect(updatedTask.pomodoro_count).toBe(1);
 
-    const stats = pomodoroRepo.getStats(
-      new Date(Date.now() - 86400000).toISOString().split('T')[0],
-      new Date().toISOString().split('T')[0]
-    );
+    const stats = pomodoroRepo.getStats(addDaysISO(toISODateOnly(), -1), toISODateOnly());
     expect(stats.totalSessions).toBe(1);
   });
 

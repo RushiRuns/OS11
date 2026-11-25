@@ -29,6 +29,7 @@ import { NotificationRepository } from '../../src/main/repositories/Notification
 import { NotificationService } from '../../src/main/services/notification/NotificationService.js';
 import { PomodoroService } from '../../src/main/services/pomodoro/PomodoroService.js';
 import { updateTrayPomodoroState } from '../../src/main/tray/tray.js';
+import { toISODateOnly } from '../../src/shared/utils/date.js';
 
 describe('Phase 12: Pomodoro & Custom Timer', () => {
   let db: Database.Database;
@@ -95,7 +96,7 @@ describe('Phase 12: Pomodoro & Custom Timer', () => {
     });
 
     it('aggregates daily statistics accurately', () => {
-      const today = new Date().toISOString().split('T')[0];
+      const today = toISODateOnly();
 
       // Create 2 completed work sessions
       const s1 = pomodoroRepo.create({ type: 'work', duration_seconds: 1500 });
