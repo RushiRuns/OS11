@@ -186,7 +186,7 @@ describe('TaskContextMenu "Add to My Day" regression tests', () => {
     // Click "Add to My Day"
     await myDayBtn!.props.onClick();
 
-    const today = new Date().toISOString().split('T')[0];
+    const today = toISODateOnly();
     expect(mockUpdateTask).toHaveBeenCalledWith({
       id: 'task-test-1',
       my_day_date: today,
@@ -198,7 +198,7 @@ describe('TaskContextMenu "Add to My Day" regression tests', () => {
     stateIndex = 0;
     effects = [];
     const onClose = vi.fn();
-    const today = new Date().toISOString().split('T')[0];
+    const today = toISODateOnly();
 
     const element = TaskContextMenu({
       task: { ...baseTask, my_day_date: today },

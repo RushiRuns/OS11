@@ -4,9 +4,10 @@ import { selectCompletedTasks } from '../../src/renderer/stores/taskStore.js';
 import { CompletionLingerTracker } from '../../src/renderer/hooks/useCompletionLinger.js';
 import { TaskCard } from '../../src/renderer/features/tasks/TaskCard.js';
 import type { Task } from '../../src/shared/types/task.js';
+import { toISODateOnly } from '../../src/shared/utils/date.js';
 
 describe('Completed Tasks & Real-time View Transitions', () => {
-  const today = new Date().toISOString().split('T')[0];
+  const today = toISODateOnly();
 
   const mockTasksById: Record<string, Task> = {
     'task-my-day': {
