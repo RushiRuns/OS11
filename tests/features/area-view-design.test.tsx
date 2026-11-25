@@ -11,7 +11,6 @@ import { useAreaStore } from '../../src/renderer/stores/areaStore.js';
 import { useProjectStore } from '../../src/renderer/stores/projectStore.js';
 import { useTaskStore } from '../../src/renderer/stores/taskStore.js';
 import { useAppStore } from '../../src/renderer/stores/app-store.js';
-import type { Area, Project, Task } from '../../src/shared/types/index.js';
 
 const { mockArea, mockProject, mockTasks } = vi.hoisted(() => {
   const mockArea: any = {

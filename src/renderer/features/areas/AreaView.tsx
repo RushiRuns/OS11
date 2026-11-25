@@ -193,7 +193,6 @@ export function AreaView({
     return stats;
   }, [tasksById]);
 
-  const allActiveLooseTaskIds = useMemo(() => activeLooseTasks.map((t) => t.id), [activeLooseTasks]);
   const allCompletedLooseTaskIds = useMemo(() => completedLooseTasks.map((t) => t.id), [completedLooseTasks]);
 
   const allSearchTasks = useMemo(() => {

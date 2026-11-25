@@ -4,11 +4,11 @@ import { useTaskStore } from '../../src/renderer/stores/taskStore.js';
 
 // Mock IPC
 vi.mock('../../src/renderer/services/ipc.js', () => ({
-  invoke: vi.fn().mockImplementation((channel: string, payload: any) => {
+  invoke: vi.fn().mockImplementation((_channel: string, payload: any) => {
     return Promise.resolve({ ok: true, data: payload });
   }),
   ipc: {
-    invoke: vi.fn().mockImplementation((channel: string, payload: any) => {
+    invoke: vi.fn().mockImplementation((_channel: string, payload: any) => {
       return Promise.resolve({ ok: true, data: payload });
     }),
     on: vi.fn().mockReturnValue(() => {}),
