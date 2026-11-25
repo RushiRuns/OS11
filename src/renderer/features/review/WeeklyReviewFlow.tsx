@@ -4,6 +4,8 @@ import { useProjectStore } from '../../stores/projectStore.js';
 import { useAppStore } from '../../stores/app-store.js';
 import { Button } from '../../components/Button/Button.js';
 import { isStalled } from '@shared/utils/project-health.js';
+import { addDaysISO, toISODateOnly } from '@shared/utils/date.js';
+import { useToday } from '../../hooks/useToday.js';
 import { invoke } from '../../services/ipc.js';
 import { IPC } from '@shared/ipc-channels.js';
 import { getIsoWeek } from './ReviewManager.js';
@@ -36,12 +38,8 @@ export function WeeklyReviewFlow({ onFinish }: WeeklyReviewFlowProps): React.Rea
   const [somedayBatchOffset, setSomedayBatchOffset] = useState<number>(0);
   const [newActionTitleByProject, setNewActionTitleByProject] = useState<Record<string, string>>({});
 
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
-  const tomorrowStr = useMemo(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    return d.toISOString().split('T')[0];
-  }, []);
+  const todayStr = useToday();
+  const tomorrowStr = useMemo(() => addDaysISO(todayStr, 1), [todayStr]);
 
   const sevenDaysAgo = useMemo(() => {
     const d = new Date();
@@ -532,7 +530,7 @@ export function WeeklyReviewFlow({ onFinish }: WeeklyReviewFlowProps): React.Rea
                           <span className={styles.cardTitle}>{t.title}</span>
                           {t.reviewed_at && (
                             <span className={styles.metaBadge}>
-                              Reviewed: {t.reviewed_at.split('T')[0]}
+                              Reviewed: {toISODateOnly(t.reviewed_at)}
                             </span>
                           )}
                         </div>

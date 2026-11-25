@@ -31,6 +31,26 @@ export function toISODateOnly(date: Date | string = new Date()): string {
   return format(date, 'yyyy-MM-dd');
 }
 
+/** How SQLite's `datetime('now')` writes a moment: in UTC, without saying so. */
+const SQLITE_UTC_TIMESTAMP = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2}(\.\d+)?)?$/;
+
+/** Reads a stored timestamp, whether the app or SQLite wrote it. Check the result with `isValid`. */
+export function parseStoredTimestamp(timestamp: string): Date {
+  return parseISO(
+    SQLITE_UTC_TIMESTAMP.test(timestamp) ? `${timestamp.replace(' ', 'T')}Z` : timestamp
+  );
+}
+
+/**
+ * The local calendar day on which a stored timestamp happened, `YYYY-MM-DD`. Timestamps are kept in UTC, so their
+ * first ten characters are the UTC day: east of UTC that is still the previous day just after local midnight.
+ * A plain `YYYY-MM-DD` is already a day, and anything that cannot be read comes back as its first ten characters.
+ */
+export function localDayOfTimestamp(timestamp: string): string {
+  const parsed = parseStoredTimestamp(timestamp);
+  return isValid(parsed) ? format(parsed, 'yyyy-MM-dd') : timestamp.slice(0, 10);
+}
+
 export function toISODateTime(date: Date = new Date()): string {
   return date.toISOString();
 }

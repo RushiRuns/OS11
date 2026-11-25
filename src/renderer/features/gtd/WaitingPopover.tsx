@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { toISODateOnly } from '@shared/utils/date.js';
 import { Button } from '../../components/Button/Button.js';
 import styles from './WaitingPopover.module.css';
 
@@ -23,7 +24,7 @@ export function WaitingPopover({
   const handlePresetDate = (daysAhead: number) => {
     const d = new Date();
     d.setDate(d.getDate() + daysAhead);
-    setFollowUpDate(d.toISOString().split('T')[0]);
+    setFollowUpDate(toISODateOnly(d));
   };
 
   const handleSave = () => {

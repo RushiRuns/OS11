@@ -9,6 +9,10 @@ import { ListRepository } from '../../src/main/repositories/ListRepository.js';
 import { TagRepository } from '../../src/main/repositories/TagRepository.js';
 import { ProjectRepository } from '../../src/main/repositories/ProjectRepository.js';
 import { PomodoroRepository } from '../../src/main/repositories/PomodoroRepository.js';
+import { addDaysISO, toISODateOnly } from '../../src/shared/utils/date.js';
+
+/** The stored (UTC) form of a time of day on the local clock. */
+const local = (day: string, time: string): string => new Date(`${day}T${time}:00`).toISOString();
 
 describe('Phase 14: AnalyticsService', () => {
   let db: Database.Database;
@@ -38,12 +42,8 @@ describe('Phase 14: AnalyticsService', () => {
 
   it('aggregates personal stats (completed count, streak, avg hours, on-time rate, focus time)', () => {
     const list = listRepo.create({ name: 'Work', color: '#1B88FF' });
-    const today = new Date();
-    const todayStr = today.toISOString().slice(0, 10);
-
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
-    const yesterdayStr = yesterday.toISOString().slice(0, 10);
+    const todayStr = toISODateOnly();
+    const yesterdayStr = addDaysISO(todayStr, -1);
 
     // Create tasks
     const t1 = taskRepo.create({
@@ -54,7 +54,7 @@ describe('Phase 14: AnalyticsService', () => {
     // Complete t1 today
     db.prepare(
       `UPDATE tasks SET is_completed = 1, completed_at = ? WHERE id = ?`
-    ).run(`${todayStr}T14:30:00.000Z`, t1.id);
+    ).run(local(todayStr, '14:30'), t1.id);
 
     const t2 = taskRepo.create({
       title: 'Task 2 (On time yesterday)',
@@ -64,7 +64,7 @@ describe('Phase 14: AnalyticsService', () => {
     // Complete t2 yesterday
     db.prepare(
       `UPDATE tasks SET is_completed = 1, completed_at = ? WHERE id = ?`
-    ).run(`${yesterdayStr}T10:00:00.000Z`, t2.id);
+    ).run(local(yesterdayStr, '10:00'), t2.id);
 
     const t3 = taskRepo.create({
       title: 'Task 3 (Late)',
@@ -74,13 +74,13 @@ describe('Phase 14: AnalyticsService', () => {
     // Complete t3 today (late)
     db.prepare(
       `UPDATE tasks SET is_completed = 1, completed_at = ? WHERE id = ?`
-    ).run(`${todayStr}T16:00:00.000Z`, t3.id);
+    ).run(local(todayStr, '16:00'), t3.id);
 
     // Add completed Pomodoro session
     pomoRepo.create({
       type: 'work',
       duration_seconds: 1500, // 25 mins
-      started_at: `${todayStr}T09:00:00.000Z`,
+      started_at: local(todayStr, '09:00'),
       task_id: t1.id,
     });
     // Complete session
@@ -101,14 +101,15 @@ describe('Phase 14: AnalyticsService', () => {
 
     // Wednesday = day 3, 14:00 (2 PM)
     const t1 = taskRepo.create({ title: 'Task Wed 1', list_id: list.id });
-    db.prepare(`UPDATE tasks SET is_completed = 1, completed_at = '2026-09-09T14:10:00.000Z' WHERE id = ?`).run(t1.id);
+    const complete = db.prepare(`UPDATE tasks SET is_completed = 1, completed_at = ? WHERE id = ?`);
+    complete.run(local('2026-09-09', '14:10'), t1.id);
 
     const t2 = taskRepo.create({ title: 'Task Wed 2', list_id: list.id });
-    db.prepare(`UPDATE tasks SET is_completed = 1, completed_at = '2026-09-09T14:45:00.000Z' WHERE id = ?`).run(t2.id);
+    complete.run(local('2026-09-09', '14:45'), t2.id);
 
     // Thursday = day 4, 10:00 (10 AM)
     const t3 = taskRepo.create({ title: 'Task Thu', list_id: list.id });
-    db.prepare(`UPDATE tasks SET is_completed = 1, completed_at = '2026-09-10T10:00:00.000Z' WHERE id = ?`).run(t3.id);
+    complete.run(local('2026-09-10', '10:00'), t3.id);
 
     const dayStat = service.getMostProductiveDay();
     expect(dayStat.dayOfWeek).toBe(3);

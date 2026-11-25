@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { Milestone } from '@shared/types/index.js';
+import { toISODateOnly } from '@shared/utils/date.js';
 import { useProjectStore } from '../../stores/projectStore.js';
 import styles from './MilestonesModal.module.css';
 
@@ -16,7 +17,7 @@ export function MilestonesModal({
 }: MilestonesModalProps): React.ReactElement {
   const { createMilestone, toggleMilestone, deleteMilestone } = useProjectStore();
   const [newTitle, setNewTitle] = useState('');
-  const [newDate, setNewDate] = useState(new Date().toISOString().split('T')[0]);
+  const [newDate, setNewDate] = useState(() => toISODateOnly());
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();

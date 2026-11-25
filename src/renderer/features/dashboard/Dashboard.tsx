@@ -2,6 +2,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import styles from './Dashboard.module.css';
 import { ipc } from '../../services/ipc.js';
 import { IPC } from '@shared/ipc-channels.js';
+import { addDaysISO } from '@shared/utils/date.js';
+import { useToday } from '../../hooks/useToday.js';
 import type {
   PersonalStats,
   ProductiveDayStat,
@@ -36,37 +38,30 @@ export function Dashboard(): React.ReactElement {
   const [exportingCsv, setExportingCsv] = useState(false);
   const [exportMessage, setExportMessage] = useState<string | null>(null);
 
+  const today = useToday();
+
   // Compute date range from preset
   const getDateBounds = useCallback((preset: DateRangePreset): { from?: string; to?: string } => {
-    const today = new Date();
-    const to = today.toISOString().slice(0, 10);
+    const to = today;
 
     if (preset === '7d') {
-      const fromDate = new Date(today);
-      fromDate.setDate(today.getDate() - 6);
-      return { from: fromDate.toISOString().slice(0, 10), to };
+      return { from: addDaysISO(today, -6), to };
     }
     if (preset === '30d') {
-      const fromDate = new Date(today);
-      fromDate.setDate(today.getDate() - 29);
-      return { from: fromDate.toISOString().slice(0, 10), to };
+      return { from: addDaysISO(today, -29), to };
     }
     if (preset === '90d') {
-      const fromDate = new Date(today);
-      fromDate.setDate(today.getDate() - 89);
-      return { from: fromDate.toISOString().slice(0, 10), to };
+      return { from: addDaysISO(today, -89), to };
     }
     return {};
-  }, []);
+  }, [today]);
 
   const fetchDashboardData = useCallback(async (preset: DateRangePreset) => {
     setLoading(true);
     const { from, to } = getDateBounds(preset);
 
-    const oneYearAgo = new Date();
-    oneYearAgo.setDate(oneYearAgo.getDate() - 364);
-    const yearFrom = oneYearAgo.toISOString().slice(0, 10);
-    const yearTo = new Date().toISOString().slice(0, 10);
+    const yearFrom = addDaysISO(today, -364);
+    const yearTo = today;
 
     try {
       const [
@@ -105,7 +100,7 @@ export function Dashboard(): React.ReactElement {
     } finally {
       setLoading(false);
     }
-  }, [getDateBounds]);
+  }, [getDateBounds, today]);
 
   useEffect(() => {
     fetchDashboardData(range);

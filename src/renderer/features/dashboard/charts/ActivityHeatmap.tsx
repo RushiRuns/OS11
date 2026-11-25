@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
+import { parseISO } from 'date-fns';
 import type { CompletionDayStat } from '@shared/types/index.js';
+import { toISODateOnly } from '@shared/utils/date.js';
+import { useToday } from '../../../hooks/useToday.js';
 
 interface ActivityHeatmapProps {
   completions: CompletionDayStat[];
@@ -20,7 +23,7 @@ export const ActivityHeatmap: React.FC<ActivityHeatmapProps> = ({ completions })
   }
 
   // Generate 52 weeks of dates ending today
-  const today = new Date();
+  const today = parseISO(useToday()); // local midnight
   // We align columns to weeks (Sunday to Saturday or Monday to Sunday). Let's use Monday (1) to Sunday (0)
   const daysTotal = 52 * 7;
   const startDate = new Date(today);
@@ -31,7 +34,7 @@ export const ActivityHeatmap: React.FC<ActivityHeatmapProps> = ({ completions })
 
   const runner = new Date(startDate);
   while (runner <= today) {
-    const dStr = runner.toISOString().slice(0, 10);
+    const dStr = toISODateOnly(runner);
     const count = countsByDate.get(dStr) ?? 0;
     currentWeek.push({
       date: dStr,

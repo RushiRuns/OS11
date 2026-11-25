@@ -1,6 +1,7 @@
 import type Database from 'better-sqlite3';
 import { v4 as uuidv4 } from 'uuid';
 import { getDb } from '../../repositories/db.js';
+import { toISODateOnly } from '../../../shared/utils/date.js';
 import type {
   ImportOptions,
   ImportProgress,
@@ -777,7 +778,8 @@ function normalizeDateString(dateStr: string): string | null {
 
   const parsed = new Date(trimmed);
   if (!isNaN(parsed.getTime())) {
-    return parsed.toISOString().split('T')[0];
+    // A written date such as "March 5, 2026" is read as local midnight, so take the local day.
+    return toISODateOnly(parsed);
   }
 
   return null;

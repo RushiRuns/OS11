@@ -1,8 +1,11 @@
 import React, { useState, useRef, useMemo, useCallback } from 'react';
+import { differenceInCalendarDays, parseISO } from 'date-fns';
 import type { Project, Milestone, Task } from '@shared/types/index.js';
 import { capitalizeFirstLetter } from '@shared/utils/index.js';
+import { addDaysISO, toISODateOnly } from '@shared/utils/date.js';
 import { useTaskStore } from '../../stores/taskStore.js';
 import { useProjectStore } from '../../stores/projectStore.js';
+import { useToday } from '../../hooks/useToday.js';
 import styles from './ProjectTimelineView.module.css';
 
 type ZoomLevel = 'day' | 'week' | 'month' | 'quarter';
@@ -30,7 +33,7 @@ export function ProjectTimelineView({
   const dragOrigDateRef = useRef<string | null>(null);
 
   // Determine timeline date bounds
-  const today = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const today = useToday();
 
   const { startDate, totalDays, dayWidth } = useMemo(() => {
     let minTime = new Date().getTime() - 7 * 86400000;
@@ -76,7 +79,7 @@ export function ProjectTimelineView({
     const curr = new Date(startDate);
 
     for (let i = 0; i < totalDays; i++) {
-      const dateStr = curr.toISOString().split('T')[0];
+      const dateStr = toISODateOnly(curr);
       const isToday = dateStr === today;
       let label = `${curr.getMonth() + 1}/${curr.getDate()}`;
 
@@ -107,11 +110,8 @@ export function ProjectTimelineView({
   }, [startDate, totalDays, dayWidth, today, zoom]);
 
   const getDayOffset = useCallback(
-    (dateStr: string): number => {
-      const d = new Date(dateStr);
-      d.setHours(0, 0, 0, 0);
-      return Math.floor((d.getTime() - startDate.getTime()) / 86400000);
-    },
+    (dateStr: string): number =>
+      differenceInCalendarDays(parseISO(toISODateOnly(dateStr)), startDate),
     [startDate]
   );
 
@@ -179,9 +179,7 @@ export function ProjectTimelineView({
       const daysShift = Math.round(deltaX / dayWidth);
 
       if (daysShift !== 0 && dragOrigDateRef.current) {
-        const orig = new Date(dragOrigDateRef.current);
-        orig.setDate(orig.getDate() + daysShift);
-        const newDueDate = orig.toISOString().split('T')[0];
+        const newDueDate = addDaysISO(dragOrigDateRef.current, daysShift);
         await updateTask({ id: task.id, due_date: newDueDate });
       }
     };

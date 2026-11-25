@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { IPC } from '../../../shared/ipc-channels.js';
+import { toISODateOnly } from '../../../shared/utils/date.js';
 import type { Reminder } from '../../../shared/types/index.js';
 import { invoke } from '../../services/ipc.js';
 import styles from './ReminderEditor.module.css';
@@ -13,7 +14,7 @@ export interface ReminderEditorProps {
 export function ReminderEditor({ taskId, dueDate, dueTime }: ReminderEditorProps): React.ReactElement {
   const [reminders, setReminders] = useState<Reminder[]>([]);
   const [customDate, setCustomDate] = useState<string>(() => {
-    return dueDate ?? new Date().toISOString().split('T')[0];
+    return dueDate ?? toISODateOnly();
   });
   const [customTime, setCustomTime] = useState<string>(() => {
     return dueTime ?? '09:00';
