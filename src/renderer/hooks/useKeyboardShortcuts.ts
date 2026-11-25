@@ -8,6 +8,7 @@ import { useShortcutStore, matchesShortcut } from '../stores/shortcutStore.js';
 import { ipc } from '../services/ipc.js';
 import { IPC } from '@shared/ipc-channels.js';
 import type { Task } from '@shared/types/task.js';
+import { toISODateOnly } from '@shared/utils/date.js';
 
 interface UseKeyboardShortcutsOptions {
   activeTasks: Task[];
@@ -219,7 +220,7 @@ export function useKeyboardShortcuts({
       // Ctrl+Shift+M -> Toggle My Day
       if (modKey && e.shiftKey && e.key.toLowerCase() === 'm' && selectedTask) {
         e.preventDefault();
-        const today = new Date().toISOString().split('T')[0];
+        const today = toISODateOnly();
         const nextDate = selectedTask.my_day_date ? null : today;
         updateTask({ id: selectedTask.id, my_day_date: nextDate });
         return;
@@ -285,7 +286,7 @@ export function useKeyboardShortcuts({
         e.preventDefault();
         const tomorrow = new Date();
         tomorrow.setDate(tomorrow.getDate() + 1);
-        const tomorrowStr = tomorrow.toISOString().split('T')[0];
+        const tomorrowStr = toISODateOnly(tomorrow);
         const nextDue = selectedTask.due_date ? null : tomorrowStr;
         updateTask({ id: selectedTask.id, due_date: nextDue });
         return;

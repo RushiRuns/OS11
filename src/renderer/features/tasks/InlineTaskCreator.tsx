@@ -2,10 +2,10 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useTaskStore } from '../../stores/taskStore.js';
 import { playTaskCreateSound } from '../../utils/sound-effects.js';
 import { DatePicker } from '../../components/DatePicker/DatePicker.js';
-import { formatForDisplay } from '@shared/utils/date.js';
+import { formatForDisplay, toISODateOnly } from '@shared/utils/date.js';
 import { matchesShortcut } from '@shared/constants/shortcuts.js';
 import { useShortcutStore } from '../../stores/shortcutStore.js';
-import type { Task } from '@shared/types/task.js';
+import type { Task, CreateTaskPayload } from '@shared/types/task.js';
 import styles from './InlineTaskCreator.module.css';
 
 export interface InlineTaskCreatorProps {
@@ -17,6 +17,42 @@ export interface InlineTaskCreatorProps {
   customValue?: { groupId: string; sectionId: string } | null;
   initialOpen?: boolean;
   onTaskCreated?: (task: Task) => void;
+}
+
+/** What the creator saves, given the view it sits in and what was typed. */
+export function buildCreatorPayload({
+  title,
+  notes,
+  dueDate,
+  listId,
+  defaultBucket,
+  defaultAreaId,
+  defaultProjectId,
+  customValue,
+}: Pick<
+  InlineTaskCreatorProps,
+  'listId' | 'defaultBucket' | 'defaultAreaId' | 'defaultProjectId' | 'customValue'
+> & { title: string; notes: string; dueDate: string | null }): CreateTaskPayload {
+  // My Day is not a place a task is filed in: it is the Inbox plus today's date.
+  const isMyDay = listId === 'smart_my_day';
+  let targetListId = isMyDay ? 'list_inbox' : listId;
+  if (defaultProjectId) {
+    targetListId = defaultProjectId;
+  } else if (!targetListId && !defaultAreaId) {
+    targetListId = 'list_inbox';
+  }
+
+  return {
+    title: title.trim(),
+    notes: notes.trim() || null,
+    project_id: defaultProjectId ?? null,
+    area_id: defaultAreaId ?? null,
+    list_id: targetListId ?? undefined,
+    bucket: defaultBucket ?? null,
+    due_date: dueDate,
+    my_day_date: isMyDay ? toISODateOnly() : undefined,
+    customValue: customValue ?? undefined,
+  };
 }
 
 export function InlineTaskCreator({
@@ -144,23 +180,18 @@ export function InlineTaskCreator({
 
     setIsSubmitting(true);
     try {
-      let targetListId = listId;
-      if (defaultProjectId) {
-        targetListId = defaultProjectId;
-      } else if (!targetListId && !defaultAreaId) {
-        targetListId = 'list_inbox';
-      }
-
-      const created = await createTask({
-        title: trimmedTitle,
-        notes: notes.trim() || null,
-        project_id: defaultProjectId ?? null,
-        area_id: defaultAreaId ?? null,
-        list_id: targetListId ?? undefined,
-        bucket: defaultBucket ?? null,
-        due_date: dueDate ?? null,
-        customValue: customValue ?? undefined,
-      });
+      const created = await createTask(
+        buildCreatorPayload({
+          title: trimmedTitle,
+          notes,
+          dueDate,
+          listId,
+          defaultBucket,
+          defaultAreaId,
+          defaultProjectId,
+          customValue,
+        })
+      );
 
       if (created && customValue?.sectionId) {
         import('../../stores/customGroupStore.js').then(({ useCustomGroupStore }) => {

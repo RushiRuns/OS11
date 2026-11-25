@@ -482,7 +482,7 @@ export function Sidebar(): React.ReactElement {
   // Compute task count per list
   const getTaskCount = useCallback(
     (listId: string): number => {
-      const today = new Date().toISOString().split('T')[0];
+      const today = toISODateOnly();
       const tasks = Object.values(tasksById).filter((t) => t.is_trashed === 0);
 
       switch (listId) {

@@ -43,6 +43,7 @@ import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts.js';
 import { useVimMode } from '../../hooks/useVimMode.js';
 import type { Task } from '@shared/types/task.js';
 import styles from './TaskList.module.css';
+import { useToday } from '../../hooks/useToday.js';
 
 export interface TaskListProps {
   onSelectTask?: (task: Task | null) => void;
@@ -923,7 +924,7 @@ export function TaskList({
 
   // --- Outliner-style drop planning ----------------------------------------
   // The geometry lives in planDrop() at the top of this file (pure, unit-testable).
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const todayStr = useToday();
 
   const groupedTasks = useGroupedTasks({
     items: flattenedIncomplete,

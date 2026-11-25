@@ -3,6 +3,7 @@ import { useTaskStore } from '../../stores/taskStore.js';
 import { EmptyState } from '../../components/EmptyState/EmptyState.js';
 import type { Task } from '@shared/types/task.js';
 import styles from './SuggestionsSidebar.module.css';
+import { useToday } from '../../hooks/useToday.js';
 
 export interface SuggestionsSidebarProps {
   onClose: () => void;
@@ -21,7 +22,7 @@ interface SectionGroup {
 
 export function SuggestionsSidebar({ onClose }: SuggestionsSidebarProps): React.ReactElement {
   const { tasksById, updateTask } = useTaskStore();
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const todayStr = useToday();
 
   // Filter and prioritize suggestions into 4 categories:
   // 1. Due / overdue tasks

@@ -458,6 +458,12 @@ export class TaskRepository extends BaseRepository {
               'SELECT MIN(sort_order) AS min_sort FROM tasks WHERE area_id = ? AND project_id IS NULL AND is_trashed = 0 AND parent_task_id IS NULL'
             )
             .get(payload.area_id);
+        } else if (payload.my_day_date) {
+          minRow = this.db
+            .prepare<[string], { min_sort: number | null }>(
+              'SELECT MIN(sort_order) AS min_sort FROM tasks WHERE my_day_date = ? AND is_trashed = 0 AND parent_task_id IS NULL'
+            )
+            .get(payload.my_day_date);
         } else if (listId) {
           minRow = this.db
             .prepare<[string], { min_sort: number | null }>(

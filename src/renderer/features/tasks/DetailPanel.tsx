@@ -32,6 +32,7 @@ import {
   type OptionalField,
 } from './detailFields.js';
 import styles from './DetailPanel.module.css';
+import { toISODateOnly } from '@shared/utils/date.js';
 
 const DatePicker = React.lazy(() => import('../../components/DatePicker/DatePicker.js'));
 const KeyResultPickerPopover = React.lazy(() =>
@@ -282,7 +283,7 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
     remind_at: string;
   }
   const [reminders, setReminders] = useState<ReminderItem[]>([]);
-  const [reminderCustomDate, setReminderCustomDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [reminderCustomDate, setReminderCustomDate] = useState(() => toISODateOnly());
   const [reminderCustomTime, setReminderCustomTime] = useState('09:00');
 
   const attachmentStripRef = useRef<AttachmentStripHandle>(null);
@@ -473,10 +474,10 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
     if (!currentTask?.due_date) return null;
 
     const dateStr = currentTask.due_date.split('T')[0];
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = toISODateOnly();
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    const tomorrowStr = tomorrow.toISOString().split('T')[0];
+    const tomorrowStr = toISODateOnly(tomorrow);
 
     let label = dateStr;
     let isOverdue = false;

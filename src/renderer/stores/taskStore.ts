@@ -8,6 +8,7 @@ import { useCountsStore } from './countsStore.js';
 import { useOkrStore } from './okrStore.js';
 import { useUndoRedoStore } from '../hooks/useUndoRedo.js';
 import { localDateKey } from '@shared/utils/okr.js';
+import { toISODateOnly } from '@shared/utils/date.js';
 
 function maybeCheckInLinkedHabit(taskId: string) {
   try {
@@ -234,6 +235,10 @@ export const useTaskStore = create<TaskStoreState>((set, get) => ({
           !t.parent_task_id &&
           t.is_trashed === 0
       );
+    } else if (payload.my_day_date) {
+      matchingTasks = currentTasks.filter(
+        (t) => t.my_day_date === payload.my_day_date && t.is_trashed === 0 && !t.parent_task_id
+      );
     } else if (payload.list_id) {
       matchingTasks = currentTasks.filter(
         (t) => t.list_id === payload.list_id && t.is_trashed === 0 && !t.parent_task_id
@@ -272,7 +277,7 @@ export const useTaskStore = create<TaskStoreState>((set, get) => ({
       assignee_device_id: null,
       created_by_device: 'local',
       sort_order: payload.sort_order ?? computedSortOrder,
-      my_day_date: null,
+      my_day_date: payload.my_day_date ?? null,
       pomodoro_count: 0,
       is_trashed: 0,
       trashed_at: null,
@@ -832,7 +837,7 @@ export const useTaskStore = create<TaskStoreState>((set, get) => ({
   },
 
   rollOverToToday: async (ids: string[], today?: string): Promise<Task[]> => {
-    const targetDate = today ?? new Date().toISOString().split('T')[0];
+    const targetDate = today ?? toISODateOnly();
     const previousSnapshots: Record<string, Task> = {};
     for (const id of ids) {
       if (get().tasksById[id]) {
@@ -1178,7 +1183,7 @@ export function useWaitingForTasks(): Task[] {
 
 export function useMyDay(): Task[] {
   return useTaskStore((state) => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = toISODateOnly();
     return Object.values(state.tasksById)
       .filter((t) => t.my_day_date === today && t.is_trashed === 0)
       .sort((a, b) => a.sort_order - b.sort_order);
@@ -1218,7 +1223,7 @@ export function selectCompletedTasks(
   state: { tasksById: Record<string, Task> },
   containerId?: string
 ): Task[] {
-  const today = new Date().toISOString().split('T')[0];
+  const today = toISODateOnly();
   return Object.values(state.tasksById)
     .filter((t) => {
       if (t.is_trashed === 1 || t.is_completed === 0) return false;
@@ -1276,7 +1281,7 @@ export function useAllActiveTasks(): Task[] {
 
 export function useScheduledTasks(): Task[] {
   return useTaskStore((state) => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = toISODateOnly();
     return Object.values(state.tasksById)
       .filter(
         (t) =>
@@ -1291,7 +1296,7 @@ export function useScheduledTasks(): Task[] {
 
 export function usePlannedMinutes(): number {
   return useTaskStore((state) => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = toISODateOnly();
     return Object.values(state.tasksById)
       .filter(
         (t) =>
@@ -1306,7 +1311,7 @@ export function usePlannedMinutes(): number {
 
 export function useUnplacedCount(): number {
   return useTaskStore((state) => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = toISODateOnly();
     return Object.values(state.tasksById).filter(
       (t) =>
         t.my_day_date === today &&

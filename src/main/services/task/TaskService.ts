@@ -8,7 +8,7 @@ import { TaskHistoryRepository } from '../../repositories/TaskHistoryRepository.
 import { CustomGroupRepository } from '../../repositories/CustomGroupRepository.js';
 import { validateCreate, validateUpdate, ValidationError } from '../../domain/task-validation.js';
 import { validateTimeBlock, findOverlap } from '../../domain/timeBlock.js';
-import { getEffectiveToday } from '../../../shared/utils/date.js';
+import { getEffectiveToday, toISODateOnly } from '../../../shared/utils/date.js';
 import { calculateNextOccurrence } from '../../../shared/utils/recurrence.js';
 import { recurringOccurrenceId } from '../../sync/ids.js';
 import { wouldCreateCycle } from '../../domain/dependency-check.js';
@@ -91,7 +91,7 @@ export class TaskService {
   }
 
   public getMyDay(date?: string): Task[] {
-    const targetDate = date ?? new Date().toISOString().split('T')[0];
+    const targetDate = date ?? toISODateOnly();
     return this.taskRepo.getMyDay(targetDate);
   }
 
@@ -431,7 +431,7 @@ export class TaskService {
   }
 
   public addToMyDay(id: string, date?: string): Task {
-    const targetDate = date ?? new Date().toISOString().split('T')[0];
+    const targetDate = date ?? toISODateOnly();
     const existing = this.getById(id);
     if (existing.bucket === 'someday') {
       this.taskRepo.updateSchedulingFields(id, { bucket: 'anytime' });
@@ -458,7 +458,7 @@ export class TaskService {
       throw new ValidationError('Cannot schedule a trashed task.');
     }
     const today = this.getEffectiveTodayDate();
-    const calendarToday = new Date().toISOString().split('T')[0];
+    const calendarToday = toISODateOnly();
     if (!task.my_day_date || (task.my_day_date !== today && task.my_day_date !== calendarToday)) {
       throw new ValidationError('Task must be in My Day for today to be scheduled.');
     }

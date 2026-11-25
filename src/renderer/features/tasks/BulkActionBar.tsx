@@ -8,6 +8,7 @@ import { useViewGroupStore } from '../../stores/viewGroupStore.js';
 import { useCustomGroupStore } from '../../stores/customGroupStore.js';
 import { useUndoRedo } from '../../hooks/useUndoRedo.js';
 import styles from './BulkActionBar.module.css';
+import { toISODateOnly } from '@shared/utils/date.js';
 
 export function BulkActionBar(): React.ReactElement {
   const storeSelection = useSelectionStore();
@@ -128,7 +129,7 @@ export function BulkActionBar(): React.ReactElement {
   };
 
   const handleBulkMyDay = async () => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = toISODateOnly();
     for (const id of idsArray) {
       await updateTask({ id, my_day_date: today });
     }

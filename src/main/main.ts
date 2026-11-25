@@ -20,6 +20,7 @@ import { TaskService } from './services/task/TaskService.js';
 import { setupGlobalDevTools } from './devtools.js';
 import { IPC } from '@shared/ipc-channels.js';
 import { startAppSync, stopAppSyncBeforeQuit } from './sync/app-sync-main.js';
+import { toISODateOnly } from '@shared/utils/date.js';
 
 let rolloverTimer: NodeJS.Timeout | null = null;
 
@@ -27,7 +28,7 @@ let rolloverTimer: NodeJS.Timeout | null = null;
 function refreshTrayBadge(): void {
   try {
     const taskRepo = new TaskRepository();
-    const today = new Date().toISOString().split('T')[0];
+    const today = toISODateOnly();
     const myDayTasks = taskRepo.getMyDay(today);
     const pendingCount = myDayTasks.filter((t) => t.is_completed === 0).length;
     updateTrayBadge(pendingCount);

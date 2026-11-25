@@ -14,7 +14,7 @@ import {
   tokenizeInlineSyntax,
   type InlineSyntaxToken,
 } from '@shared/utils/inline-task-parser.js';
-import { formatForDisplay } from '@shared/utils/date.js';
+import { formatForDisplay, toISODateOnly } from '@shared/utils/date.js';
 import { ParsePreviewChip } from './ParsePreviewChip.js';
 import styles from './QuickAddBar.module.css';
 
@@ -341,7 +341,7 @@ export function QuickAddBar({
       }
 
       if (activeListId === 'smart_my_day') {
-        myDayDate = new Date().toISOString().split('T')[0];
+        myDayDate = toISODateOnly();
       }
 
       if (activeListId === 'smart_planned') {

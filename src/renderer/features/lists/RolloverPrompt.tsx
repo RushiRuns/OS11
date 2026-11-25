@@ -2,12 +2,13 @@ import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTaskStore } from '../../stores/taskStore.js';
 import styles from './RolloverPrompt.module.css';
+import { useToday } from '../../hooks/useToday.js';
 
 export function RolloverPrompt(): React.ReactElement | null {
   const { tasksById, updateTask, rollOverToToday } = useTaskStore();
   const [isDismissed, setIsDismissed] = useState(false);
 
-  const today = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const today = useToday();
 
   // Tasks from yesterday or earlier that were in My Day but not finished
   const expiredTasks = useMemo(() => {

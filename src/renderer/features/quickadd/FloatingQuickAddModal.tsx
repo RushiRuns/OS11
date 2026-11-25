@@ -5,6 +5,7 @@ import { playTaskCreateSound } from '../../utils/sound-effects.js';
 import { ipc } from '../../services/ipc.js';
 import { IPC } from '@shared/ipc-channels.js';
 import styles from './FloatingQuickAddModal.module.css';
+import { toISODateOnly } from '@shared/utils/date.js';
 
 interface CreatedSessionItem {
   id: string;
@@ -167,7 +168,7 @@ export function FloatingQuickAddModal(): React.ReactElement {
                 type="button"
                 className={`${styles.metaBtn} ${dueDate ? styles.metaBtnActive : ''}`}
                 onClick={() => {
-                  const todayStr = new Date().toISOString().split('T')[0];
+                  const todayStr = toISODateOnly();
                   setDueDate(dueDate ? null : todayStr);
                 }}
                 title={dueDate ? `Due: ${dueDate}` : 'Add Due Date (Today)'}
