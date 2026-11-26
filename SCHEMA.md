@@ -890,6 +890,9 @@ Defined in `src/main/sync/ids.ts`, identical on the Android side (`Deterministic
   migration 0020 renames them (and repairs references to an area that no longer exists). It is a no-op elsewhere;
 - `OS11_NAMESPACE` = `6ba7b810-9dad-11d1-80b4-00c04fd430c8`;
 - the next occurrence of a recurring task has the id `uuidv5(OS11_NAMESPACE, "occurrence:" + completedTaskId + ":" + newDueDate)`.
+  Both apps work out `newDueDate` on calendar dates: from the old due date (`fixed`), or from the **local** date of
+  completion, day changing at midnight (`after_completion`). See the Android `SYNC.md`, "Recurring tasks", and
+  `calculateNextOccurrence` in `src/shared/utils/recurrence.ts`.
 
 ---
 

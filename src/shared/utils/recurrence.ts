@@ -56,6 +56,20 @@ export function buildCustomRRule(options: BuildCustomRRuleOptions): string {
   return `RRULE:${parts.join(';')}`;
 }
 
+/**
+ * rrule does its arithmetic on a Date's UTC fields. A calendar day goes in as noon UTC of that day, so that
+ * `toISOString()` of a result names the right day in every time zone.
+ */
+function ruleDay(year: number, monthIndex: number, day: number): Date {
+  return new Date(Date.UTC(year, monthIndex, day, 12));
+}
+
+/**
+ * The next due date of a recurring task, as noon UTC of that day.
+ *
+ * Counted on calendar days only, the same way as on the phone (SYNC.md, "Recurring tasks"): from the due date for the
+ * `fixed` basis, and from the local day of `completionDate` for `after_completion` or when there is no due date.
+ */
 export function calculateNextOccurrence(
   ruleStr: string,
   basis: 'fixed' | 'after_completion' | null | undefined,
@@ -65,25 +79,24 @@ export function calculateNextOccurrence(
   if (!isValidRRule(ruleStr)) return null;
 
   try {
-    if (basis === 'after_completion') {
-      const rule = rrulestr(ruleStr, { dtstart: completionDate });
-      return rule.after(completionDate);
-    } else {
-      let baseDate: Date;
-      if (dueDateStr) {
-        // Normalize date string (avoid timezone day shifts for YYYY-MM-DD)
-        const parts = dueDateStr.split('T')[0].split('-');
-        if (parts.length === 3) {
-          baseDate = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 12, 0, 0);
-        } else {
-          baseDate = new Date(dueDateStr);
-        }
-      } else {
-        baseDate = completionDate;
-      }
-      const rule = rrulestr(ruleStr, { dtstart: baseDate });
-      return rule.after(baseDate);
+    const completionDay = ruleDay(
+      completionDate.getFullYear(),
+      completionDate.getMonth(),
+      completionDate.getDate()
+    );
+
+    let baseDate = completionDay;
+    if (basis !== 'after_completion' && dueDateStr) {
+      // Take the written day, without reading it in any time zone
+      const parts = dueDateStr.split('T')[0].split('-');
+      baseDate =
+        parts.length === 3
+          ? ruleDay(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]))
+          : new Date(dueDateStr);
     }
+
+    const rule = rrulestr(ruleStr, { dtstart: baseDate });
+    return rule.after(baseDate);
   } catch {
     return null;
   }

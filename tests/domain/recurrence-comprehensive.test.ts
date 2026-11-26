@@ -102,7 +102,7 @@ describe('Domain: Recurrence Comprehensive (100% Coverage Target)', () => {
 
     it('calculates after_completion basis occurrence from completion date', () => {
       const dueDate = '2026-09-14';
-      const completionDate = new Date('2026-09-20T15:00:00Z');
+      const completionDate = new Date(2026, 8, 20, 15, 0); // the local clock decides the day
       const next = calculateNextOccurrence(
         'RRULE:FREQ=DAILY',
         'after_completion',
