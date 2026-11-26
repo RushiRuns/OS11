@@ -35,6 +35,15 @@
       "dist/**/*",
       "dist-electron/**/*"
     ],
+    "extraResources": [
+      {
+        "from": "src/main/migrations",
+        "to": "migrations",
+        "filter": [
+          "*.sql"
+        ]
+      }
+    ],
     "win": {
       "icon": "build/icon.ico",
       "target": [
