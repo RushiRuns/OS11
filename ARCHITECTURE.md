@@ -294,6 +294,11 @@ The app reads/writes files only within designated directories:
 App lock PIN is stored in the OS keychain via keytar.
 No secrets, tokens, or PINs are stored in SQLite unencrypted.
 
+A run from source (app.isPackaged false: npm run dev, npm run preview, scripts that start `electron .`) keeps
+userData in `os11-dev` beside the installed app's folder (src/main/data-folder.ts); --user-data-dir and OS11_DB_PATH
+still win. Only files are separate: keychain entries are shared with the installed app, so turning on sync or App
+Lock in a run from source can change what the installed app reads.
+
 npm audit is run before every release. No dependency with a known
 high or critical vulnerability ships.
 ```
