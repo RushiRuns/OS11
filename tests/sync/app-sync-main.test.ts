@@ -15,6 +15,7 @@ const h = vi.hoisted(() => ({
   send: vi.fn(),
   userData: { path: '' },
   db: { current: null as unknown },
+  secretServices: [] as string[],
 }));
 
 vi.mock('electron', () => ({
@@ -25,7 +26,13 @@ vi.mock('../../src/main/repositories/db.js', () => ({ getDb: () => h.db.current 
 vi.mock('../../src/main/window/main-window.js', () => ({ getMainWindow: () => ({ isDestroyed: () => false, webContents: { send: h.send } }) }));
 vi.mock('../../src/main/sync/secret-store.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../src/main/sync/secret-store.js')>();
-  return { ...actual, KeytarSecretStore: actual.MemorySecretStore }; // never the real credential store of this computer
+  class NamedMemoryStore extends actual.MemorySecretStore {
+    constructor(service: string) {
+      super();
+      h.secretServices.push(service);
+    }
+  }
+  return { ...actual, KeytarSecretStore: NamedMemoryStore }; // never the real credential store of this computer
 });
 vi.mock('../../src/main/sync/discovery.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../src/main/sync/discovery.js')>();
@@ -60,6 +67,12 @@ describe('Sync in the app: the Electron wiring', () => {
     return { main, sync };
   }
   const call = (channel: string, payload?: unknown) => h.handlers.get(channel)!({}, payload) as Promise<{ ok: boolean; data?: unknown; error?: string }>;
+
+  it('keeps the secrets of a run from source apart from the installed app', async () => {
+    h.secretServices.length = 0;
+    await setUp();
+    expect(h.secretServices).toEqual(['OS11 Sync (dev)']);
+  });
 
   it('does not start the server when the owner has not turned sync on', async () => {
     await setUp();

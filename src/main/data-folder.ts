@@ -5,13 +5,14 @@ import type { App } from 'electron';
 /**
  * Where a run keeps its data. A run from the source folder (`npm run dev`, `npm run preview`, a script that starts
  * `electron .`) has the same app name as the installed app, so Electron gives both the same `userData` folder, and the
- * run from source would open, and migrate, the owner's real tasks. It gets a folder of its own instead.
- *
- * This moves files only. The credential store (app lock PIN, sync secrets) is not under `userData`: a run from source
- * reads and writes the same entries as the installed app.
+ * run from source would open, and migrate, the owner's real tasks. It gets a folder of its own instead, and its own
+ * entries in the credential store, which is not a folder and is otherwise shared by name.
  */
 
-/** The folder of a run from source, beside the installed app's one in Electron's `appData` folder. */
+/** The installed app's folder in Electron's `appData` folder. */
+const INSTALLED_DATA_FOLDER = 'os11';
+
+/** The folder of a run from source, beside it. */
 export const DEV_DATA_FOLDER = 'os11-dev';
 
 type DataFolderApp = Pick<App, 'isPackaged' | 'getName' | 'getPath' | 'setPath' | 'commandLine'>;
@@ -43,4 +44,19 @@ export function applyDataFolder(app: DataFolderApp): void {
   fs.mkdirSync(folder, { recursive: true });
   app.setPath('userData', folder);
   console.log(`[OS11 Main] Run from source: data folder is ${folder}`);
+}
+
+/**
+ * The service name to keep secrets under in the credential store (app lock PIN, sync secrets). The secrets follow the
+ * data: `name` itself is for the installed app, and for a run from source that was pointed at the installed app's
+ * folder, whose certificate file has to match the stored key. Everything else, tests included, gets `name (dev)`, so it
+ * cannot read, replace or delete what the installed app stored.
+ */
+export function credentialService(app: Pick<App, 'isPackaged' | 'getPath'> | undefined, name: string): string {
+  if (app?.isPackaged) return name;
+  // `getPath` is missing outside Electron (the tests).
+  if (app?.getPath && samePath(app.getPath('userData'), path.join(app.getPath('appData'), INSTALLED_DATA_FOLDER))) {
+    return name;
+  }
+  return `${name} (dev)`;
 }

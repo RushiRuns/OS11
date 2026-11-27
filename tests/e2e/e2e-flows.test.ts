@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import Database from 'better-sqlite3';
 import fs from 'fs';
 import path from 'path';
@@ -21,6 +21,8 @@ import { PomodoroService } from '../../src/main/services/pomodoro/PomodoroServic
 import { AppLockService } from '../../src/main/services/security/AppLockService.js';
 import { parseQuickAdd } from '../../src/main/domain/nlp.js';
 import { addDaysISO, toISODateOnly } from '../../src/shared/utils/date.js';
+
+vi.mock('keytar', () => import('../helpers/memory-keytar.js')); // never the real credential store of this computer
 
 describe('E2E Flows: Phase 19 End-to-End System Scenarios', () => {
   let db: Database.Database;

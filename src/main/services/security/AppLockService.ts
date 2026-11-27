@@ -3,7 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { app } from 'electron';
 import { SettingsRepository } from '../../repositories/SettingsRepository.js';
+import { credentialService } from '../../data-folder.js';
 
+/** The installed app's name in the credential store; a run from source gets its own (`credentialService`). */
 const SERVICE_NAME = 'OS11';
 const ACCOUNT_NAME = 'app_pin';
 
@@ -88,7 +90,7 @@ export class AppLockService {
     const keytar = await this.getKeytar();
     if (keytar && typeof keytar.setPassword === 'function') {
       try {
-        await keytar.setPassword(SERVICE_NAME, ACCOUNT_NAME, pin);
+        await keytar.setPassword(credentialService(app, SERVICE_NAME), ACCOUNT_NAME, pin);
         this.repository.set('app_lock_enabled', true);
         this.isLockedState = false;
         return true;
@@ -115,7 +117,7 @@ export class AppLockService {
 
     if (keytar && typeof keytar.getPassword === 'function') {
       try {
-        storedPin = await keytar.getPassword(SERVICE_NAME, ACCOUNT_NAME);
+        storedPin = await keytar.getPassword(credentialService(app, SERVICE_NAME), ACCOUNT_NAME);
       } catch {
         // Fall back
       }
@@ -171,7 +173,7 @@ export class AppLockService {
     const keytar = await this.getKeytar();
     if (keytar && typeof keytar.deletePassword === 'function') {
       try {
-        await keytar.deletePassword(SERVICE_NAME, ACCOUNT_NAME);
+        await keytar.deletePassword(credentialService(app, SERVICE_NAME), ACCOUNT_NAME);
       } catch {
         // Ignore
       }

@@ -56,8 +56,9 @@ export const MAX_SECRET_LENGTH = 2000;
 export class KeytarSecretStore implements SecretStore {
   private module: KeytarLike | null = null;
 
+  /** `service` has no default on purpose: the installed app and a run from source use different names. */
   constructor(
-    private readonly service = 'OS11 Sync',
+    private readonly service: string,
     private readonly load: () => Promise<unknown> = () => import('keytar')
   ) {}
 

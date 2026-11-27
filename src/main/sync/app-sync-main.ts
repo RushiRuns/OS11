@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { app } from 'electron';
 import { IPC } from '@shared/ipc-channels.js';
+import { credentialService } from '../data-folder.js';
 import { SettingsRepository } from '../repositories/SettingsRepository.js';
 import { getDb } from '../repositories/db.js';
 import { getMainWindow } from '../window/main-window.js';
@@ -31,7 +32,7 @@ export function startAppSync(hooks: AppSyncHooks = {}): AppSync {
   if (instance) return instance;
   instance = new AppSync({
     db: getDb(),
-    secrets: new KeytarSecretStore(),
+    secrets: new KeytarSecretStore(credentialService(app, 'OS11 Sync')),
     directory: app.getPath('userData'),
     service: { attachmentsDir: path.join(app.getPath('userData'), 'attachments') },
     settings: new SettingsRepository(),

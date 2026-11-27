@@ -12,6 +12,8 @@ import { ModuleRepository } from '../../src/main/repositories/ModuleRepository.j
 import { TaskRepository } from '../../src/main/repositories/TaskRepository.js';
 import { ListRepository } from '../../src/main/repositories/ListRepository.js';
 
+vi.mock('keytar', () => import('../helpers/memory-keytar.js')); // never the real credential store of this computer
+
 describe('Phase 16: Theming, Settings & Module System', () => {
   let db: Database.Database;
   let settingsRepo: SettingsRepository;
