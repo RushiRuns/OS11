@@ -1,0 +1,43 @@
+# Rules for Antigravity
+
+You are changing the look of OS11, a desktop task app (Electron, React, TypeScript, CSS Modules).
+You work from one written plan at a time, in `docs/rebuild/plans/`. Follow these rules on every task.
+
+## Before you start
+
+1. Read the whole plan before changing anything.
+2. Run `git branch --show-current`. It must print `ui/rebuild`. If it prints anything else, stop and tell the owner. Do not create, switch or delete branches.
+3. Run `git status --short`. If any file under `src/`, `tests/` or `scripts/` is already listed, stop and tell the owner.
+
+## While you work
+
+4. Edit only the files listed under "Files you may edit" in the plan. If you think another file needs a change, stop and ask.
+5. Do the steps in order. Do not skip, merge or add steps.
+6. If the code does not match what the plan says, stop and ask. Do not guess.
+7. Make no change the plan does not ask for: no refactoring, renaming, reformatting, new comments or "improvements".
+8. Do not install, remove or update packages. Do not edit `package.json` or `package-lock.json`.
+9. Never touch `src/main/`, `src/worker/`, `src/shared/`, the database, migrations or sync unless the plan lists the exact file.
+10. Colours, sizes, spacing and radii come from tokens in `src/renderer/styles/tokens.css` (`var(--name)`). No hex or `rgb()` values in component CSS. Every `var(--name)` you write must exist in `tokens.css`.
+11. No `!important`, no inline styles, no emoji as icons, no gradients or glows.
+12. Do not edit or delete a test to make it pass.
+13. Dates are local `YYYY-MM-DD` strings. Never build one with `toISOString()`.
+
+## Safety
+
+14. Never run the app or a script against the owner's real data. Use only the screenshot script named in the plan. Do not run `scripts/capture-view-screenshots.cjs`.
+15. Do not commit, push, merge, reset, stash or delete files. The owner commits after the review.
+
+## Design pictures
+
+16. Pictures in `docs/rebuild/designs/` show the goal. They contain made-up data and parts that belong to later plans. Change only what the plan names.
+17. Never copy HTML or CSS from a mockup into the app.
+
+## When you finish
+
+Reply with exactly these headings:
+
+- **Files changed**: the output of `git status --short`.
+- **Checks**: every command from "Done when", with its real output summary.
+- **Not done**: any step or check you could not complete, and why. Write "Nothing" only if that is true.
+
+Never say a check passed unless you ran it and saw it pass.

@@ -1,0 +1,64 @@
+# UI and behaviour rebuild: working plan
+
+Saved 27 November 2026. This is the reference for the whole process. Read it before planning or reviewing any step.
+
+## The idea
+
+Antigravity (an AI IDE) makes the changes to the app. Claude writes small plans it can follow without guessing, and reviews the results. Antigravity is weaker at planning and coding, so each plan must leave nothing to interpretation.
+
+Small plans alone won't stop a weaker agent from making mistakes. It also needs a clear picture to copy and a way to catch errors.
+
+## How it works
+
+1. **Claude builds the foundation.** Colours, font, shared parts (task row, menu, dialog, empty state) and the sidebar. Every screen depends on these, so a mistake here spreads everywhere. Once they exist, Antigravity mostly assembles screens from them.
+2. **The designs go in the repo.** The canvas is private, so don't count on Antigravity opening it. Claude exports each board as a screenshot plus its HTML and CSS. The HTML shows the look only; it has made-up data and isn't code to paste into the app.
+3. **One rules file Antigravity reads every time.** For example: don't touch the database or sync, don't add libraries, don't restyle anything outside the plan, stop and ask if something is unclear.
+4. **One small plan per screen or state**, written just before it's needed. Plans written all at once would describe code that has already changed.
+5. **Automatic checks.** Each plan ends with the build, the tests and a screenshot of the real app to compare with the board. "It looks done" doesn't count.
+6. **Claude reviews each result** before it's committed. If it fails, Claude writes a short fix plan.
+
+## What each plan contains
+
+| Section | What it says |
+|---|---|
+| Goal | One sentence |
+| Design | The exact screenshots to match |
+| Files | The ones it may edit; everything else is off limits |
+| Steps | Small, numbered, with names of existing components to reuse |
+| States | Empty, error, hover, light and dark |
+| Don't | The likely mistakes for this screen |
+| Done when | A checklist with commands and expected results |
+
+## Order of work
+
+- **First, restyle only.** Screens change their look, with no new behaviour.
+- **Then new behaviour**, one item at a time from [design-build-later.md](design-build-later.md). The owner has said not to apply it yet, so it waits for their go-ahead.
+- **Skip undesigned screens**, such as Habits and Dashboard, until the owner has chosen designs.
+
+## Before it starts
+
+The branch has uncommitted changes and unpushed work. Save that and give Antigravity its own branch, so any bad result is easy to throw away.
+
+**Test it with one plan first.** Pick something small, such as the empty states, and see where Antigravity goes wrong. Its mistakes show how detailed the other plans need to be.
+
+## Trade-off
+
+Reviewing costs some of Claude's time on every step. If Antigravity keeps failing a particular kind of task, it's cheaper for Claude to do that one.
+
+## Where the designs are
+
+- Canvas: [OS11 desktop app](https://claude.ai/artifact/SKrK7ekMv1naVAapSu6h8E)
+- Behaviour not yet in the app: [design-build-later.md](design-build-later.md)
+
+## Progress
+
+Update this after every step.
+
+| Step | Status |
+|---|---|
+| Plan agreed and saved | Saved 27 November 2026 |
+| Save current work, create Antigravity's branch `ui/rebuild` | Not started (needs the owner's go-ahead) |
+| Export the designs into the repo | Started: plan 01's pictures only |
+| Rules file for Antigravity | Written 27 November 2026: `AGENTS.md` |
+| Foundation | Planned: [rebuild/foundation-plan.md](rebuild/foundation-plan.md). Not built |
+| First test plan | Written and dry-run 27 November 2026: [rebuild/plans/01-empty-state.md](rebuild/plans/01-empty-state.md). Not yet given to Antigravity |
