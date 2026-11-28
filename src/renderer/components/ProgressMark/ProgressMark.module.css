@@ -1,0 +1,7 @@
+.mark {
+  flex: none;
+  width: var(--size-progress-mark-width);
+  height: var(--size-progress-mark-height);
+  overflow: visible;
+  color: var(--text-secondary);
+}

@@ -264,6 +264,8 @@
   --size-icon: 16px;                /* row and menu icons */
   --size-empty-icon: 26px;
   --empty-state-text-width: 320px;
+  --size-progress-mark-width: 18px;
+  --size-progress-mark-height: 14px;
   --checkbox-size-sm: 16px;         /* subtask checkbox */
   --planned-calendar-width: 240px;
   --planned-header-height: 32px;
