@@ -88,6 +88,7 @@ A separate session was suggested for the first five.
 
 - **Goals, unlink:** unlinking a task that is listed only because its project is linked does nothing (`KeyResultRow.tsx`).
 - **Goals, search:** if only completed or archived goals match, "No matching goals" shows while the match sits in a closed section (`GoalsView.tsx`).
+- **Quit (reproduced 27 November 2026):** the first request to quit closes the windows but leaves OS11 running; a second one quits. Seen on the unpackaged build with sync off, the default. Likely cause, not verified: with sync off the shutdown finishes at once and calls `app.quit()` while Electron is still handling the first request (`stopAppSyncBeforeQuit` in `src/main/sync/app-sync-main.ts`).
 
 ## Not designed yet
 

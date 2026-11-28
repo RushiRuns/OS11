@@ -19,13 +19,13 @@ You work from one written plan at a time, in `docs/rebuild/plans/`. Follow these
 9. Never touch `src/main/`, `src/worker/`, `src/shared/`, the database, migrations or sync unless the plan lists the exact file.
 10. Colours, sizes, spacing and radii come from tokens in `src/renderer/styles/tokens.css` (`var(--name)`). No hex or `rgb()` values in component CSS. Every `var(--name)` you write must exist in `tokens.css`.
 11. No `!important`, no inline styles, no emoji as icons, no gradients or glows.
-12. Do not edit or delete a test to make it pass.
+12. Do not edit or delete a test to make it pass. Some checks already report errors or warnings: report the numbers and fix none of them.
 13. Dates are local `YYYY-MM-DD` strings. Never build one with `toISOString()`.
 
 ## Safety
 
-14. Never run the app or a script against the owner's real data. Use only the screenshot script named in the plan. Do not run `scripts/capture-view-screenshots.cjs`.
-15. Do not commit, push, merge, reset, stash or delete files. The owner commits after the review.
+14. Never open the app on the owner's real tasks. Do **not** run `npm run dev`, `npm run preview`, `electron`, the installed OS11 or `scripts/capture-view-screenshots.cjs`: each one opens their real data. The only way you may see the app is the screenshot script named in the plan.
+15. Do not commit, push, merge, reset, restore, check out, stash or delete files. If you made a mistake in a file the plan lets you edit, fix it by editing. The owner commits after the review.
 
 ## Design pictures
 

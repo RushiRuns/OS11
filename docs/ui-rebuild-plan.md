@@ -57,8 +57,18 @@ Update this after every step.
 | Step | Status |
 |---|---|
 | Plan agreed and saved | Saved 27 November 2026 |
-| Save current work, create Antigravity's branch `ui/rebuild` | Not started (needs the owner's go-ahead) |
+| Save current work, create Antigravity's branch `ui/rebuild` | Done 28 November 2026 (from `feat/lan-sync`, not pushed) |
 | Export the designs into the repo | Started: plan 01's pictures only |
 | Rules file for Antigravity | Written 27 November 2026: `AGENTS.md` |
 | Foundation | Planned: [rebuild/foundation-plan.md](rebuild/foundation-plan.md). Not built |
-| First test plan | Written and dry-run 27 November 2026: [rebuild/plans/01-empty-state.md](rebuild/plans/01-empty-state.md). Not yet given to Antigravity |
+| First test plan | Written, dry-run, re-checked and corrected 27 November 2026: [rebuild/plans/01-empty-state.md](rebuild/plans/01-empty-state.md). Not yet given to Antigravity |
+
+## How to hand a plan to Antigravity
+
+Open this folder in Antigravity on the branch `ui/rebuild`, set it to ask before running terminal commands, and send:
+
+```text
+Follow AGENTS.md. Carry out docs/rebuild/plans/01-empty-state.md.
+```
+
+Then bring its reply back to Claude for review before committing.

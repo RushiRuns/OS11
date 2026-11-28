@@ -38,6 +38,8 @@ node scripts/rebuild/shot-empty.cjs before
 
 Expected: four lines starting `saved docs/rebuild/shots/before/`.
 
+The app window appears for a few seconds and closes by itself. Do not click it. If the command is still running after two minutes, stop and tell the owner.
+
 ### Step 2: add two tokens
 
 In `src/renderer/styles/tokens.css`, find the one line that starts with:
@@ -126,15 +128,17 @@ node scripts/rebuild/shot-empty.cjs after
 - Changing colour tokens or fonts to look more like the picture.
 - Using `--text-tertiary` for the sentence. It is too faint to read today.
 - Editing the other empty states that have their own CSS (tags, command palette, notifications and others).
+- Giving an empty state an icon. No screen passes one today, so the icon rules in step 3 change nothing you can see. That is expected.
+- Running `npm run dev` to look at the result. It opens the owner's real tasks. Use only the screenshot script.
 
 ## Done when
 
 | Check | Expected |
 |---|---|
-| `git status --short` | Exactly the two files above are listed as modified under `src/` |
-| `git diff --stat` for `tokens.css` | 2 lines added, 0 removed |
+| `git status --short -- src` | Exactly two lines, one for each file above |
+| `git diff --numstat -- src` | `15  12` for `EmptyState.module.css` and `2  0` for `tokens.css`. Other numbers mean a step was not copied exactly |
 | `npm run build` | Finishes without errors |
 | `npm test -- --exclude ".claude/**" --exclude "**/node_modules/**"` | All pass. On 27 November 2026 this was 187 files and 1639 tests. One test has failed once and passed on the next runs, so if any test fails, run the command a second time and report the failing test's name and both results. Do not change a test |
-| `npm run lint` | No more than 10 errors and 59 warnings (these existed before) |
-| Open `docs/rebuild/shots/after/goals-empty-light.png` and compare with `before` | The title is slightly smaller; the sentence is narrower, wraps onto two lines, and sits closer to the title |
+| `npm run lint` | The command **ends with an error, and that is expected**: 10 errors and 59 warnings existed before this plan. The numbers must not be higher. Fix none of them |
+| Open `docs/rebuild/shots/after/goals-empty-light.png` and compare with `before` | The title is slightly smaller; the sentence is narrower and wraps onto two lines; the gap between the sentence and the "New goal" button is smaller |
 | Open the other three `after` pictures | Text is readable in light and dark, and nothing overlaps |

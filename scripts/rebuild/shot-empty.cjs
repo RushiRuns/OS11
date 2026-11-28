@@ -70,12 +70,28 @@ async function run() {
     await win.getByText('No matching goals').waitFor();
     await both('goals-search-empty');
   } finally {
-    await app.close().catch(() => {});
-    fs.rmSync(data, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+    await stop(app);
   }
 }
 
-run().catch((error) => {
-  console.error(error.message);
-  process.exit(1);
-});
+// The app ignores a first request to quit, so app.close() would wait for ever.
+// It is ended outright instead, which is safe because its data is throwaway.
+async function stop(app) {
+  const child = app.process();
+  const gone = new Promise((resolve) => child.once('exit', resolve));
+  await app.evaluate(({ app: a }) => a.exit(0)).catch(() => {});
+  await Promise.race([gone, new Promise((r) => setTimeout(r, 10000))]);
+  try {
+    fs.rmSync(data, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+  } catch {
+    console.warn(`Could not delete the throwaway folder ${data}`);
+  }
+}
+
+run().then(
+  () => process.exit(0),
+  (error) => {
+    console.error(error.message);
+    process.exit(1);
+  }
+);
