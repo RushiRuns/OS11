@@ -1,6 +1,6 @@
 # Foundation plan (Claude's work)
 
-Written 27 November 2026. The shared pieces every screen needs. Claude builds these before Antigravity restyles whole screens. F1 to F3 were built on 28 November 2026; nothing else here has been built.
+Written 27 November 2026. The shared pieces every screen needs. Claude builds these before Antigravity restyles whole screens. F1 to F4 were built on 28 November 2026; nothing else here has been built.
 
 Rules for every step: look only, no new behaviour; light and dark; build, tests and screenshots pass; the owner reviews before it's committed.
 
@@ -27,7 +27,18 @@ Rules for every step: look only, no new behaviour; light and dark; build, tests 
 | F7 | Sidebar | `features/sidebar/` | Matches sidebar H; drag and drop, right-click menus, resize and collapse still work |
 | F8 | Export the designs for each screen into `docs/rebuild/designs/` | `docs/` | Each later plan has its pictures |
 
-F4 and the empty state are small enough to give to Antigravity if the test plan goes well.
+F4 goes to Antigravity as [plans/02-progress-mark.md](plans/02-progress-mark.md) (the plan gave the test, Antigravity wrote the component; reviewed and passed 28 November 2026). The empty state was done as plan 01.
+
+F5 is split into small plans:
+
+| Part | State |
+|---|---|
+| Empty state | Done: [plans/01-empty-state.md](plans/01-empty-state.md) |
+| Toast | No plan needed: its board `toast-complete-1340` is a copy of the app's toast. The toast with "Complete all" is new behaviour |
+| Menus | [plans/03-menus.md](plans/03-menus.md), written 28 November 2026. The boards' task, area, project and tag menus have no shadow; the newer goal menus have one. The plan follows the first |
+| Dialog (shared shell and prompt) | Not planned yet |
+
+Left out of the menu plan: emoji icons in the right-click menus, the "Due date" row, the wider task menu and the sidebar's profile menu.
 
 ## Screenshots (F1)
 
@@ -64,7 +75,7 @@ node scripts/rebuild/shot-screens.cjs before
 
 - Tests that read `tokens.css` directly: `scrollbar-sleek`, `text-input-focus-outline`, `timeBlock-restyle`.
 - `npm test` also picks up copies of the tests in `.claude/worktrees/`. Always pass `--exclude ".claude/**" --exclude "**/node_modules/**"`.
-- Baseline on 28 November 2026, after F3: 191 test files and 1671 tests pass (on 27 November one unnamed test failed once in seven runs); lint has 10 errors and 59 warnings.
+- Baseline on 28 November 2026, after F4: 192 test files and 1691 tests pass (on 27 November one unnamed test failed once in seven runs); lint has 10 errors and 59 warnings.
 - `scripts/capture-view-screenshots.cjs` opens the app with real data. Don't use it.
 - `npm run dev` and `npm run preview` use the same data folder as the installed app (read from the configuration, not run).
 - The app ignores the first request to quit, so `app.close()` in a script waits for ever. End it as `scripts/rebuild/shot-empty.cjs` does.
