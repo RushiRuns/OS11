@@ -90,6 +90,12 @@ A separate session was suggested for the first five.
 - **Goals, search:** if only completed or archived goals match, "No matching goals" shows while the match sits in a closed section (`GoalsView.tsx`).
 - **Quit (reproduced 27 November 2026):** the first request to quit closes the windows but leaves OS11 running; a second one quits. Seen on the unpackaged build with sync off, the default. Likely cause, not verified: with sync off the shutdown finishes at once and calls `app.quit()` while Electron is still handling the first request (`stopAppSyncBeforeQuit` in `src/main/sync/app-sync-main.ts`).
 
+Seen in the running app, in the foundation screenshots (28 November 2026). Causes not looked into.
+
+- **Sidebar, tag counts:** they change with the open screen. With three sample tasks tagged `#errands`, My Day shows 1 and Inbox shows 2.
+- **Completed:** the number beside the title is 0 while the section under it lists four tasks.
+- **My Day:** while the scheduler or suggestions panel is open, the icon on its blue button can hardly be seen.
+
 ## Not designed yet
 
 Decide these before building the screen around them.

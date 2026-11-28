@@ -1,0 +1,482 @@
+// Screenshots the app's screens, filled with made-up data, in light and dark.
+// Uses a throwaway data folder, so your own tasks are never opened.
+//
+//   npm run build
+//   node scripts/rebuild/shot-screens.cjs before
+//   node scripts/rebuild/shot-screens.cjs after
+//   node scripts/rebuild/shot-screens.cjs after project settings   (only names containing these words)
+//
+// Pictures go to docs/rebuild/shots/screens/<stage>/. They show today's date, so take "before" and
+// "after" on the same day. The app and its small windows appear for a few minutes. Do not click them.
+const fs = require('fs');
+const path = require('path');
+const { root, start, stop, mainWindow, call, PROFILE_BUTTON } = require('./app.cjs');
+const { seed, day } = require('./sample-data.cjs');
+
+const [stage, ...only] = process.argv.slice(2);
+if (!stage || !/^[a-z0-9-]+$/.test(stage)) {
+  console.error('Usage: node scripts/rebuild/shot-screens.cjs <stage> [word ...]');
+  process.exit(1);
+}
+const out = path.join(root, 'docs/rebuild/shots/screens', stage);
+const SIZE = { width: 1340, height: 910 };
+const THEMES = ['light', 'dark'];
+
+const saved = [];
+const failed = [];
+const wanted = (name) => only.length === 0 || only.some((word) => name.includes(word));
+const exactly = (text) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+
+async function run() {
+  fs.mkdirSync(out, { recursive: true });
+  const { app, data } = await start();
+  try {
+    let win = await mainWindow(app);
+    const today = new Date();
+    // The app's pages see 10:30 today, so that clock times do not differ between two runs.
+    await win.clock.setFixedTime(
+      new Date(today.getFullYear(), today.getMonth(), today.getDate(), 10, 30)
+    );
+    // The weekly and monthly reviews would otherwise open by themselves on some days.
+    await call(win, 'settings:set', { key: 'weekly_review_enabled', value: false });
+    await call(win, 'settings:set', { key: 'monthly_review_enabled', value: false });
+
+    const sidebar = () => win.locator('aside[aria-label="Application Sidebar"]');
+    const main = () => win.locator('main').first();
+    const see = (text) => main().getByText(text).first().waitFor();
+    const row = (title) => main().locator('[role="row"]').filter({ hasText: title }).first();
+
+    /** Starts a screen afresh, with the app loading in the given theme. */
+    async function reload(theme = 'light') {
+      await call(win, 'settings:set', { key: 'theme', value: theme });
+      await win.reload();
+      await win.setViewportSize(SIZE);
+      await win.locator(PROFILE_BUTTON).waitFor({ state: 'attached' });
+      await win.waitForTimeout(700);
+    }
+
+    async function open(name) {
+      const label = new RegExp(`${exactly(name).source.slice(0, -1)}(, \\d+ items)?$`);
+      await sidebar().getByRole('button', { name: label }).first().click();
+    }
+
+    async function area(name) {
+      await sidebar().getByTitle(`Open ${name} Overview`).click();
+    }
+
+    async function menu(label) {
+      await win.locator(PROFILE_BUTTON).click();
+      await win.getByRole('menuitem', { name: label, exact: true }).click();
+    }
+
+    async function settings(tab, heading) {
+      await menu('Settings');
+      await win
+        .locator('nav[aria-label="Settings Categories"]')
+        .getByRole('button', { name: new RegExp(`${tab}$`) })
+        .click();
+      await see(heading);
+    }
+
+    async function project(name, view) {
+      await open(name);
+      const switcher = win.getByRole('button', { name: /^View switcher: currently/ });
+      await switcher.waitFor();
+      for (let i = 0; i < 6; i++) {
+        const label = await switcher.getAttribute('aria-label');
+        if (label.endsWith(view)) return;
+        await switcher.click();
+        await win.waitForTimeout(400);
+      }
+      throw new Error(`The ${view} view did not open.`);
+    }
+
+    async function picture(page, name, themes = THEMES) {
+      for (const theme of themes) {
+        // Saved, so that the system colour setting inside the app matches. The page is then marked
+        // the way utils/theme.ts marks it, without waiting for the app's own message to arrive.
+        await call(win, 'settings:set', { key: 'theme', value: theme });
+        await page.evaluate((dark) => {
+          if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+          else document.documentElement.removeAttribute('data-theme');
+        }, theme === 'dark');
+        await page.waitForTimeout(600);
+        // Clicking can leave a part that has no scroll bar nudged sideways, which shifts the whole picture.
+        await page.evaluate(() => {
+          for (const el of document.querySelectorAll('*')) {
+            if (el.scrollLeft !== 0 && getComputedStyle(el).overflowX === 'hidden') el.scrollLeft = 0;
+          }
+        });
+        const file = path.join(out, `${name}-${theme}.png`);
+        await page.screenshot({
+          path: file,
+          animations: 'disabled',
+          caret: 'hide',
+          // The small windows have see-through corners.
+          omitBackground: page !== win,
+          timeout: 15000,
+        });
+        saved.push(file);
+      }
+    }
+
+    /**
+     * Reloads, opens one screen, and takes its two pictures. A failure is noted and the run goes on.
+     * `perTheme` opens the screen once for each theme, for a screen that reads the theme only as it opens.
+     * `hover` is where the pointer rests: by default in a corner, so that no hover style is left behind.
+     */
+    async function screen(
+      name,
+      go,
+      { fresh = true, perTheme = false, hover = { x: SIZE.width - 2, y: SIZE.height - 2 } } = {}
+    ) {
+      if (!wanted(name)) return;
+      for (const theme of THEMES) {
+        fs.rmSync(path.join(out, `${name}-${theme}.png`), { force: true });
+      }
+      try {
+        for (const themes of perTheme ? THEMES.map((theme) => [theme]) : [THEMES]) {
+          if (fresh) await reload(themes[0]);
+          await go();
+          await win.mouse.move(hover.x, hover.y);
+          await win.waitForTimeout(600);
+          await picture(win, name, themes);
+        }
+        console.log(`saved ${name}`);
+      } catch (error) {
+        failed.push(`${name}: ${error.message.split('\n')[0]}`);
+        console.error(`FAILED ${name}: ${error.message.split('\n')[0]}`);
+      }
+    }
+
+    async function details(title) {
+      await row(title).hover();
+      await row(title).getByRole('button', { name: 'Open task details' }).click();
+      await win.locator('[aria-label="Task Detail Panel"]').first().waitFor();
+    }
+
+    /** My Day, once its tasks are on the screen. */
+    async function myDay() {
+      await open('My Day');
+      await see('Buy groceries');
+    }
+
+    async function palette() {
+      await myDay();
+      await win.keyboard.press('Control+k');
+      await win.locator('[aria-label="Command Palette"]').waitFor();
+    }
+
+    // 1. First launch.
+    await win.setViewportSize(SIZE);
+    const wizard = () => win.getByRole('dialog', { name: 'Welcome to OS11' });
+    const steps = [
+      'Choose your workflow style',
+      'Your Local Identity',
+      'Interactive Quick-Add',
+      'Here’s your keyboard',
+    ];
+    await reload();
+    for (const [index, title] of steps.entries()) {
+      await screen(
+        `onboarding-${index + 1}`,
+        async () => {
+          await wizard().getByRole('heading').filter({ hasText: /\w/ }).first().waitFor();
+        },
+        { fresh: false }
+      );
+      if (index < steps.length - 1) {
+        await wizard().getByRole('button', { name: /Continue/ }).click();
+        await win.waitForTimeout(700);
+      }
+    }
+    await call(win, 'settings:set', { key: 'onboarding_completed', value: true });
+
+    // 2. Screens with nothing in them.
+    await screen('empty-my-day', async () => open('My Day'));
+    await screen('empty-inbox', async () => open('Inbox'));
+    await screen('empty-important', async () => open('Important'));
+    await screen('empty-planned', async () => open('Planned'));
+    await screen('empty-goals', async () => {
+      await menu('Goals');
+      await see('No goals yet');
+    });
+
+    const sample = await seed(win, today);
+
+    // 3. Task lists.
+    for (const [name, list, task] of [
+      ['inbox', 'Inbox', 'Call the dentist'],
+      ['my-day', 'My Day', 'Review the sidebar design'],
+      ['important', 'Important', 'Review the sidebar design'],
+      ['planned', 'Planned', 'Draw the empty states'],
+      ['anytime', 'Anytime', 'Replace the desk lamp'],
+      ['someday', 'Someday', 'Learn to bake sourdough'],
+      ['waiting-for', 'Waiting For', 'Contract signature'],
+      ['all-tasks', 'All Tasks', 'Call the dentist'],
+      ['tag', '#work', 'Review the sidebar design'],
+    ]) {
+      await screen(name, async () => {
+        await open(list);
+        await see(task);
+      });
+    }
+    // Finished tasks sit in a closed "Completed (n)" section.
+    await screen('completed', async () => {
+      await open('Completed');
+      await main().getByText(/^Completed \(\d+\)$/).click();
+      await see('Choose the app icon');
+    });
+    await screen('area-personal', async () => {
+      await area('Personal');
+      await see('OS11');
+    });
+    await screen('area-work', async () => {
+      await area('Work');
+      await see('Privacy review');
+    });
+
+    // 4. The five project views.
+    for (const view of ['List', 'Board', 'Timeline', 'Calendar', 'Table']) {
+      await screen(`project-${view.toLowerCase()}`, async () => {
+        await project('OS11', view);
+        // Due today, so every view shows it once the project has loaded. The table keeps it in a box.
+        if (view === 'Table') {
+          await main().locator('input[value="Review the sidebar design"]').waitFor();
+        } else {
+          await see('Review the sidebar design');
+        }
+      });
+    }
+
+    // 5. Panels, menus and dialogs.
+    await screen('task-detail', async () => {
+      await myDay();
+      await details('Review the sidebar design');
+    });
+    await screen('my-day-suggestions', async () => {
+      await myDay();
+      await win.getByRole('button', { name: 'Toggle suggestions' }).click();
+      await win.getByText('Replace the desk lamp').waitFor();
+    });
+    await screen('my-day-scheduler', async () => {
+      await myDay();
+      await win.getByRole('button', { name: 'Toggle scheduler panel' }).click();
+      await win.locator('[aria-label="Time blocking scheduler"]').waitFor();
+    });
+    await screen('task-menu', async () => {
+      await myDay();
+      await row('Buy groceries').click({ button: 'right' });
+      await win.getByRole('menu').first().waitFor();
+    });
+    await screen('project-menu', async () => {
+      await sidebar().getByRole('button', { name: /^OS11/ }).first().click({ button: 'right' });
+      await win.getByText('Edit Project', { exact: true }).waitFor();
+    });
+    await screen('profile-menu', async () => {
+      await myDay();
+      await win.locator(PROFILE_BUTTON).click();
+      await win.getByRole('menuitem', { name: 'Settings' }).waitFor();
+    });
+    await screen('search', async () => {
+      await open('Inbox');
+      await see('Call the dentist');
+      await win.getByRole('button', { name: 'Search Inbox' }).click();
+      await win.getByRole('searchbox', { name: 'Search Inbox' }).fill('the');
+    });
+    await screen('command-palette', palette);
+    await screen('command-palette-results', async () => {
+      await palette();
+      const box = win.locator('[aria-label="Command Palette"] input');
+      await box.fill('design');
+      await win
+        .locator('[aria-label="Command Palette"]')
+        .getByText('Review the sidebar design')
+        .waitFor();
+    });
+    // The title bar stays hidden until the pointer reaches the top edge.
+    await screen('title-bar', myDay, { hover: { x: SIZE.width / 2, y: 2 } });
+    await screen('notifications', async () => {
+      await myDay();
+      await win.locator('[aria-label="Notification Center"]').first().dispatchEvent('click');
+      await win.getByRole('button', { name: 'Close notification center' }).waitFor();
+    });
+    await screen('sidebar-collapsed', async () => {
+      await myDay();
+      await win.getByRole('button', { name: 'Collapse sidebar' }).click();
+      await win.getByRole('button', { name: 'Expand sidebar' }).waitFor();
+    });
+    await screen('new-project', async () => {
+      await myDay();
+      await sidebar()
+        .getByRole('button', { name: 'New project in Personal' })
+        .dispatchEvent('click');
+      await win.getByRole('dialog').first().waitFor();
+    });
+    await screen('new-area', async () => {
+      await myDay();
+      await sidebar().getByRole('button', { name: 'New area' }).first().click();
+      await win.getByRole('dialog').first().waitFor();
+    });
+    // Focus mode asks for a task when none is open.
+    await screen('focus-mode-choose', async () => {
+      await myDay();
+      await win.keyboard.press('Control+Shift+F');
+      await win.getByText('Deep Focus Mode').waitFor();
+    });
+    await screen('focus-mode', async () => {
+      await myDay();
+      await details('Review the sidebar design');
+      await win.keyboard.press('Control+Shift+F');
+      await win.getByText('Exit Focus').waitFor();
+      await win.getByText('Deep Focus Mode').waitFor({ state: 'hidden' });
+    });
+
+    // 6. Goals, timer, dashboard and weekly review.
+    await screen('goals', async () => {
+      await menu('Goals');
+      await see('Ship a calmer OS11');
+    });
+    await screen('goal-detail', async () => {
+      await menu('Goals');
+      await main().getByText('Ship a calmer OS11').first().click();
+      await see('Restyle twelve screens');
+    });
+    await screen('habits', async () => {
+      await menu('Goals');
+      await main().getByRole('button', { name: 'Habits' }).click();
+      await see('Habit Tracker & Chains');
+    });
+    await screen('new-goal', async () => {
+      await menu('Goals');
+      await main().getByRole('button', { name: 'New goal' }).first().click();
+      await win.getByRole('dialog').first().waitFor();
+    });
+    await screen('pomodoro', async () => {
+      await menu('Pomodoro');
+      await see('Pomodoro Focus Timer');
+    });
+    await screen('dashboard', async () => {
+      await menu('Dashboard');
+      await see('Dashboard & Statistics');
+      await win.waitForTimeout(1500);
+    });
+    const reviewSteps = [
+      'Step 1: Clear the Inbox',
+      'Step 2: Review Stalled Projects',
+      'Step 3: Review Waiting For',
+      'Step 4: Review Someday / Maybe',
+      'Step 5: Celebrate & Wrap Up',
+    ];
+    for (const [index, title] of reviewSteps.entries()) {
+      await screen(`weekly-review-${index + 1}`, async () => {
+        await win.evaluate(() => window.dispatchEvent(new Event('os11:start-weekly-review')));
+        await see(reviewSteps[0]);
+        if (index > 0) {
+          await win
+            .locator('nav[aria-label="Review Steps"]')
+            .getByRole('button')
+            .nth(index)
+            .click();
+        }
+        await see(title);
+      });
+    }
+
+    // 7. Settings.
+    for (const [name, tab, heading] of [
+      ['general', 'General', 'General Preferences'],
+      ['appearance', 'Appearance', 'Appearance & Theming'],
+      ['modules', 'Modules', 'Modular Feature System'],
+      ['keyboard', 'Keyboard', 'Keyboard Shortcuts & Vim Mode'],
+      ['notifications', 'Notifications', 'Notifications & Quiet Hours'],
+      ['privacy', 'Privacy & Lock', 'Privacy & Security'],
+      ['data', 'Data & Backup', 'Data Portability & Backup'],
+      ['sync', 'Sync', 'Sync'],
+      ['advanced', 'Advanced', 'Advanced Diagnostics & System'],
+    ]) {
+      // The Appearance page shows which theme is chosen, so it is opened once for each.
+      await screen(`settings-${name}`, async () => settings(tab, heading), {
+        perTheme: name === 'appearance',
+      });
+    }
+
+    await screen('monthly-review', async () => {
+      await win.evaluate(() => window.dispatchEvent(new Event('os11:start-monthly-review')));
+      await win.getByRole('dialog', { name: 'Monthly Review' }).waitFor();
+    });
+    // The pop-up message with "Undo", which closes by itself after a few seconds. The task that is
+    // deleted to bring it up is put back afterwards.
+    await screen('toast', async () => {
+      await myDay();
+      await row('Buy groceries').click({ button: 'right' });
+      await win.getByRole('menu').first().getByText('Delete Task').click();
+      await win.getByRole('button', { name: 'Undo' }).waitFor();
+    });
+    if (wanted('toast')) await call(win, 'tasks:restore', sample.tasks['Buy groceries'].id);
+
+    // 8. A task left in yesterday's My Day brings up the rollover prompt on every screen, so it comes last.
+    if (wanted('rollover')) {
+      await call(win, 'tasks:create', {
+        title: 'Finish yesterday’s notes',
+        area_id: sample.areas.Work.id,
+        my_day_date: day(today, -1),
+      });
+      await screen('rollover', async () => {
+        await win.getByText('Finish yesterday’s notes').first().waitFor();
+      });
+    }
+
+    // 9. The small windows, which are hidden until asked for.
+    for (const [name, hash] of [
+      ['omnibar', 'omnibar'],
+      ['quick-add', 'quickadd-modal'],
+      ['mini-timer', 'mini-timer'],
+    ]) {
+      if (!wanted(name)) continue;
+      try {
+        if (hash === 'mini-timer') await call(win, 'pomodoro:show-mini-window');
+        let page;
+        for (let i = 0; i < 20 && !page; i++) {
+          page = app.windows().find((w) => w.url().endsWith(`#${hash}`));
+          if (!page) await win.waitForTimeout(500);
+        }
+        if (!page) throw new Error('The window was not created.');
+        const show = (visible) =>
+          app.evaluate(
+            ({ BrowserWindow }, [h, v]) => {
+              const found = BrowserWindow.getAllWindows().find((w) =>
+                w.webContents.getURL().endsWith(`#${h}`)
+              );
+              if (v) found?.showInactive();
+              else found?.hide();
+            },
+            [hash, visible]
+          );
+        await show(true);
+        await page.waitForTimeout(800);
+        await picture(page, `window-${name}`);
+        await show(false);
+        console.log(`saved window-${name}`);
+      } catch (error) {
+        failed.push(`window-${name}: ${error.message.split('\n')[0]}`);
+        console.error(`FAILED window-${name}: ${error.message.split('\n')[0]}`);
+      }
+    }
+  } finally {
+    await stop(app, data);
+  }
+
+  console.log(`\n${saved.length} pictures in ${path.relative(root, out)}`);
+  if (failed.length > 0) {
+    throw new Error(`${failed.length} screens failed:\n  ${failed.join('\n  ')}`);
+  }
+}
+
+run().then(
+  () => process.exit(0),
+  (error) => {
+    console.error(error.message);
+    process.exit(1);
+  }
+);

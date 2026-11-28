@@ -1,6 +1,6 @@
 # Foundation plan (Claude's work)
 
-Written 27 November 2026. The shared pieces every screen needs. Claude builds these before Antigravity restyles whole screens. Nothing here has been built.
+Written 27 November 2026. The shared pieces every screen needs. Claude builds these before Antigravity restyles whole screens. F1 was built on 28 November 2026; nothing else here has been built.
 
 Rules for every step: look only, no new behaviour; light and dark; build, tests and screenshots pass; the owner reviews before it's committed.
 
@@ -28,6 +28,20 @@ Rules for every step: look only, no new behaviour; light and dark; build, tests 
 | F8 | Export the designs for each screen into `docs/rebuild/designs/` | `docs/` | Each later plan has its pictures |
 
 F4 and the empty state are small enough to give to Antigravity if the test plan goes well.
+
+## Screenshots (F1)
+
+```powershell
+npm run build
+node scripts/rebuild/shot-screens.cjs before
+```
+
+- 68 screens in light and dark (136 pictures) go to `docs/rebuild/shots/screens/<stage>/`, which git ignores. A full run takes about five minutes. Add words after the stage to take only the screens whose names contain them.
+- The app starts on a throwaway data folder with made-up data, and its system notifications are turned off. Its windows and tray icon appear during the run.
+- Take "before" and "after" on the same day: the pictures show dates.
+- Two runs of the same build, compared on 28 November 2026 (66 screens then), gave 121 of 132 pictures with no visible difference. The others differed in small places: notification times, the backup folder's name in Settings, tag shapes (the app picks a shape from each new tag's ID), and thin lines in focus mode and the New Area dialog.
+- Each picture shows one 1340x910 window. What is further down a screen is not in it.
+- Not pictured: the lock screen (a PIN would be written to the Windows credential store), dialogs and pop-overs other than New project, New area, New goal and Monthly review (tags, milestones, templates, check-in, date, repeat, reminder and others), and hover, drag and multi-select states.
 
 ## Watch for
 
