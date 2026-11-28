@@ -38,7 +38,7 @@ interface ColumnDef {
 const ALL_COLUMNS: ColumnDef[] = [
   { key: 'status', label: 'Status', defaultWidth: 60 },
   { key: 'title', label: 'Title', defaultWidth: 280 },
-  { key: 'due_date', label: 'Due Date', defaultWidth: 130 },
+  { key: 'due_date', label: 'Due Date', defaultWidth: 145 },
   { key: 'priority', label: 'Priority', defaultWidth: 110 },
   { key: 'tags', label: 'Tags', defaultWidth: 150 },
   { key: 'estimated_minutes', label: 'Est. Time', defaultWidth: 90 },
@@ -99,7 +99,7 @@ export function ProjectTableView({
   const [columnWidths, setColumnWidths] = useState<Record<ColumnKey, number>>({
     status: 60,
     title: 280,
-    due_date: 130,
+    due_date: 145,
     priority: 110,
     tags: 150,
     estimated_minutes: 90,

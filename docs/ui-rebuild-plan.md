@@ -60,7 +60,7 @@ Update this after every step.
 | Save current work, create Antigravity's branch `ui/rebuild` | Done 28 November 2026 (from `feat/lan-sync`, not pushed) |
 | Export the designs into the repo | Started: plan 01's pictures only |
 | Rules file for Antigravity | Written 27 November 2026: `AGENTS.md` |
-| Foundation | [rebuild/foundation-plan.md](rebuild/foundation-plan.md): F1 (screenshot tool) built and committed 28 November 2026. F2 (colours) built and committed the same day. F3 to F8 not built |
+| Foundation | [rebuild/foundation-plan.md](rebuild/foundation-plan.md): F1 (screenshot tool) built and committed 28 November 2026. F2 (colours) built and committed the same day. F3 (Inter) built and committed the same day. F4 to F8 not built |
 | First test plan | [rebuild/plans/01-empty-state.md](rebuild/plans/01-empty-state.md): carried out by Antigravity, reviewed, passed and committed 28 November 2026 |
 
 ## How to hand a plan to Antigravity

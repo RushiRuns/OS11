@@ -10,6 +10,8 @@ import {
   applyDensity,
   applyFontSize,
   applyFontFamily,
+  DEFAULT_FONT,
+  isDefaultFont,
 } from '../../utils/theme.js';
 import styles from './SettingsView.module.css';
 
@@ -35,7 +37,10 @@ export function AppearanceSettings(): React.ReactElement {
             setAccentColorState(shown);
             setCustomHex(shown);
           }
-          if (res.font_family) setFontFamilyState(String(res.font_family));
+          if (res.font_family) {
+            const stored = String(res.font_family);
+            setFontFamilyState(isDefaultFont(stored) ? DEFAULT_FONT : stored);
+          }
           if (res.font_size) setFontSizeState(String(res.font_size));
           if (res.density) setDensityState(res.density as 'comfortable');
           if (res.sidebar_position) setSidebarPositionState(res.sidebar_position as 'left');

@@ -33,29 +33,17 @@
 }
 
 /* ============================================================
-   INTER
+   INTER (the app's own typeface)
+   Inter 4.1, one variable file for every weight; licence in
+   assets/fonts/inter-LICENSE.txt. No local() copies: an installed
+   Inter could be an older version or lack weights.
    ============================================================ */
 @font-face {
   font-family: 'Inter';
   font-style: normal;
-  font-weight: 400;
+  font-weight: 100 900;
   font-display: swap;
-  src:
-    local('Inter Regular'),
-    local('Inter-Regular'),
-    local('Inter'),
-    url('../assets/fonts/inter-400.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Inter';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src:
-    local('Inter Bold'),
-    local('Inter-Bold'),
-    url('../assets/fonts/inter-700.woff2') format('woff2');
+  src: url('../assets/fonts/inter-variable.woff2') format('woff2');
 }
 
 

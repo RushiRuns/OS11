@@ -159,13 +159,21 @@ export function applyFontSize(size: string | number): void {
   root.style.setProperty('--text-xl', `${basePx + 5}px`);
 }
 
+/** The font tokens.css names first. */
+export const DEFAULT_FONT = 'Inter';
+
+// New installs store this, so it also means "not chosen". It is not the "System UI" choice in Settings.
+export function isDefaultFont(fontFamily: string): boolean {
+  return !fontFamily || fontFamily === DEFAULT_FONT || fontFamily === 'system';
+}
+
 /**
  * Applies font family
  */
 export function applyFontFamily(fontFamily: string): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
-  if (!fontFamily || fontFamily === 'Inter') {
+  if (isDefaultFont(fontFamily)) {
     root.style.removeProperty('--font-sans');
   } else {
     // Wrap font name in quotes if not already formatted with quotes/fallbacks

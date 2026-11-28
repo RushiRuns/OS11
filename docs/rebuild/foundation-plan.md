@@ -1,6 +1,6 @@
 # Foundation plan (Claude's work)
 
-Written 27 November 2026. The shared pieces every screen needs. Claude builds these before Antigravity restyles whole screens. F1 and F2 were built on 28 November 2026; nothing else here has been built.
+Written 27 November 2026. The shared pieces every screen needs. Claude builds these before Antigravity restyles whole screens. F1 to F3 were built on 28 November 2026; nothing else here has been built.
 
 Rules for every step: look only, no new behaviour; light and dark; build, tests and screenshots pass; the owner reviews before it's committed.
 
@@ -10,7 +10,7 @@ Rules for every step: look only, no new behaviour; light and dark; build, tests 
 |---|---|---|
 | Colours | **Done (F2).** `styles/tokens.css` has the design's values. Dark values appear twice (system setting and `data-theme`) | Wrriter colours, in the canvas file `project/os11-theme.css` |
 | Accent | **Done (F2).** The default follows the tokens; a chosen accent replaces them (`utils/theme.ts`) | `#2F96E0` light, `#5BB8F2` dark |
-| Font | **Inter is not used on a new install.** The `font_family` setting starts as `system` (migration `0001`), which `utils/theme.ts` turns into a font that doesn't exist, so a fallback shows. Confirmed in the running app. "Reset all settings" uses `Inter` instead. Inter is packaged in two weights only (400, 700) | Inter, with weights from 400 to 700 |
+| Font | **Done (F3).** Inter 4.1 is packaged as one variable file; the stored `system` shows Inter (`utils/theme.ts`) | Inter, with weights from 400 to 700 |
 | Sidebar | `Sidebar.tsx`, 1705 lines | Sidebar H: brick tiles, square progress, coloured `#` tags |
 | Task row | `TaskCard.tsx`, 970 lines | Two lines, round checkbox, priority flag at the right |
 
@@ -52,11 +52,19 @@ node scripts/rebuild/shot-screens.cjs before
 - Fixed with it, because the new colours would have hurt readability: the hover colour of danger buttons (new token `--text-on-danger`), the chosen day in the date picker, the toast's Undo hover, and the icons on the My Day scheduler and suggestions buttons.
 - Still the old blue, written into the code instead of a token, so for the plan of each screen: the activity heat map (`ActivityHeatmap.tsx`), two settings rules (`SettingsView.module.css`), the new project dialog (`CreateProjectModal.module.css`) and a quick add shadow (`FloatingQuickAddModal.module.css`). Tag and project colours are saved data or tag tokens and did not change.
 
+## Inter (F3)
+
+- `assets/fonts/inter-variable.woff2` is `web/InterVariable.woff2` from the official `Inter-4.1.zip` (SHA-256 of the zip as downloaded: `9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e`; the release lists none to compare with). Its licence is `inter-LICENSE.txt`. It replaced the two Latin files.
+- Installed copies of Inter are no longer used, so every computer shows the same version.
+- Italic is still drawn by slanting the upright font.
+- Inter is wider than the old fallback: some titles wrap or shorten sooner (project board cards, long names in the sidebar).
+- Fixed with it: the table view's Due Date column was cut off, so its width went from 130 to 145.
+
 ## Watch for
 
 - Tests that read `tokens.css` directly: `scrollbar-sleek`, `text-input-focus-outline`, `timeBlock-restyle`.
 - `npm test` also picks up copies of the tests in `.claude/worktrees/`. Always pass `--exclude ".claude/**" --exclude "**/node_modules/**"`.
-- Baseline on 28 November 2026, after F2: 190 test files and 1665 tests pass (on 27 November one unnamed test failed once in seven runs); lint has 10 errors and 59 warnings.
+- Baseline on 28 November 2026, after F3: 191 test files and 1671 tests pass (on 27 November one unnamed test failed once in seven runs); lint has 10 errors and 59 warnings.
 - `scripts/capture-view-screenshots.cjs` opens the app with real data. Don't use it.
 - `npm run dev` and `npm run preview` use the same data folder as the installed app (read from the configuration, not run).
 - The app ignores the first request to quit, so `app.close()` in a script waits for ever. End it as `scripts/rebuild/shot-empty.cjs` does.
@@ -67,6 +75,6 @@ node scripts/rebuild/shot-screens.cjs before
 | Question | Needed before | Recommendation |
 |---|---|---|
 | Should the default accent become the design's blue, including on your installed app if you never changed it? | F2 | Answered yes, 28 November 2026 |
-| Should the stored value `system` show Inter, including on your installed app? | F3 | Yes |
-| Inter needs more weights. May Claude download the Inter font file from its official release? | F3 | Yes |
+| Should the stored value `system` show Inter, including on your installed app? | F3 | Answered yes, 28 November 2026 |
+| Inter needs more weights. May Claude download the Inter font file from its official release? | F3 | Answered yes, 28 November 2026 |
 | Sidebar H has no design for switched-off modules (a missing tile). Reflow the remaining tiles? | F7 | Yes |
