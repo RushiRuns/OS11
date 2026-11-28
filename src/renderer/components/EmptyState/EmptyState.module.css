@@ -11,37 +11,40 @@
 }
 
 .iconWrapper {
-  font-size: var(--text-3xl);
-  margin-bottom: var(--space-4);
-  color: var(--text-tertiary);
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-full);
-  background-color: var(--surface-raised);
-  border: 1px solid var(--border-subtle);
+  margin-bottom: var(--space-3);
+  font-size: var(--size-empty-icon);
+  line-height: var(--leading-none);
+  color: var(--text-secondary);
+}
+
+.iconWrapper svg {
+  width: var(--size-empty-icon);
+  height: var(--size-empty-icon);
 }
 
 .title {
+  margin: 0 0 var(--space-2) 0;
   font-family: var(--font-body);
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
   font-weight: var(--weight-semibold);
   color: var(--text-primary);
-  margin: 0 0 var(--space-2) 0;
 }
 
 .description {
+  max-width: var(--empty-state-text-width);
+  margin: 0;
   font-family: var(--font-body);
   font-size: var(--text-base);
-  color: var(--text-secondary);
   line-height: var(--leading-normal);
-  margin: 0 0 var(--space-6) 0;
+  color: var(--text-secondary);
 }
 
 .actionWrapper {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  margin-top: var(--space-4);
 }

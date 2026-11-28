@@ -61,7 +61,7 @@ Update this after every step.
 | Export the designs into the repo | Started: plan 01's pictures only |
 | Rules file for Antigravity | Written 27 November 2026: `AGENTS.md` |
 | Foundation | Planned: [rebuild/foundation-plan.md](rebuild/foundation-plan.md). Not built |
-| First test plan | Written, dry-run, re-checked and corrected 27 November 2026: [rebuild/plans/01-empty-state.md](rebuild/plans/01-empty-state.md). Not yet given to Antigravity |
+| First test plan | [rebuild/plans/01-empty-state.md](rebuild/plans/01-empty-state.md): carried out by Antigravity, reviewed, passed and committed 28 November 2026 |
 
 ## How to hand a plan to Antigravity
 
