@@ -1,6 +1,6 @@
 # Foundation plan (Claude's work)
 
-Written 27 November 2026. The shared pieces every screen needs. Claude builds these before Antigravity restyles whole screens. F1 was built on 28 November 2026; nothing else here has been built.
+Written 27 November 2026. The shared pieces every screen needs. Claude builds these before Antigravity restyles whole screens. F1 and F2 were built on 28 November 2026; nothing else here has been built.
 
 Rules for every step: look only, no new behaviour; light and dark; build, tests and screenshots pass; the owner reviews before it's committed.
 
@@ -8,8 +8,8 @@ Rules for every step: look only, no new behaviour; light and dark; build, tests 
 
 | Area | Today | Design |
 |---|---|---|
-| Colours | `styles/tokens.css`. Dark values appear twice (system setting and `data-theme`) | Wrriter colours, in the canvas file `project/os11-theme.css` |
-| Accent | The saved `accent_color` setting (default `#1B88FF`) overrides the tokens at start-up (`utils/theme.ts`). Confirmed in the running app | `#2F96E0` light, `#5BB8F2` dark |
+| Colours | **Done (F2).** `styles/tokens.css` has the design's values. Dark values appear twice (system setting and `data-theme`) | Wrriter colours, in the canvas file `project/os11-theme.css` |
+| Accent | **Done (F2).** The default follows the tokens; a chosen accent replaces them (`utils/theme.ts`) | `#2F96E0` light, `#5BB8F2` dark |
 | Font | **Inter is not used on a new install.** The `font_family` setting starts as `system` (migration `0001`), which `utils/theme.ts` turns into a font that doesn't exist, so a fallback shows. Confirmed in the running app. "Reset all settings" uses `Inter` instead. Inter is packaged in two weights only (400, 700) | Inter, with weights from 400 to 700 |
 | Sidebar | `Sidebar.tsx`, 1705 lines | Sidebar H: brick tiles, square progress, coloured `#` tags |
 | Task row | `TaskCard.tsx`, 970 lines | Two lines, round checkbox, priority flag at the right |
@@ -39,15 +39,24 @@ node scripts/rebuild/shot-screens.cjs before
 - 68 screens in light and dark (136 pictures) go to `docs/rebuild/shots/screens/<stage>/`, which git ignores. A full run takes about five minutes. Add words after the stage to take only the screens whose names contain them.
 - The app starts on a throwaway data folder with made-up data, and its system notifications are turned off. Its windows and tray icon appear during the run.
 - Take "before" and "after" on the same day: the pictures show dates.
+- The app is asked to reduce motion, so that no screen is caught while fading in. Added during F2, after one board picture came out blank.
 - Two runs of the same build, compared on 28 November 2026 (66 screens then), gave 121 of 132 pictures with no visible difference. The others differed in small places: notification times, the backup folder's name in Settings, tag shapes (the app picks a shape from each new tag's ID), and thin lines in focus mode and the New Area dialog.
 - Each picture shows one 1340x910 window. What is further down a screen is not in it.
 - Not pictured: the lock screen (a PIN would be written to the Windows credential store), dialogs and pop-overs other than New project, New area, New goal and Monthly review (tags, milestones, templates, check-in, date, repeat, reminder and others), and hover, drag and multi-select states.
+
+## Colours (F2)
+
+- Every value in `os11-theme.css` is in `tokens.css`. Tokens the design does not set (warning, danger, priority, tag, shadow and task card colours) are unchanged.
+- The stored accents `#1B88FF` (what every install saved until now) and `#2F96E0` both mean "default": light and dark get their own shade. Someone who picked the old "Royal Blue" swatch on purpose gets the new blue too, because the two cannot be told apart.
+- In dark, text on the default accent is dark (`--text-on-accent`). A chosen accent keeps white text.
+- Fixed with it, because the new colours would have hurt readability: the hover colour of danger buttons (new token `--text-on-danger`), the chosen day in the date picker, the toast's Undo hover, and the icons on the My Day scheduler and suggestions buttons.
+- Still the old blue, written into the code instead of a token, so for the plan of each screen: the activity heat map (`ActivityHeatmap.tsx`), two settings rules (`SettingsView.module.css`), the new project dialog (`CreateProjectModal.module.css`) and a quick add shadow (`FloatingQuickAddModal.module.css`). Tag and project colours are saved data or tag tokens and did not change.
 
 ## Watch for
 
 - Tests that read `tokens.css` directly: `scrollbar-sleek`, `text-input-focus-outline`, `timeBlock-restyle`.
 - `npm test` also picks up copies of the tests in `.claude/worktrees/`. Always pass `--exclude ".claude/**" --exclude "**/node_modules/**"`.
-- Baseline on 27 November 2026: 187 test files and 1639 tests pass (one unnamed test failed once in seven runs); lint has 10 errors and 59 warnings.
+- Baseline on 28 November 2026, after F2: 190 test files and 1665 tests pass (on 27 November one unnamed test failed once in seven runs); lint has 10 errors and 59 warnings.
 - `scripts/capture-view-screenshots.cjs` opens the app with real data. Don't use it.
 - `npm run dev` and `npm run preview` use the same data folder as the installed app (read from the configuration, not run).
 - The app ignores the first request to quit, so `app.close()` in a script waits for ever. End it as `scripts/rebuild/shot-empty.cjs` does.
@@ -57,7 +66,7 @@ node scripts/rebuild/shot-screens.cjs before
 
 | Question | Needed before | Recommendation |
 |---|---|---|
-| Should the default accent become the design's blue, including on your installed app if you never changed it? | F2 | Yes |
+| Should the default accent become the design's blue, including on your installed app if you never changed it? | F2 | Answered yes, 28 November 2026 |
 | Should the stored value `system` show Inter, including on your installed app? | F3 | Yes |
 | Inter needs more weights. May Claude download the Inter font file from its official release? | F3 | Yes |
 | Sidebar H has no design for switched-off modules (a missing tile). Reflow the remaining tiles? | F7 | Yes |

@@ -3,8 +3,19 @@ export interface AccentPreset {
   hex: string;
 }
 
+/** The accent that follows the theme: tokens.css has a light and a dark shade of it. */
+export const DEFAULT_ACCENT = '#2F96E0';
+
+// The default before this one. New and reset settings still store it, so it also means "not chosen".
+const EARLIER_DEFAULT_ACCENT = '#1B88FF';
+
+export function isDefaultAccent(hex: string): boolean {
+  const value = hex.toUpperCase();
+  return value === DEFAULT_ACCENT || value === EARLIER_DEFAULT_ACCENT;
+}
+
 export const ACCENT_PRESETS: AccentPreset[] = [
-  { name: 'Royal Blue', hex: '#1B88FF' },
+  { name: 'Blue', hex: DEFAULT_ACCENT },
   { name: 'Emerald', hex: '#27AE60' },
   { name: 'Coral', hex: '#E74C3C' },
   { name: 'Violet', hex: '#8E44AD' },
@@ -41,30 +52,47 @@ function adjustBrightness(hex: string, percent: number): string {
   return `#${r}${g}${b}`;
 }
 
+/** The tokens a chosen accent replaces. */
+const ACCENT_TOKENS = [
+  '--accent',
+  '--accent-hover',
+  '--accent-active',
+  '--accent-muted',
+  '--accent-border',
+  '--surface-selected',
+  '--surface-active',
+  '--text-link',
+  '--text-on-accent',
+] as const;
+
 /**
- * Applies runtime accent color and computes derived tokens:
- * --accent, --accent-hover, --accent-active, --accent-muted, --accent-border
+ * Applies runtime accent color. The default accent (or a value that is not a colour) leaves the tokens
+ * to tokens.css, which differ between light and dark. Any other accent replaces them in both.
  */
 export function applyAccentColor(hex: string): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
 
-  const validHex = /^#[0-9A-Fa-f]{6}$/.test(hex) ? hex : '#1B88FF';
-  const rgb = hexToRgb(validHex) || { r: 27, g: 136, b: 255 };
+  const rgb = /^#[0-9A-Fa-f]{6}$/.test(hex) && !isDefaultAccent(hex) ? hexToRgb(hex) : null;
+  if (!rgb) {
+    for (const token of ACCENT_TOKENS) root.style.removeProperty(token);
+    return;
+  }
 
-  const hover = adjustBrightness(validHex, -10);
-  const active = adjustBrightness(validHex, -20);
   const muted = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.12)`;
-  const border = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.30)`;
-
-  root.style.setProperty('--accent', validHex);
-  root.style.setProperty('--accent-hover', hover);
-  root.style.setProperty('--accent-active', active);
-  root.style.setProperty('--accent-muted', muted);
-  root.style.setProperty('--accent-border', border);
-  root.style.setProperty('--surface-selected', muted);
-  root.style.setProperty('--surface-active', `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.07)`);
-  root.style.setProperty('--text-link', validHex);
+  const values: Record<(typeof ACCENT_TOKENS)[number], string> = {
+    '--accent': hex,
+    '--accent-hover': adjustBrightness(hex, -10),
+    '--accent-active': adjustBrightness(hex, -20),
+    '--accent-muted': muted,
+    '--accent-border': `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.30)`,
+    '--surface-selected': muted,
+    '--surface-active': `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.07)`,
+    '--text-link': hex,
+    // The default dark accent is pale and takes dark text; a chosen accent keeps white text.
+    '--text-on-accent': '#FFFFFF',
+  };
+  for (const token of ACCENT_TOKENS) root.style.setProperty(token, values[token]);
 }
 
 /**

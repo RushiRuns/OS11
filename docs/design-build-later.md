@@ -94,7 +94,7 @@ Seen in the running app, in the foundation screenshots (28 November 2026). Cause
 
 - **Sidebar, tag counts:** they change with the open screen. With three sample tasks tagged `#errands`, My Day shows 1 and Inbox shows 2.
 - **Completed:** the number beside the title is 0 while the section under it lists four tasks.
-- **My Day:** while the scheduler or suggestions panel is open, the icon on its blue button can hardly be seen.
+- **My Day (fixed with F2, 28 November 2026):** while the scheduler or suggestions panel was open, the icon on its blue button could hardly be seen.
 
 ## Not designed yet
 

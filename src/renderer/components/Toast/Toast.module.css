@@ -87,7 +87,7 @@
 
 .actionButton:hover {
   background-color: var(--accent, #6366f1);
-  color: #ffffff;
+  color: var(--text-on-accent);
 }
 
 .closeButton {

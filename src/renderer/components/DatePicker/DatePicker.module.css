@@ -155,7 +155,7 @@
 
 .dayCellSelected {
   background: var(--accent) !important;
-  color: #ffffff !important;
+  color: var(--text-on-accent) !important;
   font-weight: 600;
 }
 

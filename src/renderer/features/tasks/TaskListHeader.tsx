@@ -275,7 +275,7 @@ export function TaskListHeader({
                 <Button
                   variant={isSchedulerOpen ? 'primary' : 'ghost'}
                   size="sm"
-                  className={styles.iconBtn}
+                  className={`${styles.iconBtn} ${isSchedulerOpen ? styles.iconBtnOn : ''}`}
                   onClick={onToggleScheduler}
                   aria-label="Toggle scheduler panel"
                 >
@@ -306,7 +306,7 @@ export function TaskListHeader({
                 <Button
                   variant={isSuggestionsOpen ? 'primary' : 'ghost'}
                   size="sm"
-                  className={styles.iconBtn}
+                  className={`${styles.iconBtn} ${isSuggestionsOpen ? styles.iconBtnOn : ''}`}
                   onClick={onToggleSuggestions}
                   aria-label="Toggle suggestions"
                 >

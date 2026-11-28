@@ -78,7 +78,7 @@
 
 .variantDanger:hover:not(:disabled) {
   background-color: var(--color-danger);
-  color: var(--text-on-accent);
+  color: var(--text-on-danger);
 }
 
 .variantDanger:active:not(:disabled) {

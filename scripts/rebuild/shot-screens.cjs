@@ -32,6 +32,8 @@ async function run() {
   const { app, data } = await start();
   try {
     let win = await mainWindow(app);
+    // The app then shows its screens without fading them in, so none is caught half-drawn.
+    await win.emulateMedia({ reducedMotion: 'reduce' });
     const today = new Date();
     // The app's pages see 10:30 today, so that clock times do not differ between two runs.
     await win.clock.setFixedTime(

@@ -3,6 +3,8 @@ import { invoke } from '../../services/ipc.js';
 import { IPC } from '@shared/ipc-channels.js';
 import {
   ACCENT_PRESETS,
+  DEFAULT_ACCENT,
+  isDefaultAccent,
   applyAccentColor,
   applyTheme,
   applyDensity,
@@ -13,8 +15,8 @@ import styles from './SettingsView.module.css';
 
 export function AppearanceSettings(): React.ReactElement {
   const [theme, setThemeState] = useState<'auto' | 'light' | 'dark' | 'system'>('auto');
-  const [accentColor, setAccentColorState] = useState('#1B88FF');
-  const [customHex, setCustomHex] = useState('#1B88FF');
+  const [accentColor, setAccentColorState] = useState(DEFAULT_ACCENT);
+  const [customHex, setCustomHex] = useState(DEFAULT_ACCENT);
   const [fontFamily, setFontFamilyState] = useState('Inter');
   const [fontSize, setFontSizeState] = useState('md');
   const [density, setDensityState] = useState<'compact' | 'comfortable' | 'spacious'>('comfortable');
@@ -28,8 +30,10 @@ export function AppearanceSettings(): React.ReactElement {
         if (res) {
           if (res.theme) setThemeState(res.theme as 'auto');
           if (res.accent_color) {
-            setAccentColorState(String(res.accent_color));
-            setCustomHex(String(res.accent_color));
+            const stored = String(res.accent_color);
+            const shown = isDefaultAccent(stored) ? DEFAULT_ACCENT : stored;
+            setAccentColorState(shown);
+            setCustomHex(shown);
           }
           if (res.font_family) setFontFamilyState(String(res.font_family));
           if (res.font_size) setFontSizeState(String(res.font_size));

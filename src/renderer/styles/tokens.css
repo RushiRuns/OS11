@@ -15,6 +15,7 @@
    LIGHT MODE (default)
    ============================================================ */
 :root {
+  color-scheme: light;
   /* ----------------------------------------------------------
      SURFACES
      Four-layer system. 0 = main content, 1 = sidebar/panel,
@@ -22,12 +23,12 @@
      Think of it as: 0 is the brightest (whitest) surface.
      ---------------------------------------------------------- */
   --surface-base: #ffffff; /* Main content area */
-  --surface-sidebar: #f6f6f6; /* Sidebar, secondary panes */
-  --surface-raised: #fafaf8; /* Cards hovering above base */
+  --surface-sidebar: #f5f4f2; /* Sidebar, secondary panes */
+  --surface-raised: #f5f4f2; /* Cards hovering above base */
   --surface-overlay: #ffffff; /* Dropdowns, popovers, modals */
-  --surface-hover: rgba(0, 0, 0, 0.04); /* Generic hover background */
-  --surface-selected: rgba(27, 136, 255, 0.1); /* Selected sidebar item */
-  --surface-active: rgba(27, 136, 255, 0.07); /* Active / pressed state */
+  --surface-hover: rgba(0, 0, 0, 0.05); /* Generic hover background */
+  --surface-selected: rgba(47, 150, 224, 0.14); /* Selected sidebar item */
+  --surface-active: rgba(47, 150, 224, 0.14); /* Active / pressed state */
 
   /* Main Pane Background */
   --surface-main: var(--surface-base);
@@ -43,12 +44,12 @@
 
   /* Profile row & menu */
   --surface-profile-hover: rgba(0, 0, 0, 0.05);
-  --border-avatar: rgba(0, 0, 0, 0.09);
+  --border-avatar: rgba(0, 0, 0, 0.08);
   --radius-avatar-tile: 10px;
   --radius-profile-row: 12px;
   --radius-profile-menu-item: 7px;
   --height-profile-menu-item: 30px;
-  --surface-profile-menu-hover: rgba(0, 0, 0, 0.06);
+  --surface-profile-menu-hover: rgba(0, 0, 0, 0.05);
   --width-profile-menu: 200px;
   --motion-popover: 150ms;
   --motion-menu-hover: 120ms;
@@ -57,9 +58,9 @@
   --size-chevron: 14px;
 
   /* Pomodoro Titlebar Pill */
-  --pomodoro-pill-border: rgba(27, 136, 255, 0.32);
-  --pomodoro-pill-bg: rgba(27, 136, 255, 0.13);
-  --pomodoro-pill-text: #0070e0;
+  --pomodoro-pill-border: rgba(47, 150, 224, 0.45);
+  --pomodoro-pill-bg: rgba(47, 150, 224, 0.14);
+  --pomodoro-pill-text: #1b73b3;
   --size-pill-dot: 6px;
   --motion-pill-pulse: 2s;
 
@@ -68,34 +69,35 @@
      Three-tier hierarchy. Use t1 for primary content,
      t2 for supporting/metadata, t3 for placeholder/disabled.
      ---------------------------------------------------------- */
-  --text-primary: #1a1918; /* Task titles, main labels */
-  --text-secondary: #6c6b69; /* Metadata, dates, subtitles */
-  --text-tertiary: #aeadab; /* Tags (resting), placeholders */
-  --text-placeholder: #c8c7c5; /* Input placeholder text */
+  --text-primary: #1d1d1f; /* Task titles, main labels */
+  --text-secondary: #5e5e5e; /* Metadata, dates, subtitles */
+  --text-tertiary: #6b6b6b; /* Tags (resting), placeholders */
+  --text-placeholder: #6b6b6b; /* Input placeholder text */
   --text-on-accent: #ffffff; /* Text placed on accent-colored bg */
-  --text-link: #1b88ff; /* Inline links */
-  --text-disabled: #d0cfce; /* Disabled state */
+  --text-link: #1b73b3; /* Inline links */
+  --text-disabled: rgba(0, 0, 0, 0.3); /* Disabled state */
 
   /* ----------------------------------------------------------
      ACCENT — the single interactive color
-     Slightly more vivid than iOS #007AFF so it reads
-     well on non-retina Windows/Linux displays.
+     Wrriter's blue, from the design. A custom accent chosen
+     in Settings replaces these (utils/theme.ts).
      ---------------------------------------------------------- */
-  --accent: #1b88ff;
-  --accent-hover: #0070e0;
-  --accent-active: #005dc0;
-  --accent-muted: rgba(27, 136, 255, 0.12); /* Background tint */
-  --accent-border: rgba(27, 136, 255, 0.3); /* Border tint */
+  --accent: #2f96e0;
+  --accent-hover: #2a8ad8;
+  --accent-active: #1b73b3;
+  --accent-muted: rgba(47, 150, 224, 0.14); /* Background tint */
+  --accent-border: rgba(47, 150, 224, 0.45); /* Border tint */
 
   /* ----------------------------------------------------------
      STATUS COLORS
      ---------------------------------------------------------- */
-  --color-success: #27ae60;
-  --color-success-muted: rgba(39, 174, 96, 0.12);
+  --color-success: #2e8b57;
+  --color-success-muted: rgba(46, 139, 87, 0.14);
   --color-warning: #f39c12;
   --color-warning-muted: rgba(243, 156, 18, 0.12);
   --color-danger: #e74c3c;
   --color-danger-muted: rgba(231, 76, 60, 0.12);
+  --text-on-danger: #ffffff; /* Text placed on a danger-colored bg */
   --color-info: #3498db;
   --color-info-muted: rgba(52, 152, 219, 0.12);
   --color-star: #f4b942; /* Star / importance flag — never accent or danger */
@@ -134,9 +136,9 @@
      BORDERS & DIVIDERS
      Prefer subtle — most Things-style dividers are barely there.
      ---------------------------------------------------------- */
-  --border-subtle: rgba(0, 0, 0, 0.06);
-  --border-default: rgba(0, 0, 0, 0.09);
-  --border-strong: rgba(0, 0, 0, 0.15);
+  --border-subtle: rgba(0, 0, 0, 0.08);
+  --border-default: rgba(0, 0, 0, 0.14);
+  --border-strong: rgba(0, 0, 0, 0.24);
   --border-accent: var(--accent);
   --border-danger: var(--color-danger);
 
@@ -160,7 +162,7 @@
   --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.18);
 
   /* Focus ring — shown on keyboard navigation only */
-  --shadow-focus: 0 0 0 3px rgba(27, 136, 255, 0.3);
+  --shadow-focus: 0 0 0 3px rgba(47, 150, 224, 0.3);
 
   /* ----------------------------------------------------------
      BORDER RADIUS
@@ -290,7 +292,7 @@
   /* Checkbox */
   --checkbox-size: 20px;
   --checkbox-border-width: 1.5px;
-  --checkbox-border: rgba(0, 0, 0, 0.28);
+  --checkbox-border: rgba(0, 0, 0, 0.32);
 
   /* Goals (OKR Model) */
   --goal-row-height: var(--task-height-cozy);
@@ -354,35 +356,36 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --surface-base: #1c1c1c;
-    --surface-sidebar: #2a2a2a;
-    --surface-raised: #252427;
-    --surface-overlay: #2a2930;
-    --surface-hover: rgba(255, 255, 255, 0.05);
-    --surface-selected: rgba(77, 163, 255, 0.15);
-    --surface-active: rgba(77, 163, 255, 0.1);
+    color-scheme: dark;
+    --surface-base: #232323;
+    --surface-sidebar: #2b2b2b;
+    --surface-raised: #2e2e2e;
+    --surface-overlay: #353535;
+    --surface-hover: rgba(255, 255, 255, 0.06);
+    --surface-selected: rgba(91, 184, 242, 0.18);
+    --surface-active: rgba(91, 184, 242, 0.18);
 
     /* Main Pane Background */
-    --surface-main: #1c1c1c;
+    --surface-main: #232323;
     --surface-main-glow: transparent;
     --surface-main-vignette: transparent;
     --background-main: var(--surface-main);
 
     /* Glass Popover */
-    --surface-glass: rgba(38, 37, 44, 0.74);
-    --border-glass: rgba(255, 255, 255, 0.1);
+    --surface-glass: #353535;
+    --border-glass: rgba(255, 255, 255, 0.08);
     --blur-glass: 20px;
     --shadow-popover-glass:
       0 14px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 
     /* Profile row & menu */
-    --surface-profile-hover: rgba(255, 255, 255, 0.07);
-    --border-avatar: rgba(255, 255, 255, 0.09);
+    --surface-profile-hover: rgba(255, 255, 255, 0.06);
+    --border-avatar: rgba(255, 255, 255, 0.08);
     --radius-avatar-tile: 10px;
     --radius-profile-row: 12px;
     --radius-profile-menu-item: 7px;
     --height-profile-menu-item: 30px;
-    --surface-profile-menu-hover: rgba(255, 255, 255, 0.08);
+    --surface-profile-menu-hover: rgba(255, 255, 255, 0.06);
     --width-profile-menu: 200px;
     --motion-popover: 150ms;
     --motion-menu-hover: 120ms;
@@ -391,28 +394,28 @@
     --size-chevron: 14px;
 
     /* Pomodoro Titlebar Pill */
-    --pomodoro-pill-border: rgba(77, 163, 255, 0.32);
-    --pomodoro-pill-bg: rgba(77, 163, 255, 0.13);
-    --pomodoro-pill-text: #8ac4ff;
+    --pomodoro-pill-border: rgba(91, 184, 242, 0.45);
+    --pomodoro-pill-bg: rgba(91, 184, 242, 0.18);
+    --pomodoro-pill-text: #8cd0f8;
     --size-pill-dot: 6px;
     --motion-pill-pulse: 2s;
 
-    --text-primary: #f0eff0;
-    --text-secondary: #8c8b90;
-    --text-tertiary: #4e4d52;
-    --text-placeholder: #3a3940;
-    --text-on-accent: #ffffff;
-    --text-link: #4da3ff;
-    --text-disabled: #3a3940;
+    --text-primary: #f2f2f2;
+    --text-secondary: #a6a6a6;
+    --text-tertiary: #9c9c9c;
+    --text-placeholder: #9c9c9c;
+    --text-on-accent: #062235;
+    --text-link: #8cd0f8;
+    --text-disabled: rgba(255, 255, 255, 0.3);
 
-    --accent: #4da3ff;
-    --accent-hover: #6fb5ff;
-    --accent-active: #3090ee;
-    --accent-muted: rgba(77, 163, 255, 0.15);
-    --accent-border: rgba(77, 163, 255, 0.3);
+    --accent: #5bb8f2;
+    --accent-hover: #3391e3;
+    --accent-active: #8cd0f8;
+    --accent-muted: rgba(91, 184, 242, 0.18);
+    --accent-border: rgba(91, 184, 242, 0.45);
 
-    --color-success: #36cc6a;
-    --color-success-muted: rgba(54, 204, 106, 0.12);
+    --color-success: #52cdaa;
+    --color-success-muted: rgba(82, 205, 170, 0.18);
     --color-warning: #ffca28;
     --color-warning-muted: rgba(255, 202, 40, 0.12);
     --color-danger: #ff5252;
@@ -436,10 +439,10 @@
     --tag-lavender: #9fa8da;
     --tag-gray: #b0bec5;
 
-    --border-subtle: rgba(255, 255, 255, 0.05);
-    --border-default: rgba(255, 255, 255, 0.08);
-    --border-strong: rgba(255, 255, 255, 0.14);
-    --checkbox-border: rgba(255, 255, 255, 0.32);
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --border-default: rgba(255, 255, 255, 0.14);
+    --border-strong: rgba(255, 255, 255, 0.24);
+    --checkbox-border: rgba(255, 255, 255, 0.36);
 
     --scrollbar-thumb: rgba(255, 255, 255, 0.16);
     --scrollbar-thumb-hover: rgba(255, 255, 255, 0.32);
@@ -454,39 +457,40 @@
     --card-overdue: #f87171;
     --card-ring: #334155;
 
-    --shadow-focus: 0 0 0 3px rgba(77, 163, 255, 0.3);
+    --shadow-focus: 0 0 0 3px rgba(91, 184, 242, 0.3);
   }
 }
 
 [data-theme='dark'] {
-  --surface-base: #1c1c1c;
-  --surface-sidebar: #2a2a2a;
-  --surface-raised: #252427;
-  --surface-overlay: #2a2930;
-  --surface-hover: rgba(255, 255, 255, 0.05);
-  --surface-selected: rgba(77, 163, 255, 0.15);
-  --surface-active: rgba(77, 163, 255, 0.1);
+  color-scheme: dark;
+  --surface-base: #232323;
+  --surface-sidebar: #2b2b2b;
+  --surface-raised: #2e2e2e;
+  --surface-overlay: #353535;
+  --surface-hover: rgba(255, 255, 255, 0.06);
+  --surface-selected: rgba(91, 184, 242, 0.18);
+  --surface-active: rgba(91, 184, 242, 0.18);
 
   /* Main Pane Background */
-  --surface-main: #1c1c1c;
+  --surface-main: #232323;
   --surface-main-glow: transparent;
   --surface-main-vignette: transparent;
   --background-main: var(--surface-main);
 
   /* Glass Popover */
-  --surface-glass: rgba(38, 37, 44, 0.74);
-  --border-glass: rgba(255, 255, 255, 0.1);
+  --surface-glass: #353535;
+  --border-glass: rgba(255, 255, 255, 0.08);
   --blur-glass: 20px;
   --shadow-popover-glass: 0 14px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 
   /* Profile row & menu */
-  --surface-profile-hover: rgba(255, 255, 255, 0.07);
-  --border-avatar: rgba(255, 255, 255, 0.09);
+  --surface-profile-hover: rgba(255, 255, 255, 0.06);
+  --border-avatar: rgba(255, 255, 255, 0.08);
   --radius-avatar-tile: 10px;
   --radius-profile-row: 12px;
   --radius-profile-menu-item: 7px;
   --height-profile-menu-item: 30px;
-  --surface-profile-menu-hover: rgba(255, 255, 255, 0.08);
+  --surface-profile-menu-hover: rgba(255, 255, 255, 0.06);
   --width-profile-menu: 200px;
   --motion-popover: 150ms;
   --motion-menu-hover: 120ms;
@@ -495,28 +499,28 @@
   --size-chevron: 14px;
 
   /* Pomodoro Titlebar Pill */
-  --pomodoro-pill-border: rgba(77, 163, 255, 0.32);
-  --pomodoro-pill-bg: rgba(77, 163, 255, 0.13);
-  --pomodoro-pill-text: #8ac4ff;
+  --pomodoro-pill-border: rgba(91, 184, 242, 0.45);
+  --pomodoro-pill-bg: rgba(91, 184, 242, 0.18);
+  --pomodoro-pill-text: #8cd0f8;
   --size-pill-dot: 6px;
   --motion-pill-pulse: 2s;
 
-  --text-primary: #f0eff0;
-  --text-secondary: #8c8b90;
-  --text-tertiary: #4e4d52;
-  --text-placeholder: #3a3940;
-  --text-on-accent: #ffffff;
-  --text-link: #4da3ff;
-  --text-disabled: #3a3940;
+  --text-primary: #f2f2f2;
+  --text-secondary: #a6a6a6;
+  --text-tertiary: #9c9c9c;
+  --text-placeholder: #9c9c9c;
+  --text-on-accent: #062235;
+  --text-link: #8cd0f8;
+  --text-disabled: rgba(255, 255, 255, 0.3);
 
-  --accent: #4da3ff;
-  --accent-hover: #6fb5ff;
-  --accent-active: #3090ee;
-  --accent-muted: rgba(77, 163, 255, 0.15);
-  --accent-border: rgba(77, 163, 255, 0.3);
+  --accent: #5bb8f2;
+  --accent-hover: #3391e3;
+  --accent-active: #8cd0f8;
+  --accent-muted: rgba(91, 184, 242, 0.18);
+  --accent-border: rgba(91, 184, 242, 0.45);
 
-  --color-success: #36cc6a;
-  --color-success-muted: rgba(54, 204, 106, 0.12);
+  --color-success: #52cdaa;
+  --color-success-muted: rgba(82, 205, 170, 0.18);
   --color-warning: #ffca28;
   --color-warning-muted: rgba(255, 202, 40, 0.12);
   --color-danger: #ff5252;
@@ -540,10 +544,10 @@
   --tag-lavender: #9fa8da;
   --tag-gray: #b0bec5;
 
-  --border-subtle: rgba(255, 255, 255, 0.05);
-  --border-default: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.14);
-  --checkbox-border: rgba(255, 255, 255, 0.32);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-default: rgba(255, 255, 255, 0.14);
+  --border-strong: rgba(255, 255, 255, 0.24);
+  --checkbox-border: rgba(255, 255, 255, 0.36);
 
   --scrollbar-thumb: rgba(255, 255, 255, 0.16);
   --scrollbar-thumb-hover: rgba(255, 255, 255, 0.32);
@@ -558,7 +562,7 @@
   --card-overdue: #f87171;
   --card-ring: #334155;
 
-  --shadow-focus: 0 0 0 3px rgba(77, 163, 255, 0.3);
+  --shadow-focus: 0 0 0 3px rgba(91, 184, 242, 0.3);
 }
 
 /* ============================================================

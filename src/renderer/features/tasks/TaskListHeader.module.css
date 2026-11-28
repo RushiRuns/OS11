@@ -61,6 +61,12 @@
   color: var(--text-primary);
 }
 
+/* A panel button whose panel is open sits on the accent. */
+.iconBtnOn,
+.iconBtnOn:hover {
+  color: var(--text-on-accent);
+}
+
 /* Expanded Filter Bar */
 .filterBar {
   display: flex;
