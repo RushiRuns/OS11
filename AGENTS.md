@@ -37,7 +37,14 @@ You work from one written plan at a time, in `docs/rebuild/plans/`. Follow these
 Reply with exactly these headings:
 
 - **Files changed**: the output of `git status --short`.
-- **Checks**: every command from "Done when", with its real output summary.
+- **Checks**: every check from "Done when", in the plan's order, reported as described below.
 - **Not done**: any step or check you could not complete, and why. Write "Nothing" only if that is true.
+
+How to report each check:
+
+- A command: write the command exactly as you ran it, then paste what the terminal printed, unchanged, in a code block. If it printed more than 15 lines, paste the last 15. If it printed nothing, write `(no output)` and the exit code.
+- Pasted output is a copy. Do not retype, shorten, tidy or summarise it, and do not put your own words inside the code block.
+- A picture comparison: name each file you opened and say what you saw in it. If you did not open it, say so.
+- After the code block you may add one line saying whether it matches the plan. Mention no tool, file, number, time or result that is not in the pasted output or in a picture you opened.
 
 Never say a check passed unless you ran it and saw it pass.

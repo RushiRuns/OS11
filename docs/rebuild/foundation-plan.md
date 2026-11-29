@@ -1,6 +1,6 @@
 # Foundation plan (Claude's work)
 
-Written 27 November 2026. The shared pieces every screen needs. Claude builds these before Antigravity restyles whole screens. F1 to F4 were built on 28 November 2026; nothing else here has been built.
+Written 27 November 2026. The shared pieces every screen needs. Claude builds these before Antigravity restyles whole screens. F1 to F4 were built on 28 November 2026 and F5 on 29 November 2026; nothing else here has been built.
 
 Rules for every step: look only, no new behaviour; light and dark; build, tests and screenshots pass; the owner reviews before it's committed.
 
@@ -36,7 +36,7 @@ F5 is split into small plans:
 | Empty state | Done: [plans/01-empty-state.md](plans/01-empty-state.md) |
 | Toast | No plan needed: its board `toast-complete-1340` is a copy of the app's toast. The toast with "Complete all" is new behaviour |
 | Menus | Done: [plans/03-menus.md](plans/03-menus.md), passed review 29 November 2026. The boards' task, area, project and tag menus have no shadow; the newer goal menus have one. The plan follows the first |
-| Dialog (shared shell and prompt) | [plans/04-dialog.md](plans/04-dialog.md), written 29 November 2026. The panel keeps its colour in dark: the design is darker, but fields in the other dialogs would disappear into it until those are restyled |
+| Dialog (shared shell and prompt) | Done: [plans/04-dialog.md](plans/04-dialog.md), passed review 29 November 2026. The panel keeps its colour in dark: the design is darker, but fields in the other dialogs would disappear into it until those are restyled |
 
 Left out of the menu plan: emoji icons in the right-click menus, the "Due date" row, the wider task menu and the sidebar's profile menu.
 
