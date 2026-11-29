@@ -254,7 +254,7 @@ export function TaskContextMenu({
     if (!position) return;
 
     const estimatedWidth = 220;
-    const estimatedHeight = 270;
+    const estimatedHeight = menuRef.current?.offsetHeight ?? 270;
     const padding = 10;
 
     let posX = position.x;

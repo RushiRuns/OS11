@@ -11,11 +11,10 @@
 .menu {
   position: fixed;
   width: 220px;
-  background-color: var(--surface-raised);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg, 12px);
-  box-shadow: var(--shadow-high);
-  padding: var(--space-1) 0;
+  background-color: var(--surface-overlay);
+  border: 1px solid var(--border-default);
+  border-radius: var(--menu-radius);
+  padding: var(--menu-padding);
   display: flex;
   flex-direction: column;
   z-index: calc(var(--z-dropdown, 100) + 1);
@@ -36,11 +35,14 @@
 
 .item {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
-  gap: var(--space-2);
-  padding: 6px var(--space-3);
+  gap: var(--menu-item-gap);
+  height: var(--menu-item-height);
+  padding: 0 var(--menu-item-padding);
+  border-radius: var(--menu-item-radius);
   font-family: var(--font-body);
-  font-size: var(--text-xs);
+  font-size: var(--text-base);
   color: var(--text-primary);
   background: transparent;
   border: none;
@@ -56,17 +58,14 @@
   background-color: var(--surface-hover);
 }
 
-.itemDanger {
-  color: var(--color-error);
-}
-
-.itemDanger:hover {
-  background-color: rgba(239, 68, 68, 0.12);
+.itemDanger,
+.itemDanger .itemIcon {
+  color: var(--color-danger);
 }
 
 .itemIcon {
-  width: 16px;
-  height: 16px;
+  width: var(--menu-icon-size);
+  height: var(--menu-icon-size);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -75,8 +74,8 @@
 }
 
 .itemIconSvg {
-  width: 15px;
-  height: 15px;
+  width: var(--menu-icon-size);
+  height: var(--menu-icon-size);
 }
 
 .itemLabel {
@@ -97,44 +96,38 @@
 }
 
 .divider {
+  flex-shrink: 0;
   height: 1px;
   background-color: var(--border-subtle);
-  margin: 4px 0;
+  margin: var(--menu-separator-gap) var(--menu-separator-inset);
 }
 
 /* Priority flag icon row */
 .priorityRow {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
-  padding: 4px var(--space-3);
-  gap: 6px;
+  padding: 0 var(--space-1);
 }
 
 .priorityFlagBtn {
-  flex: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 28px;
-  border-radius: var(--radius-sm, 6px);
-  border: 1px solid var(--border-subtle);
-  background: var(--surface-base);
+  width: var(--menu-priority-width);
+  height: var(--menu-item-height);
+  border-radius: var(--menu-item-radius);
+  border: none;
+  background: transparent;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast);
   padding: 0;
 }
 
-.priorityFlagBtn:hover {
-  background: var(--surface-hover);
-  border-color: var(--border-strong, var(--border-subtle));
-  transform: translateY(-1px);
-}
-
+.priorityFlagBtn:hover,
 .priorityFlagBtnActive {
-  background: var(--surface-active, rgba(255, 255, 255, 0.08));
-  border-color: currentColor;
-  box-shadow: 0 0 0 1px currentColor;
+  background: var(--surface-hover);
 }
 
 .flagIcon {
@@ -149,11 +142,10 @@
   width: 210px;
   max-height: 280px;
   overflow-y: auto;
-  background-color: var(--surface-raised);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg, 12px);
-  box-shadow: var(--shadow-high);
-  padding: var(--space-1) 0;
+  background-color: var(--surface-overlay);
+  border: 1px solid var(--border-default);
+  border-radius: var(--menu-radius);
+  padding: var(--menu-padding);
   display: flex;
   flex-direction: column;
   z-index: calc(var(--z-dropdown, 100) + 2);
@@ -161,5 +153,6 @@
 }
 
 .subNestedItem {
-  padding-left: 28px;
+  padding-left: var(--menu-nested-indent);
+  color: var(--text-secondary);
 }

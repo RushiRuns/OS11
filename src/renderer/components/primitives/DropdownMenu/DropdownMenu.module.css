@@ -1,10 +1,9 @@
 .content {
   min-width: 160px;
   background-color: var(--surface-overlay);
-  border-radius: var(--radius-md);
-  padding: var(--space-1);
-  box-shadow: var(--shadow-md);
-  border: 1px solid var(--border-subtle);
+  border-radius: var(--menu-radius);
+  padding: var(--menu-padding);
+  border: 1px solid var(--border-default);
   z-index: var(--z-dropdown);
   animation-duration: var(--motion-fast);
   animation-timing-function: var(--ease-out);
@@ -19,13 +18,14 @@
 }
 
 .item {
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   color: var(--text-primary);
-  border-radius: var(--radius-sm);
+  border-radius: var(--menu-item-radius);
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
+  gap: var(--menu-item-gap);
+  height: var(--menu-item-height);
+  padding: 0 var(--menu-item-padding);
   position: relative;
   user-select: none;
   outline: none;
@@ -45,23 +45,29 @@
 
 /* Compact variant — used by inline-header selectors (e.g. Group By pill) */
 .itemCompact {
+  height: auto;
   font-size: var(--text-xs);
   padding: var(--space-1) var(--space-3);
 }
 
-.itemDanger {
+.item svg {
+  color: var(--text-secondary);
+}
+
+.itemDanger,
+.itemDanger svg {
   color: var(--color-danger);
 }
 
 .itemDanger[data-highlighted] {
-  background-color: var(--color-danger-muted);
+  background-color: var(--surface-hover);
   color: var(--color-danger);
 }
 
 .separator {
   height: 1px;
   background-color: var(--border-subtle);
-  margin: var(--space-1);
+  margin: var(--menu-separator-gap) var(--menu-separator-inset);
 }
 
 @keyframes slideDownAndFade {

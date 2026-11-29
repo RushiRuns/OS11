@@ -118,7 +118,7 @@ export function ProjectContextMenu({
           onMouseEnter={() => setShowAreaSubmenu(true)}
           onClick={() => setShowAreaSubmenu((v) => !v)}
         >
-          <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--menu-item-gap)' }}>
             <span>📁</span>
             <span>Move to Area</span>
           </span>

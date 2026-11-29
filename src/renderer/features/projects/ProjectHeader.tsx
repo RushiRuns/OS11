@@ -357,7 +357,7 @@ export function ProjectHeader({
                 onMouseEnter={() => setIsExportSubmenuOpen(true)}
                 onClick={() => setIsExportSubmenuOpen((v) => !v)}
               >
-                <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--menu-item-gap)' }}>
                   <span>📥</span>
                   <span>Export</span>
                 </span>

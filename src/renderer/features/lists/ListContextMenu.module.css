@@ -9,14 +9,12 @@
   position: fixed;
   z-index: 1000;
   min-width: 180px;
-  background-color: var(--surface-raised);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-floating);
-  padding: var(--space-1);
+  background-color: var(--surface-overlay);
+  border: 1px solid var(--border-default);
+  border-radius: var(--menu-radius);
+  padding: var(--menu-padding);
   display: flex;
   flex-direction: column;
-  gap: var(--space-0-5);
   animation: fadeIn 100ms var(--ease-out);
 }
 
@@ -34,13 +32,13 @@
 .menuItem {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--menu-item-gap);
   width: 100%;
-  height: 28px;
-  padding: 0 var(--space-2);
+  height: var(--menu-item-height);
+  padding: 0 var(--menu-item-padding);
   background: transparent;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--menu-item-radius);
   color: var(--text-primary);
   font-family: var(--font-body);
   font-size: var(--text-base);
@@ -54,12 +52,22 @@
   background-color: var(--surface-hover);
 }
 
-.menuItemDanger {
+.menuItemDanger,
+.deleteItem {
   color: var(--color-danger);
 }
 
-.menuItemDanger:hover:not(:disabled) {
-  background-color: rgba(235, 87, 87, 0.12) !important;
+.itemIcon {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  width: var(--menu-icon-size);
+  color: var(--text-secondary);
+}
+
+.menuItemDanger .itemIcon,
+.deleteItem .itemIcon {
+  color: inherit;
 }
 
 .menuItem:disabled {
@@ -70,7 +78,7 @@
 .separator {
   height: 1px;
   background-color: var(--border-subtle);
-  margin: var(--space-0-5) 0;
+  margin: var(--menu-separator-gap) var(--menu-separator-inset);
 }
 
 .submenuTrigger {
