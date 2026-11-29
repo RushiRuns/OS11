@@ -33,17 +33,20 @@
   display: flex;
   justify-content: flex-end;
   gap: var(--space-2);
-  margin-top: var(--space-2);
+  margin: var(--space-0-5) calc(-1 * var(--dialog-padding)) calc(-1 * var(--dialog-padding-bottom));
+  padding: var(--dialog-footer-padding-y) var(--dialog-footer-padding-x);
+  border-top: 1px solid var(--border-subtle);
 }
 
 .cancelBtn {
-  height: 36px;
-  padding: 0 var(--space-4);
+  height: var(--dialog-button-height);
+  padding: 0 var(--dialog-button-padding);
   background: transparent;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  border: none;
+  border-radius: var(--dialog-button-radius);
   color: var(--text-secondary);
-  font-size: var(--text-sm);
+  font-size: var(--dialog-text-size);
+  font-weight: var(--weight-medium);
   cursor: pointer;
   transition: background-color var(--transition-fast), color var(--transition-fast);
 }
@@ -54,18 +57,13 @@
 }
 
 .submitBtn {
-  height: 36px;
-  padding: 0 var(--space-4);
-  background-color: var(--accent);
+  height: var(--dialog-button-height);
+  padding: 0 var(--dialog-button-padding);
+  background-color: var(--accent-active);
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--dialog-button-radius);
   color: var(--text-on-accent);
-  font-size: var(--text-sm);
-  font-weight: 500;
+  font-size: var(--dialog-text-size);
+  font-weight: var(--weight-semibold);
   cursor: pointer;
-  transition: background-color var(--transition-fast);
-}
-
-.submitBtn:hover {
-  background-color: var(--accent-hover);
 }

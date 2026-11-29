@@ -279,6 +279,25 @@
   --menu-separator-inset: 3px;
   --menu-priority-width: 34px;
   --menu-nested-indent: 34px;
+
+  /* Dialogs */
+  --dialog-radius: 14px;
+  --dialog-padding: 22px;
+  --dialog-padding-bottom: 18px;
+  --dialog-title-size: 17px;
+  --dialog-title-leading: 24px;
+  --dialog-title-weight: 650;
+  --dialog-text-size: 13.5px;
+  --dialog-text-leading: 21px;
+  --dialog-close-size: 28px;
+  --dialog-close-radius: 7px;
+  --dialog-footer-padding-y: 14px;
+  --dialog-footer-padding-x: 20px;
+  --dialog-button-height: 34px;
+  --dialog-button-padding: 14px;
+  --dialog-button-radius: 8px;
+  --dialog-scrim: rgba(0, 0, 0, 0.28);
+  --dialog-shadow: 0 24px 64px -20px rgba(0, 0, 0, 0.32), 0 4px 14px rgba(0, 0, 0, 0.08);
   --checkbox-size-sm: 16px;         /* subtask checkbox */
   --planned-calendar-width: 240px;
   --planned-header-height: 32px;
@@ -467,6 +486,8 @@
     --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.5);
     --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.6);
     --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.7);
+    --dialog-scrim: rgba(0, 0, 0, 0.52);
+    --dialog-shadow: 0 24px 64px -16px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.35);
 
     --card-time: #38bdf8;
     --card-overdue: #f87171;
@@ -572,6 +593,8 @@
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.5);
   --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.6);
   --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.7);
+  --dialog-scrim: rgba(0, 0, 0, 0.52);
+  --dialog-shadow: 0 24px 64px -16px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.35);
 
   --card-time: #38bdf8;
   --card-overdue: #f87171;
