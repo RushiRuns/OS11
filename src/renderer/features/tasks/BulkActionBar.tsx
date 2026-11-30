@@ -44,9 +44,9 @@ export function BulkActionBar(): React.ReactElement {
     idsArray.map((id) => tasksById[id]?.project_id).filter(Boolean)
   );
   const commonProjectId = activeProjectIds.size === 1 ? Array.from(activeProjectIds)[0] : null;
-  const hookActiveGroupId = commonProjectId
-    ? useViewGroupStore((state) => state.getActiveCustomGroup(`project:${commonProjectId}`))
-    : null;
+  const hookActiveGroupId = useViewGroupStore((state) =>
+    commonProjectId ? state.getActiveCustomGroup(`project:${commonProjectId}`) : null
+  );
   const activeGroupId = typeof window === 'undefined'
     ? (commonProjectId ? useViewGroupStore.getState().getActiveCustomGroup(`project:${commonProjectId}`) : null)
     : hookActiveGroupId;
