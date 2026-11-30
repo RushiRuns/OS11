@@ -40,6 +40,19 @@ F5 is split into small plans:
 
 Left out of the menu plan: emoji icons in the right-click menus, the "Due date" row, the wider task menu and the sidebar's profile menu.
 
+F6 is split into small plans, in this order:
+
+| Part | State |
+|---|---|
+| Text, spacing, checkbox outline, overdue dot | Done: [plans/05-task-row-text.md](plans/05-task-row-text.md), passed review 29 November 2026 |
+| What a row shows: tags hidden, notes icon, paperclip, subtask ring | [plans/06-task-row-contents.md](plans/06-task-row-contents.md), written 30 November 2026. The chosen boards show "1/3" all the time; the row guide says on hover. The plan follows the boards. Tags can no longer be clicked on a row. The list height estimate in `TaskList.tsx` still counts a notes line; rows are measured, so it was left |
+| Priority flag, fold arrow and hover buttons at the right (this also gives the design's row height). The test `grouped-tasks-priority-indicator` expects the left bar and will need changing | Not planned yet |
+| Selected, multi-select and drag states, and the drag preview | Not planned yet |
+
+Left out as new behaviour: the schedule box (so rows keep their times), the hover flag cycle, peek, dates typed in a title and "Complete all".
+
+Bug found on 29 November 2026, in code from before the rebuild: Ctrl+clicking a task that belongs to a project blanks the whole app (React error 310). `BulkActionBar.tsx` calls a hook only when the chosen tasks share one project. The line is also on `main` and `feat/lan-sync`. Fixed on 29 November 2026 as `df56692` on `claude/strange-cray-33200e`, not merged into any of these.
+
 ## Screenshots (F1)
 
 ```powershell

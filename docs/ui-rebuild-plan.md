@@ -58,20 +58,22 @@ Update this after every step.
 |---|---|
 | Plan agreed and saved | Saved 27 November 2026 |
 | Save current work, create Antigravity's branch `ui/rebuild` | Done 28 November 2026 (from `feat/lan-sync`, not pushed) |
-| Export the designs into the repo | Started: pictures for plans 01 to 04 only |
+| Export the designs into the repo | Started: pictures for plans 01 to 06 only |
 | Rules file for Antigravity | Written 27 November 2026: `AGENTS.md`. On 29 November 2026 it was changed to require pasted command output in reports |
-| Foundation | [rebuild/foundation-plan.md](rebuild/foundation-plan.md): F1 (screenshot tool) built and committed 28 November 2026. F2 (colours) built and committed the same day. F3 (Inter) built and committed the same day. F4 (square progress mark) built by Antigravity, reviewed and committed the same day. F5 (shared pieces) done: empty state (plan 01), menus (plan 03) and dialog (plan 04), committed 29 November 2026; the toast needed no change. F6 to F8 not built |
+| Foundation | [rebuild/foundation-plan.md](rebuild/foundation-plan.md): F1 (screenshot tool) built and committed 28 November 2026. F2 (colours) built and committed the same day. F3 (Inter) built and committed the same day. F4 (square progress mark) built by Antigravity, reviewed and committed the same day. F5 (shared pieces) done: empty state (plan 01), menus (plan 03) and dialog (plan 04), committed 29 November 2026; the toast needed no change. F6 (task row) is split into small plans; plan 05 is committed and plan 06 is written. F7 and F8 not built |
 | First test plan | [rebuild/plans/01-empty-state.md](rebuild/plans/01-empty-state.md): carried out by Antigravity, reviewed, passed and committed 28 November 2026 |
 | Plan 02, square progress mark (F4) | [rebuild/plans/02-progress-mark.md](rebuild/plans/02-progress-mark.md): carried out by Antigravity, reviewed, passed and committed 28 November 2026 |
 | Plan 03, menus (F5) | [rebuild/plans/03-menus.md](rebuild/plans/03-menus.md): written 28 November 2026; carried out by Antigravity, reviewed, passed and committed 29 November 2026 |
 | Plan 04, dialog (F5) | [rebuild/plans/04-dialog.md](rebuild/plans/04-dialog.md): written 29 November 2026; carried out by Antigravity, reviewed, passed and committed the same day |
+| Plan 05, task row text and spacing (F6) | [rebuild/plans/05-task-row-text.md](rebuild/plans/05-task-row-text.md): written 29 November 2026; carried out by Antigravity, reviewed and passed the same day, committed 30 November 2026 |
+| Plan 06, what a task row shows (F6) | [rebuild/plans/06-task-row-contents.md](rebuild/plans/06-task-row-contents.md): written and dry-run 30 November 2026, not yet given to Antigravity |
 
 ## How to hand a plan to Antigravity
 
 Open this folder in Antigravity on the branch `ui/rebuild`, set it to ask before running terminal commands, and send:
 
 ```text
-Follow AGENTS.md. Carry out docs/rebuild/plans/04-dialog.md.
+Follow AGENTS.md. Carry out docs/rebuild/plans/06-task-row-contents.md.
 ```
 
 Then bring its reply back to Claude for review before committing.
