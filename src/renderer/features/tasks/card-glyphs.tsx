@@ -38,17 +38,31 @@ export const CARD_GLYPHS = {
   ),
   clip: () => (
     <svg
-      width="11"
-      height="11"
-      viewBox="0 0 16 16"
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.6"
+      strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d="M13.2 7.2l-5.8 5.8a3.8 3.8 0 0 1-5.4-5.4l6.1-6.1a2.5 2.5 0 0 1 3.5 3.5l-6 6a1.2 1.2 0 0 1-1.7-1.7l5.4-5.4" />
+      <path d="m21.4 11.6-9.2 9.2a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.2 9.2a1.8 1.8 0 0 1-2.6-2.6l8.5-8.5" />
+    </svg>
+  ),
+  notes: () => (
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M4 6h16M4 12h16M4 18h10" />
     </svg>
   ),
   subtasks: () => (
@@ -240,3 +254,41 @@ export const CardGlyph: React.FC<CardGlyphProps> = ({ name, title, className, st
     </span>
   );
 };
+
+export interface SubtaskRingProps {
+  completed: number;
+  total: number;
+}
+
+const RING_LENGTH = 2 * Math.PI * 5;
+
+export function SubtaskRing({ completed, total }: SubtaskRingProps): React.ReactElement {
+  const filled = total > 0 ? (Math.min(completed, total) / total) * RING_LENGTH : 0;
+
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+      <circle
+        cx="7"
+        cy="7"
+        r="5"
+        fill="none"
+        stroke="currentColor"
+        strokeOpacity="0.3"
+        strokeWidth="2"
+      />
+      {filled > 0 && (
+        <circle
+          cx="7"
+          cy="7"
+          r="5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeDasharray={`${filled.toFixed(2)} ${RING_LENGTH.toFixed(2)}`}
+          transform="rotate(-90 7 7)"
+        />
+      )}
+    </svg>
+  );
+}

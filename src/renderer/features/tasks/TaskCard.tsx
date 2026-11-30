@@ -17,7 +17,7 @@ import { useListStore } from '../../stores/listStore.js';
 import { useToday } from '../../hooks/useToday.js';
 import { resolveContainerBadge, resolveSmartBadges } from './task-badges.js';
 import { formatTimeRange } from '../lists/scheduler/useSchedulerLayout.js';
-import { CardGlyph } from './card-glyphs.js';
+import { CardGlyph, SubtaskRing } from './card-glyphs.js';
 import { formatDueLabel } from './due-label.js';
 import type { Task } from '@shared/types/task.js';
 import { capitalizeFirstLetter } from '@shared/utils/index.js';
@@ -554,49 +554,7 @@ export const TaskCard = memo(function TaskCard({
       );
     }
 
-    // 5. Tags (first 2, then +N)
-    if (taskTags.length > 0) {
-      const visibleTags = taskTags.slice(0, 2);
-      const remainingCount = taskTags.length - 2;
-
-      segments.push(
-        <span key="tags" className={styles.tagsGroup}>
-          {visibleTags.map(tag => (
-            <span
-              key={tag.id}
-              className={styles.inlineTagPill}
-              role="button"
-              tabIndex={0}
-              onPointerDown={e => e.stopPropagation()}
-              onClick={e => {
-                e.stopPropagation();
-                useAppStore.getState().setActiveListId(`tag:${tag.id}`);
-              }}
-              onKeyDown={e => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  useAppStore.getState().setActiveListId(`tag:${tag.id}`);
-                }
-              }}
-              title={`Tag: #${tag.name}`}
-            >
-              #{tag.name}
-            </span>
-          ))}
-          {remainingCount > 0 && (
-            <span
-              className={styles.inlineTagMore}
-              title={taskTags.slice(2).map(t => `#${t.name}`).join(', ')}
-            >
-              +{remainingCount}
-            </span>
-          )}
-        </span>
-      );
-    }
-
-    // 6. Glyphs Group: Goal, Repeat, Clip
+    // 5. Glyphs Group: Goal, Repeat
     const trailingGlyphs: React.ReactNode[] = [];
     if (linkedKeyResult) {
       const tooltip = linkedObjective
@@ -641,19 +599,6 @@ export const TaskCard = memo(function TaskCard({
       );
     }
 
-    if (attachmentCount > 0) {
-      trailingGlyphs.push(
-        <span
-          key="clip-glyph"
-          className={styles.metaGlyph}
-          title={`${attachmentCount} attachment${attachmentCount === 1 ? '' : 's'}`}
-          aria-label={`${attachmentCount} attachment${attachmentCount === 1 ? '' : 's'}`}
-        >
-          <CardGlyph name="clip" />
-        </span>
-      );
-    }
-
     if (trailingGlyphs.length > 0) {
       segments.push(
         <span key="trailing-glyphs" className={styles.metaGlyphsGroup}>
@@ -672,11 +617,11 @@ export const TaskCard = memo(function TaskCard({
     dueInfo,
     containerBadge,
     smartBadges,
-    taskTags,
     linkedKeyResult,
     linkedObjective,
-    attachmentCount,
   ]);
+
+  const cleanNotes = stripHtmlNotes(task.notes);
 
   return (
     <div
@@ -871,18 +816,48 @@ export const TaskCard = memo(function TaskCard({
               )}
             </span>
           )}
-        </div>
 
-        {/* Row 2: Notes (if present) - clean snippet */}
-        {(() => {
-          const cleanNotes = stripHtmlNotes(task.notes);
-          if (!cleanNotes) return null;
-          return (
-            <div className={styles.notesRow} title={cleanNotes}>
-              <span className={styles.notesText}>{cleanNotes}</span>
-            </div>
-          );
-        })()}
+          {!isEditing && cleanNotes && (
+            <span className={styles.titleGlyph} role="img" title={cleanNotes} aria-label="Has notes">
+              <CardGlyph name="notes" />
+            </span>
+          )}
+
+          {!isEditing && attachmentCount > 0 && (
+            <span
+              className={styles.titleGlyph}
+              role="img"
+              title={`${attachmentCount} attachment${attachmentCount === 1 ? '' : 's'}`}
+              aria-label={`${attachmentCount} attachment${attachmentCount === 1 ? '' : 's'}`}
+            >
+              <CardGlyph name="clip" />
+            </span>
+          )}
+
+          {!isEditing && hasSubtasks && subtaskCount && subtaskCount.total > 0 && (
+            <button
+              type="button"
+              className={styles.subtaskRing}
+              title={`${subtaskCount.completed} of ${subtaskCount.total} subtasks completed`}
+              aria-label={`${subtaskCount.completed} of ${subtaskCount.total} subtasks completed`}
+              aria-expanded={isExpanded}
+              onPointerDown={e => e.stopPropagation()}
+              onKeyDown={e => {
+                // Enter and Space press the ring. Every other key must still reach the app's shortcuts.
+                if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+              }}
+              onClick={e => {
+                e.stopPropagation();
+                onToggleExpand?.(task.id);
+              }}
+            >
+              <SubtaskRing completed={subtaskCount.completed} total={subtaskCount.total} />
+              <span>
+                {subtaskCount.completed}/{subtaskCount.total}
+              </span>
+            </button>
+          )}
+        </div>
 
         {/* Row 3: Unified Metadata Row: [Container] · [Smart Status] · [Scheduled Time] · [Due Date] · [Tags] · [Subtask Progress] */}
         {metadataSegments.length > 0 && (
@@ -907,24 +882,6 @@ export const TaskCard = memo(function TaskCard({
         onPointerDown={e => e.stopPropagation()}
         onClick={e => e.stopPropagation()}
       >
-        {hasSubtasks && subtaskCount && subtaskCount.total > 0 && (
-          <div
-            className={`${styles.subtaskCountBadge} ${
-              !isExpanded ? styles.subtaskCountCollapsed : ''
-            }`}
-            title={`${subtaskCount.completed} of ${subtaskCount.total} subtasks completed`}
-            onClick={e => {
-              e.stopPropagation();
-              onToggleExpand?.(task.id);
-            }}
-          >
-            <CardGlyph name="subtasks" className={styles.subtaskCountIcon} />
-            <span>
-              {subtaskCount.completed}/{subtaskCount.total}
-            </span>
-          </div>
-        )}
-
         <button
           type="button"
           className={`${styles.rightControlBtn} ${

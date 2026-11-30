@@ -318,6 +318,9 @@
   --task-subrow-select-top: 9px;
   --task-overdue-dot-size: 6px;
   --task-overdue-dot-gap: 5px;
+  --task-glyph-gap: 9px;
+  --task-ring-gap: 5px;
+  --task-ring-height: 20px;
   --checkbox-size-sm: 16px;         /* subtask checkbox */
   --planned-calendar-width: 240px;
   --planned-header-height: 32px;

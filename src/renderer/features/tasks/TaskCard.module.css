@@ -167,28 +167,6 @@
   justify-content: flex-start;
 }
 
-.notesRow {
-  display: flex;
-  align-items: flex-start;
-  min-width: 0;
-  margin-top: 2px;
-  margin-bottom: 2px;
-}
-
-.notesText {
-  color: var(--text-secondary);
-  font-size: 12px;
-  line-height: 16px;
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
 .tagsRow {
   display: flex;
   flex-wrap: wrap;
@@ -243,32 +221,6 @@
   margin-right: var(--task-overdue-dot-gap);
   border-radius: var(--radius-full);
   background: currentColor;
-}
-
-.tagsGroup {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.inlineTagPill {
-  color: var(--text-tertiary);
-  font-size: var(--text-sm);
-  cursor: pointer;
-  line-height: 16px;
-  transition: color var(--transition-fast);
-}
-
-.inlineTagPill:hover {
-  color: var(--text-primary);
-  text-decoration: underline;
-}
-
-.inlineTagMore {
-  color: var(--text-tertiary);
-  font-size: var(--text-sm);
-  cursor: default;
-  line-height: 16px;
 }
 
 .metaGlyphsGroup {
@@ -378,43 +330,34 @@
   align-self: flex-start;
 }
 
-.subtaskCountBadge {
+.titleGlyph {
   display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
+  flex: none;
+  margin-left: var(--task-glyph-gap);
   color: var(--text-tertiary);
-  cursor: pointer;
-  padding: 2px 6px;
-  border-radius: var(--radius-xs);
-  transition:
-    opacity var(--transition-fast),
-    color var(--transition-fast),
-    background-color var(--transition-fast);
-  opacity: 0;
-  pointer-events: none;
-  user-select: none;
 }
 
-.subtaskCountBadge:hover {
-  color: var(--text-primary);
-  background: var(--surface-hover);
-}
-
-.subtaskCountIcon {
+.subtaskRing {
   display: inline-flex;
+  flex: none;
   align-items: center;
+  gap: var(--task-ring-gap);
+  height: var(--task-ring-height);
+  margin-left: var(--task-glyph-gap);
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-xs);
+  color: var(--text-tertiary);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: color var(--transition-fast);
 }
 
-.subtaskCountCollapsed {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.taskCard:hover .subtaskCountBadge,
-.taskCard:focus-within .subtaskCountBadge {
-  opacity: 1;
-  pointer-events: auto;
+.subtaskRing:hover {
+  color: var(--text-primary);
 }
 
 .rightControlBtn {
@@ -668,7 +611,7 @@
 }
 
 /* Completion Transitions (0ms -> 420ms -> 720ms timeline) */
-.taskCard[data-completed='true'] .notesRow,
+.taskCard[data-completed='true'] .titleGlyph,
 .taskCard[data-completed='true'] .metadataRow {
   opacity: 0.55;
   transition: opacity 160ms var(--ease-out);
@@ -689,7 +632,7 @@
   .titleInput,
   .rightControlBtn,
   .subtaskChevronBtn,
-  .subtaskCountBadge {
+  .subtaskRing {
     transition: none !important;
   }
 
