@@ -1,11 +1,11 @@
 .taskCard {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 10px 12px 10px 28px;
+  gap: var(--task-row-column-gap);
+  padding: var(--task-row-padding-y) var(--task-row-padding-x) var(--task-row-padding-y) var(--task-row-gutter);
   margin-left: -12px;
   width: calc(100% + 12px);
-  min-height: 40px;
+  min-height: var(--task-row-min-height);
   background: transparent;
   border: none;
   border-radius: var(--radius-md);
@@ -39,8 +39,7 @@
 }
 
 .subtaskRow {
-  padding: 8px 12px 8px 28px;
-  min-height: 34px;
+  min-height: var(--task-subrow-min-height);
 }
 
 /* Priority Left Bar: 2px wide vertical bar on left edge */
@@ -98,7 +97,7 @@
 .subtaskChevronBtn {
   position: absolute;
   left: 6px;
-  top: 12px;
+  top: var(--task-chevron-top);
   background: transparent;
   border: none;
   padding: 0;
@@ -122,7 +121,7 @@
 }
 
 .subtaskRow .subtaskChevronBtn {
-  top: 9px;
+  top: var(--task-subrow-chevron-top);
 }
 
 .taskCard[data-multiselect='active'] .subtaskChevronBtn {
@@ -164,7 +163,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 0;
   justify-content: flex-start;
 }
 
@@ -202,11 +201,11 @@
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
-  gap: 4px;
-  min-height: 16px;
-  line-height: 16px;
-  font-size: 12px;
-  color: var(--text-secondary);
+  gap: var(--task-meta-gap);
+  min-height: var(--task-meta-leading);
+  line-height: var(--task-meta-leading);
+  font-size: var(--text-sm);
+  color: var(--text-tertiary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -214,7 +213,7 @@
 
 .metaDot {
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-sm);
   line-height: 16px;
   user-select: none;
   display: inline-flex;
@@ -225,8 +224,8 @@
 .metaDate {
   display: inline-flex;
   align-items: center;
-  color: var(--text-secondary);
-  font-size: 12px;
+  color: var(--text-tertiary);
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
   cursor: default;
   line-height: 16px;
@@ -237,6 +236,15 @@
   font-weight: var(--weight-medium);
 }
 
+.metaDateOverdue::before {
+  content: '';
+  width: var(--task-overdue-dot-size);
+  height: var(--task-overdue-dot-size);
+  margin-right: var(--task-overdue-dot-gap);
+  border-radius: var(--radius-full);
+  background: currentColor;
+}
+
 .tagsGroup {
   display: inline-flex;
   align-items: center;
@@ -244,8 +252,8 @@
 }
 
 .inlineTagPill {
-  color: var(--text-secondary);
-  font-size: 12px;
+  color: var(--text-tertiary);
+  font-size: var(--text-sm);
   cursor: pointer;
   line-height: 16px;
   transition: color var(--transition-fast);
@@ -258,7 +266,7 @@
 
 .inlineTagMore {
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-sm);
   cursor: default;
   line-height: 16px;
 }
@@ -300,7 +308,9 @@
 }
 
 .titleText {
-  font-size: var(--text-sm);
+  font-size: var(--task-title-size);
+  font-weight: var(--task-title-weight);
+  letter-spacing: var(--task-title-tracking);
   line-height: 20px;
   color: var(--text-primary);
   white-space: nowrap;
@@ -318,7 +328,7 @@
 }
 
 .subtaskRow .titleText {
-  font-size: 13px;
+  font-size: var(--task-subtitle-size);
   line-height: 18px;
 }
 
@@ -337,8 +347,9 @@
   padding: 0 0 1px 0;
   margin: 0;
   font-family: inherit;
-  font-size: var(--text-sm);
-  font-weight: inherit;
+  font-size: var(--task-title-size);
+  font-weight: var(--task-title-weight);
+  letter-spacing: var(--task-title-tracking);
   line-height: 20px;
   color: var(--text-primary);
   outline: none;
@@ -353,7 +364,7 @@
 }
 
 .subtaskRow .titleInput {
-  font-size: 13px;
+  font-size: var(--task-subtitle-size);
   line-height: 18px;
 }
 
@@ -462,7 +473,7 @@
   display: none;
   position: absolute;
   left: 6px;
-  top: 13px;
+  top: var(--task-select-top);
   width: 16px;
   height: 16px;
   align-items: center;
@@ -471,7 +482,7 @@
 }
 
 .subtaskRow .multiSelectCheckboxWrap {
-  top: 10px;
+  top: var(--task-subrow-select-top);
 }
 
 .taskCard[data-multiselect='active'] .multiSelectCheckboxWrap {
@@ -545,7 +556,7 @@
   align-items: center;
   gap: 3px;
   color: var(--card-time);
-  font-size: 12px;
+  font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   cursor: pointer;
   line-height: 16px;
@@ -570,8 +581,8 @@
 .inlineContainerBadge {
   display: inline-flex;
   align-items: center;
-  color: var(--text-secondary);
-  font-size: 12px;
+  color: var(--text-tertiary);
+  font-size: var(--text-sm);
   cursor: pointer;
   transition: color var(--transition-fast);
   user-select: none;
@@ -594,7 +605,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 12px;
+  font-size: var(--text-sm);
   cursor: pointer;
   transition: color var(--transition-fast);
   user-select: none;

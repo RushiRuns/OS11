@@ -298,6 +298,26 @@
   --dialog-button-radius: 8px;
   --dialog-scrim: rgba(0, 0, 0, 0.28);
   --dialog-shadow: 0 24px 64px -20px rgba(0, 0, 0, 0.32), 0 4px 14px rgba(0, 0, 0, 0.08);
+
+  /* Task row */
+  --task-row-padding-y: 7px;
+  --task-row-padding-x: 10px;
+  --task-row-gutter: 28px;
+  --task-row-column-gap: 12px;
+  --task-row-min-height: 36px;
+  --task-subrow-min-height: 34px;
+  --task-title-size: calc(var(--text-base) + 0.5px);
+  --task-subtitle-size: calc(var(--text-base) - 0.5px);
+  --task-title-weight: 450;
+  --task-title-tracking: -0.005em;
+  --task-meta-leading: 17px;
+  --task-meta-gap: 6px;
+  --task-chevron-top: 9px;
+  --task-subrow-chevron-top: 8px;
+  --task-select-top: 10px;
+  --task-subrow-select-top: 9px;
+  --task-overdue-dot-size: 6px;
+  --task-overdue-dot-gap: 5px;
   --checkbox-size-sm: 16px;         /* subtask checkbox */
   --planned-calendar-width: 240px;
   --planned-header-height: 32px;
