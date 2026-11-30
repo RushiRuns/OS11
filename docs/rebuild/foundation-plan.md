@@ -45,7 +45,7 @@ F6 is split into small plans, in this order:
 | Part | State |
 |---|---|
 | Text, spacing, checkbox outline, overdue dot | Done: [plans/05-task-row-text.md](plans/05-task-row-text.md), passed review 29 November 2026 |
-| What a row shows: tags hidden, notes icon, paperclip, subtask ring | [plans/06-task-row-contents.md](plans/06-task-row-contents.md), written 30 November 2026. The chosen boards show "1/3" all the time; the row guide says on hover. The plan follows the boards. Tags can no longer be clicked on a row. The list height estimate in `TaskList.tsx` still counts a notes line; rows are measured, so it was left |
+| What a row shows: tags hidden, notes icon, paperclip, subtask ring | [plans/06-task-row-contents.md](plans/06-task-row-contents.md), written 30 November 2026. The chosen boards show "1/3" all the time; the row guide says on hover. The plan follows the boards. Tags can no longer be clicked on a row. The list height estimate in `TaskList.tsx` still counts a notes line; rows are measured, so it was left. Built, reviewed and committed 30 November 2026. After the review the ring was changed to stop only Enter and Space (the plan's line stopped every key, so app shortcuts did nothing while it had focus); no automated test covers this, because the tests have no page to press keys on. The Planned list passes no subtask count to its rows, so it shows no ring (it showed no count before either) |
 | Priority flag, fold arrow and hover buttons at the right (this also gives the design's row height). The test `grouped-tasks-priority-indicator` expects the left bar and will need changing | Not planned yet |
 | Selected, multi-select and drag states, and the drag preview | Not planned yet |
 
