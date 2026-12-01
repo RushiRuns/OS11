@@ -1,6 +1,6 @@
 # Foundation plan (Claude's work)
 
-Written 27 November 2026. The shared pieces every screen needs. Claude builds these before Antigravity restyles whole screens. F1 to F4 were built on 28 November 2026 and F5 on 29 November 2026; nothing else here has been built.
+Written 27 November 2026. The shared pieces every screen needs. Claude builds these before Antigravity restyles whole screens. F1 to F4 were built on 28 November 2026, F5 on 29 November, F6 from 29 November to 1 December, and F7 on 1 December. F8 has not been built.
 
 Rules for every step: look only, no new behaviour; light and dark; build, tests and screenshots pass; the owner reviews before it's committed.
 
@@ -11,7 +11,7 @@ Rules for every step: look only, no new behaviour; light and dark; build, tests 
 | Colours | **Done (F2).** `styles/tokens.css` has the design's values. Dark values appear twice (system setting and `data-theme`) | Wrriter colours, in the canvas file `project/os11-theme.css` |
 | Accent | **Done (F2).** The default follows the tokens; a chosen accent replaces them (`utils/theme.ts`) | `#2F96E0` light, `#5BB8F2` dark |
 | Font | **Done (F3).** Inter 4.1 is packaged as one variable file; the stored `system` shows Inter (`utils/theme.ts`) | Inter, with weights from 400 to 700 |
-| Sidebar | `Sidebar.tsx`, 1705 lines | Sidebar H: brick tiles, square progress, coloured `#` tags |
+| Sidebar | **Done (F7).** See "Sidebar (F7)" below | Sidebar H: brick tiles, square progress, coloured `#` tags |
 | Task row | `TaskCard.tsx`, 970 lines | Two lines, round checkbox, priority flag at the right |
 
 ## Steps, in order
@@ -81,7 +81,7 @@ Built by Claude from 1 December 2026 at the owner's request, in four parts, each
 | 1. Tiles at the top | Built and committed 1 December 2026 |
 | 2. Areas and projects, with the progress marks | Built and committed 1 December 2026 |
 | 3. Tags, the profile row and the bottom button | Built and committed 1 December 2026 |
-| 4. Collapsed sidebar | Not built |
+| 4. Collapsed sidebar | Built and committed 1 December 2026 |
 
 Part 1, as built:
 
@@ -114,6 +114,15 @@ Part 3, as built:
 - A bug from part 2 is fixed: the focus ring of a project row was cut off at its sides.
 - The old sidebar row style is removed, with the styles and tokens nothing used any more. `SmartListGroup.tsx` was already unused and is still there.
 - `shot-screens.cjs` has two new screens, `sidebar-focus` and `sidebar-focus-tag`.
+
+Part 4, as built:
+
+- No board on the canvas shows a collapsed sidebar, so the app's behaviour is unchanged: the sidebar disappears and one button brings it back.
+- That button is now drawn as sidebar H's own toggle, without its box and border, and sits at the same height as the button that closed the sidebar.
+- Checked in a throwaway copy of the app: the width set by dragging returns after reopening, `Ctrl+K` and `Enter` on the button work, and the Tab key does not reach the closed sidebar.
+- `shot-screens.cjs` has six new screens, `sidebar-collapsed-*`.
+
+Left over from F7: the mark shown while something is dragged onto a sidebar item is still the old blue, written into `ListItem.module.css`, so it ignores a chosen accent.
 
 Bug found on 29 November 2026, in code from before the rebuild: Ctrl+clicking a task that belongs to a project blanks the whole app (React error 310). `BulkActionBar.tsx` calls a hook only when the chosen tasks share one project. The line is also on `main` and `feat/lan-sync`. Fixed on 29 November 2026 as `df56692` on `claude/strange-cray-33200e` and merged into `ui/rebuild` on 30 November 2026 (`f86483e`); `main` and `feat/lan-sync` still lack it. The project screen selects rows on Ctrl+click but has no bulk action bar (only `TaskList.tsx` shows one).
 
@@ -153,8 +162,8 @@ node scripts/rebuild/shot-screens.cjs before
 
 - Tests that read `tokens.css` directly: `scrollbar-sleek`, `text-input-focus-outline`, `timeBlock-restyle`.
 - `npm test` also picks up copies of the tests in `.claude/worktrees/`. Always pass `--exclude ".claude/**" --exclude "**/node_modules/**"`.
-- The main stylesheet has a limit of 35 KB gzipped (`tests/performance/bundle-size.test.ts`). After F7 part 3 it is 35,666 bytes of 35,840. Part 3 first went over; unused styles were removed.
-- Baseline on 1 December 2026, after F7 part 3: 198 test files and 1729 tests pass (on 27 November one unnamed test failed once in seven runs); lint has 9 errors and 59 warnings.
+- The main stylesheet has a limit of 35 KB gzipped (`tests/performance/bundle-size.test.ts`). After F7 part 4 it is 35,725 bytes of 35,840. Part 3 first went over; unused styles were removed.
+- Baseline on 1 December 2026, after F7 part 4: 198 test files and 1729 tests pass (on 27 November one unnamed test failed once in seven runs); lint has 9 errors and 59 warnings.
 - `scripts/capture-view-screenshots.cjs` opens the app with real data. Don't use it.
 - `npm run dev` and `npm run preview` use the same data folder as the installed app (read from the configuration, not run).
 - The app ignores the first request to quit, so `app.close()` in a script waits for ever. End it as `scripts/rebuild/shot-empty.cjs` does.

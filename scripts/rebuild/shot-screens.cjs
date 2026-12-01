@@ -352,11 +352,56 @@ async function run() {
       await win.locator('[aria-label="Notification Center"]').first().dispatchEvent('click');
       await win.getByRole('button', { name: 'Close notification center' }).waitFor();
     });
-    await screen('sidebar-collapsed', async () => {
-      await myDay();
+    const collapse = async () => {
       await win.getByRole('button', { name: 'Collapse sidebar' }).click();
       await win.getByRole('button', { name: 'Expand sidebar' }).waitFor();
-    });
+    };
+    // Screens with differently built tops, to see that none runs under the button that brings it back.
+    for (const [name, go] of [
+      ['sidebar-collapsed', myDay],
+      [
+        'sidebar-collapsed-project',
+        async () => {
+          await project('OS11', 'Board');
+          await see('Review the sidebar design');
+        },
+      ],
+      [
+        'sidebar-collapsed-planned',
+        async () => {
+          await open('Planned');
+          await see('Draw the empty states');
+        },
+      ],
+      [
+        'sidebar-collapsed-area',
+        async () => {
+          await area('Personal');
+          await see('OS11');
+        },
+      ],
+      [
+        'sidebar-collapsed-goals',
+        async () => {
+          await menu('Goals');
+          await see('Ship a calmer OS11');
+        },
+      ],
+      ['sidebar-collapsed-settings', async () => settings('General', 'General Preferences')],
+    ]) {
+      await screen(name, async () => {
+        await go();
+        await collapse();
+      });
+    }
+    await screen(
+      'sidebar-collapsed-hover',
+      async () => {
+        await myDay();
+        await collapse();
+      },
+      { hover: { x: 24, y: 30 } }
+    );
     // The sidebar as its board shows it (without All Tasks and Completed), and at its narrowest.
     if (wanted('sidebar-lists-default')) {
       const optional = ['sidebar_show_all_tasks', 'sidebar_show_completed'];

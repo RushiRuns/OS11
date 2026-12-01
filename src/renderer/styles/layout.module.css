@@ -68,29 +68,37 @@
   padding-left: 44px;
 }
 
+/* Brings the sidebar back: the sidebar's own toggle, at the height it has there */
 .floatingSidebarToggle {
   position: absolute;
-  top: 14px;
-  left: 10px;
+  top: calc(
+    var(--sidebar-head-padding-top) +
+      (var(--sidebar-profile-height) - var(--sidebar-toggle-size)) / 2
+  );
+  left: var(--sidebar-padding-x);
   z-index: 50;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  background-color: var(--surface-sidebar);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-xs);
-  color: var(--text-secondary);
+  width: var(--sidebar-toggle-size);
+  height: var(--sidebar-toggle-size);
+  background: transparent;
+  border: none;
+  border-radius: var(--sidebar-toggle-radius);
+  color: var(--text-tertiary);
   cursor: pointer;
   padding: 0;
-  transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast);
+  transition: color var(--transition-fast), background-color var(--transition-fast);
 }
 
 .floatingSidebarToggle:hover {
   color: var(--text-primary);
-  background-color: var(--surface-hover);
-  border-color: var(--border-strong);
+  background-color: var(--sidebar-hover-bg);
+}
+
+.floatingSidebarToggle svg {
+  width: var(--sidebar-toggle-icon-size);
+  height: var(--sidebar-toggle-icon-size);
 }
 
 /* Detail Panel Column */

@@ -60,7 +60,7 @@ Update this after every step.
 | Save current work, create Antigravity's branch `ui/rebuild` | Done 28 November 2026 (from `feat/lan-sync`, not pushed) |
 | Export the designs into the repo | Started: pictures for plans 01 to 06 only |
 | Rules file for Antigravity | Written 27 November 2026: `AGENTS.md`. On 29 November 2026 it was changed to require pasted command output in reports |
-| Foundation | [rebuild/foundation-plan.md](rebuild/foundation-plan.md): F1 (screenshot tool) built and committed 28 November 2026. F2 (colours) built and committed the same day. F3 (Inter) built and committed the same day. F4 (square progress mark) built by Antigravity, reviewed and committed the same day. F5 (shared pieces) done: empty state (plan 01), menus (plan 03) and dialog (plan 04), committed 29 November 2026; the toast needed no change. F6 (task row) is split into small plans; plans 05 and 06 are committed; part 3 is committed; part 4 is committed. F7 (sidebar): part 1 of 4 is committed; part 2 is committed; part 3 is committed. F8 not built |
+| Foundation | [rebuild/foundation-plan.md](rebuild/foundation-plan.md): F1 (screenshot tool) built and committed 28 November 2026. F2 (colours) built and committed the same day. F3 (Inter) built and committed the same day. F4 (square progress mark) built by Antigravity, reviewed and committed the same day. F5 (shared pieces) done: empty state (plan 01), menus (plan 03) and dialog (plan 04), committed 29 November 2026; the toast needed no change. F6 (task row) is split into small plans; plans 05 and 06 are committed; part 3 is committed; part 4 is committed. F7 (sidebar): all 4 parts are committed. F8 not built |
 | First test plan | [rebuild/plans/01-empty-state.md](rebuild/plans/01-empty-state.md): carried out by Antigravity, reviewed, passed and committed 28 November 2026 |
 | Plan 02, square progress mark (F4) | [rebuild/plans/02-progress-mark.md](rebuild/plans/02-progress-mark.md): carried out by Antigravity, reviewed, passed and committed 28 November 2026 |
 | Plan 03, menus (F5) | [rebuild/plans/03-menus.md](rebuild/plans/03-menus.md): written 28 November 2026; carried out by Antigravity, reviewed, passed and committed 29 November 2026 |
@@ -72,6 +72,7 @@ Update this after every step.
 | Sidebar part 1, the tiles (F7) | Built by Claude on 1 December 2026 at the owner's request: [rebuild/foundation-plan.md](rebuild/foundation-plan.md). Build, 1723 tests and a throwaway-app check pass. Committed 1 December 2026 |
 | Sidebar part 2, areas and projects (F7) | Built by Claude on 1 December 2026 at the owner's request: [rebuild/foundation-plan.md](rebuild/foundation-plan.md). Build, 1727 tests and a throwaway-app check pass. Committed 1 December 2026 |
 | Sidebar part 3, tags, profile row and bottom button (F7) | Built by Claude on 1 December 2026 at the owner's request: [rebuild/foundation-plan.md](rebuild/foundation-plan.md). Build, 1729 tests and a throwaway-app check pass. Committed 1 December 2026 |
+| Sidebar part 4, collapsed sidebar (F7) | Built by Claude on 1 December 2026 at the owner's request: [rebuild/foundation-plan.md](rebuild/foundation-plan.md). Build, 1729 tests and a throwaway-app check pass. Committed 1 December 2026 |
 
 ## How to hand a plan to Antigravity
 
