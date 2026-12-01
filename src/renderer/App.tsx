@@ -28,6 +28,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useTaskStore, getDescendantTaskIds } from './stores/taskStore.js';
 import { useSchedulerUiStore } from './stores/schedulerUiStore.js';
 import { SchedulerSkeleton } from './features/lists/scheduler/SchedulerSkeleton.js';
+import type { TimeBlockDragOverlayProps } from './features/lists/scheduler/TimeBlockDragOverlay.js';
 import { usePomodoroStore } from './stores/pomodoroStore.js';
 import { useAttachmentStore } from './stores/attachmentStore.js';
 import { useTagStore } from './stores/tagStore.js';
@@ -48,7 +49,6 @@ import {
 import { AppPointerSensor } from './utils/dndSensors.js';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { schedulerCollisionDetection } from './features/lists/scheduler/schedulerCollision.js';
-import { TimeBlockDragOverlay } from './features/lists/scheduler/TimeBlockDragOverlay.js';
 import { TaskRowDragOverlay } from './features/tasks/TaskRowDragOverlay.js';
 import { HOUR_HEIGHT } from './features/lists/scheduler/useSchedulerLayout.js';
 import { toISODate } from '../shared/utils/date.js';
@@ -421,6 +421,18 @@ export function App(): React.ReactElement {
     subtaskCount?: { completed: number; total: number };
   } | null>(null);
   const [dragOverTarget, setDragOverTarget] = useState<string | null>(null);
+
+  // The preview of a dragged block shares the scheduler panel's stylesheet, so it is fetched when the
+  // panel opens, which keeps that stylesheet out of the startup one. React.lazy cannot do this: inside
+  // the drag layer the preview stayed blank.
+  const [TimeBlockPreview, setTimeBlockPreview] =
+    useState<React.ComponentType<TimeBlockDragOverlayProps> | null>(null);
+  useEffect(() => {
+    if (rightSlotActive !== 'scheduler') return;
+    void import('./features/lists/scheduler/TimeBlockDragOverlay.js').then((module) =>
+      setTimeBlockPreview(() => module.TimeBlockDragOverlay)
+    );
+  }, [rightSlotActive]);
 
   if (isOmnibar) {
     return <OmnibarView />;
@@ -1032,8 +1044,8 @@ export function App(): React.ReactElement {
 
           {/* Centralized Floating Drag Overlay */}
           <DragOverlay dropAnimation={null}>
-            {activeDragItem?.type === 'time-block' && activeDragItem.task ? (
-              <TimeBlockDragOverlay
+            {activeDragItem?.type === 'time-block' && activeDragItem.task && TimeBlockPreview ? (
+              <TimeBlockPreview
                 task={activeDragItem.task}
                 isOverGrid={dragOverTarget === 'scheduler-grid'}
                 isOverList={dragOverTarget === 'my-day-list-drop-zone'}

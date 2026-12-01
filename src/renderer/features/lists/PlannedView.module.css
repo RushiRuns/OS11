@@ -63,10 +63,3 @@
   height: 100%;
   overflow: hidden;
 }
-
-.quickAddRow {
-  padding: var(--space-2) var(--space-4);
-  background-color: var(--surface-base);
-  border-top: 1px solid var(--border-subtle);
-  flex-shrink: 0;
-}

@@ -1,23 +1,11 @@
 import React from 'react';
-import styles from './SchedulerPanel.module.css';
 
+/**
+ * Stands in while the scheduler loads. It draws nothing: it must not use the panel's stylesheet,
+ * which would then load at startup.
+ */
 export function SchedulerSkeleton(): React.ReactElement {
-  return (
-    <div className={styles.skeletonContainer} aria-label="Loading scheduler">
-      <div className={styles.skeletonHeader}>
-        <div className={styles.skeletonTitle} />
-        <div className={styles.skeletonSubtitle} />
-      </div>
-      <div className={styles.skeletonGrid}>
-        {Array.from({ length: 12 }, (_, i) => (
-          <div key={i} className={styles.skeletonRow}>
-            <div className={styles.skeletonGutter} />
-            <div className={styles.skeletonLine} />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  return <div aria-label="Loading scheduler" />;
 }
 
 export default SchedulerSkeleton;

@@ -70,10 +70,6 @@
   animation-name: glassPopoverDismiss;
 }
 
-.glassArrow {
-  fill: var(--surface-glass);
-}
-
 @keyframes glassPopoverAppear {
   from {
     opacity: 0;

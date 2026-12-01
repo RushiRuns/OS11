@@ -214,13 +214,6 @@
   color: var(--text-secondary);
 }
 
-.taskTags {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
 /* Empty / No Task Selected State */
 .emptyCard {
   width: 100%;

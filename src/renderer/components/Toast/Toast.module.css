@@ -1,14 +1,3 @@
-.toastContainer {
-  position: fixed;
-  bottom: var(--space-6);
-  right: var(--space-6);
-  z-index: var(--z-notification);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  pointer-events: none;
-}
-
 .toast {
   display: inline-flex;
   align-items: center;

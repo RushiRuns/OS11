@@ -8,12 +8,6 @@
   position: relative;
 }
 
-.quickAddRow {
-  padding: var(--space-3) var(--space-6) var(--space-4) var(--space-6);
-  background: transparent;
-  flex-shrink: 0;
-}
-
 .virtualScrollArea {
   flex: 1;
   width: 100%;
@@ -104,14 +98,6 @@
   .completedTaskItem {
     animation: none !important;
   }
-}
-
-/* Toast Container */
-.toastWrap {
-  position: absolute;
-  bottom: var(--space-6);
-  right: var(--space-6);
-  z-index: 50;
 }
 
 /* My Day Drag-to-Unschedule Target Cue */

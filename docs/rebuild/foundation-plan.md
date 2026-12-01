@@ -122,7 +122,17 @@ Part 4, as built:
 - Checked in a throwaway copy of the app: the width set by dragging returns after reopening, `Ctrl+K` and `Enter` on the button work, and the Tab key does not reach the closed sidebar.
 - `shot-screens.cjs` has six new screens, `sidebar-collapsed-*`.
 
-Left over from F7: the mark shown while something is dragged onto a sidebar item is still the old blue, written into `ListItem.module.css`, so it ignores a chosen accent.
+The mark shown while something is dragged onto a sidebar item was left in the old blue by F7; it follows the accent since the work below.
+
+Bug from F7, fixed 1 December 2026: with tiles and tags side by side, a dragged task could go to a neighbour of the item under the pointer. In a throwaway copy, as few as 3 of 23 sidebar items were marked correctly, depending on where the row was picked up; a drop on `#errands` added `#work`, and a reorder inside the list could go to the sidebar. The app chose the item nearest the middle of the dragged row. `schedulerCollision.ts` now takes the sidebar item under the pointer while the pointer is in the sidebar's column, and never a sidebar item outside it. The F7 checks above had tried only items where the old rule happened to be right.
+
+## Stylesheet room (1 December 2026)
+
+The main stylesheet went from 35,725 to 33,380 bytes gzipped, leaving 2,460 under the test's limit of 35,840. The limit was not changed.
+
+- The scheduler's stylesheet no longer loads at startup. Two parts that are always loaded shared it: the loading placeholder, whose classes did not exist (it now draws nothing, as before), and the preview of a dragged block, which is now fetched when the scheduler opens. `React.lazy` left that preview blank, so it is not used.
+- Rules for class names that no code read were removed from nine stylesheets.
+- Pictures of every screen before and after: 157 of 168 identical. The other 11 differed in a one-pixel row shift that appears at random in both builds, notification times, the backup folder's name and a thin line in focus mode.
 
 Bug found on 29 November 2026, in code from before the rebuild: Ctrl+clicking a task that belongs to a project blanks the whole app (React error 310). `BulkActionBar.tsx` calls a hook only when the chosen tasks share one project. The line is also on `main` and `feat/lan-sync`. Fixed on 29 November 2026 as `df56692` on `claude/strange-cray-33200e` and merged into `ui/rebuild` on 30 November 2026 (`f86483e`); `main` and `feat/lan-sync` still lack it. The project screen selects rows on Ctrl+click but has no bulk action bar (only `TaskList.tsx` shows one).
 
@@ -137,6 +147,7 @@ node scripts/rebuild/shot-screens.cjs before
 - The app starts on a throwaway data folder with made-up data, and its system notifications are turned off. Since 30 November 2026 its windows are see-through and pass clicks and typing to what is behind them (`scripts/rebuild/quiet.cjs`); only its tray icon appears. Hidden or off-screen windows did not work: pictures timed out or panels came out empty. A side panel still came out empty in one scheduler picture that day; retake a picture that looks like that.
 - Take "before" and "after" on the same day: the pictures show dates.
 - The app is asked to reduce motion, so that no screen is caught while fading in. Added during F2, after one board picture came out blank.
+- A row of the task list can sit one pixel higher or lower from one run to the next (seen 1 December 2026).
 - Two runs of the same build, compared on 28 November 2026 (66 screens then), gave 121 of 132 pictures with no visible difference. The others differed in small places: notification times, the backup folder's name in Settings, tag shapes (the app picks a shape from each new tag's ID), and thin lines in focus mode and the New Area dialog.
 - Each picture shows one 1340x910 window. What is further down a screen is not in it.
 - Selected, multi-select and drag states of rows are pictured since 1 December 2026 (`row-state-*`).
@@ -162,8 +173,8 @@ node scripts/rebuild/shot-screens.cjs before
 
 - Tests that read `tokens.css` directly: `scrollbar-sleek`, `text-input-focus-outline`, `timeBlock-restyle`.
 - `npm test` also picks up copies of the tests in `.claude/worktrees/`. Always pass `--exclude ".claude/**" --exclude "**/node_modules/**"`.
-- The main stylesheet has a limit of 35 KB gzipped (`tests/performance/bundle-size.test.ts`). After F7 part 4 it is 35,725 bytes of 35,840. Part 3 first went over; unused styles were removed.
-- Baseline on 1 December 2026, after F7 part 4: 198 test files and 1729 tests pass (on 27 November one unnamed test failed once in seven runs); lint has 9 errors and 59 warnings.
+- The main stylesheet has a limit of 35 KB gzipped (`tests/performance/bundle-size.test.ts`). It is 33,380 bytes of 35,840. A stylesheet imported by anything loaded at startup counts, so a part that loads late must not share one with a part that does not.
+- Baseline on 1 December 2026, after the stylesheet work: 198 test files and 1732 tests pass (on 27 November one unnamed test failed once in seven runs); lint has 9 errors and 59 warnings.
 - `scripts/capture-view-screenshots.cjs` opens the app with real data. Don't use it.
 - `npm run dev` and `npm run preview` use the same data folder as the installed app (read from the configuration, not run).
 - The app ignores the first request to quit, so `app.close()` in a script waits for ever. End it as `scripts/rebuild/shot-empty.cjs` does.
