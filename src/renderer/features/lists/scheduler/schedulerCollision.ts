@@ -1,4 +1,4 @@
-import { closestCenter, type CollisionDetection } from '@dnd-kit/core';
+import { closestCenter, pointerWithin, type CollisionDetection } from '@dnd-kit/core';
 
 /**
  * Custom collision detection for the single shared DndContext.
@@ -9,8 +9,10 @@ import { closestCenter, type CollisionDetection } from '@dnd-kit/core';
  *    - If pointer is inside 'my-day-list-drop-zone', returns ONLY 'my-day-list-drop-zone'.
  *    - Otherwise returns empty [] (outside both, drop is cancelled, cursor shows not-allowed).
  *    - Task rows are excluded from collision so nesting and reordering are suppressed.
- * 3. Otherwise (task row or list drag), excludes 'scheduler-grid' and 'my-day-list-drop-zone'
- *    and runs standard closestCenter collision for list rows and sidebar targets.
+ * 3. Otherwise (task row or list drag), excludes 'scheduler-grid' and 'my-day-list-drop-zone'.
+ *    - If the pointer is in the sidebar's column, returns the sidebar item under it, or nothing.
+ *      Sidebar items sit side by side, and the dragged row's centre can be far from the pointer.
+ *    - Otherwise runs standard closestCenter collision for list rows.
  */
 export const schedulerCollisionDetection: CollisionDetection = (args) => {
   const { active, droppableContainers, droppableRects, pointerCoordinates } = args;
@@ -85,8 +87,17 @@ export const schedulerCollisionDetection: CollisionDetection = (args) => {
     (c) => c.id !== 'scheduler-grid' && c.id !== 'my-day-list-drop-zone'
   );
 
+  const isSidebarItem = (c: (typeof filteredContainers)[number]) =>
+    c.data.current?.type === 'sidebar-item';
+  const sidebarItems = filteredContainers.filter(isSidebarItem);
+  const sidebarRight = Math.max(0, ...sidebarItems.map((c) => droppableRects.get(c.id)?.right ?? 0));
+
+  if (pointerCoordinates.x <= sidebarRight) {
+    return pointerWithin({ ...args, droppableContainers: sidebarItems });
+  }
+
   return closestCenter({
     ...args,
-    droppableContainers: filteredContainers,
+    droppableContainers: filteredContainers.filter((c) => !isSidebarItem(c)),
   });
 };

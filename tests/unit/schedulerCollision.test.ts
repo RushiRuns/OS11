@@ -138,4 +138,60 @@ describe('Scheduler Collision Detection (§6.4)', () => {
     expect(collisions.some((c) => c.id === 'my-day-list-drop-zone')).toBe(false);
     expect(collisions[0].id).toBe('task-1');
   });
+
+  describe('sidebar targets, which sit side by side', () => {
+    const rect = (left: number, top: number, width: number, height: number) => ({
+      left,
+      top,
+      width,
+      height,
+      right: left + width,
+      bottom: top + height,
+    });
+    const tags = {
+      'tag:work': rect(20, 700, 60, 26),
+      'tag:errands': rect(90, 700, 70, 26),
+    };
+    const containers: DroppableContainer[] = [
+      ...mockContainers,
+      ...Object.entries(tags).map(([id, box]) => ({
+        id,
+        key: id,
+        data: { current: { type: 'sidebar-item', id } },
+        disabled: false,
+        node: { current: null },
+        rect: { current: box },
+      })),
+    ];
+    const rects = new Map<string, any>([...droppableRects, ...Object.entries(tags)]);
+    // A wide dragged row whose centre lies over the left tag, or nearer the tags than any row.
+    const dragged = rect(-175, 693, 530, 40);
+
+    const targets = (x: number, y: number) =>
+      schedulerCollisionDetection({
+        active: {
+          id: 'task-2',
+          data: { current: { type: 'task-row', taskId: 'task-2' } },
+          rect: { current: { initial: null, translated: null } },
+        },
+        collisionRect: dragged,
+        droppableContainers: containers,
+        droppableRects: rects,
+        pointerCoordinates: { x, y },
+      }).map((c) => c.id);
+
+    it('takes the item under the pointer, not the one nearest the dragged row', () => {
+      expect(targets(125, 713)).toEqual(['tag:errands']);
+      expect(targets(50, 713)).toEqual(['tag:work']);
+    });
+
+    it('takes nothing between or below the items', () => {
+      expect(targets(85, 713)).toEqual([]);
+      expect(targets(100, 800)).toEqual([]);
+    });
+
+    it('never takes a sidebar item while the pointer is over the list', () => {
+      expect(targets(300, 713)).toEqual(['task-1']);
+    });
+  });
 });
