@@ -46,12 +46,21 @@ F6 is split into small plans, in this order:
 |---|---|
 | Text, spacing, checkbox outline, overdue dot | Done: [plans/05-task-row-text.md](plans/05-task-row-text.md), passed review 29 November 2026 |
 | What a row shows: tags hidden, notes icon, paperclip, subtask ring | [plans/06-task-row-contents.md](plans/06-task-row-contents.md), written 30 November 2026. The chosen boards show "1/3" all the time; the row guide says on hover. The plan follows the boards. Tags can no longer be clicked on a row. The list height estimate in `TaskList.tsx` still counts a notes line; rows are measured, so it was left. Built, reviewed and committed 30 November 2026. After the review the ring was changed to stop only Enter and Space (the plan's line stopped every key, so app shortcuts did nothing while it had focus); no automated test covers this, because the tests have no page to press keys on. The Planned list passes no subtask count to its rows, so it shows no ring (it showed no count before either) |
-| Priority flag, fold arrow and hover buttons at the right (this also gives the design's row height). The test `grouped-tasks-priority-indicator` expects the left bar and will need changing | Not planned yet |
+| Priority flag, fold arrow and hover buttons at the right (this also gives the design's row height) | Built by Claude on 30 November 2026 at the owner's request, with no plan for Antigravity. See below. Committed 1 December 2026 |
 | Selected, multi-select and drag states, and the drag preview | Not planned yet |
 
 Left out as new behaviour: the schedule box (so rows keep their times), the hover flag cycle, peek, dates typed in a title and "Complete all".
 
-Bug found on 29 November 2026, in code from before the rebuild: Ctrl+clicking a task that belongs to a project blanks the whole app (React error 310). `BulkActionBar.tsx` calls a hook only when the chosen tasks share one project. The line is also on `main` and `feat/lan-sync`. Fixed on 29 November 2026 as `df56692` on `claude/strange-cray-33200e`, not merged into any of these.
+Part 3, as built:
+
+- The row follows the board `Main` and its hover board: at the right come the flag, the star, the details button and the fold arrow. The row guide puts the flag after the title; the plan follows the boards. A critical task gets its own darker or pinker flag, and no longer pulses.
+- Rows now reach 10px past their list on both sides, so checkboxes line up with the screen's title. Lists that cut things off were given room (`SearchCollapse`, the grouped lists, Planned, the project screen), and the New Task input, Planned's date headings and the drag drop line moved with the checkboxes.
+- While tasks are being picked, rows make room for the pick box, so their content shifts right.
+- Enter and Space on a row's buttons now press only the button.
+- Two older tests were changed on purpose: `grouped-tasks-priority-indicator` (flag instead of bar) and the drop line numbers in `project-list-drag-subtask`.
+- Not changed: the drag preview, selection colours, and Planned's rows, which get no subtask count and so no fold arrow (as before).
+
+Bug found on 29 November 2026, in code from before the rebuild: Ctrl+clicking a task that belongs to a project blanks the whole app (React error 310). `BulkActionBar.tsx` calls a hook only when the chosen tasks share one project. The line is also on `main` and `feat/lan-sync`. Fixed on 29 November 2026 as `df56692` on `claude/strange-cray-33200e` and merged into `ui/rebuild` on 30 November 2026 (`f86483e`); `main` and `feat/lan-sync` still lack it. The project screen selects rows on Ctrl+click but has no bulk action bar (only `TaskList.tsx` shows one).
 
 ## Screenshots (F1)
 
@@ -61,7 +70,7 @@ node scripts/rebuild/shot-screens.cjs before
 ```
 
 - 68 screens in light and dark (136 pictures) go to `docs/rebuild/shots/screens/<stage>/`, which git ignores. A full run takes about five minutes. Add words after the stage to take only the screens whose names contain them.
-- The app starts on a throwaway data folder with made-up data, and its system notifications are turned off. Its windows and tray icon appear during the run.
+- The app starts on a throwaway data folder with made-up data, and its system notifications are turned off. Since 30 November 2026 its windows are see-through and pass clicks and typing to what is behind them (`scripts/rebuild/quiet.cjs`); only its tray icon appears. Hidden or off-screen windows did not work: pictures timed out or panels came out empty. A side panel still came out empty in one scheduler picture that day; retake a picture that looks like that.
 - Take "before" and "after" on the same day: the pictures show dates.
 - The app is asked to reduce motion, so that no screen is caught while fading in. Added during F2, after one board picture came out blank.
 - Two runs of the same build, compared on 28 November 2026 (66 screens then), gave 121 of 132 pictures with no visible difference. The others differed in small places: notification times, the backup folder's name in Settings, tag shapes (the app picks a shape from each new tag's ID), and thin lines in focus mode and the New Area dialog.
@@ -88,7 +97,7 @@ node scripts/rebuild/shot-screens.cjs before
 
 - Tests that read `tokens.css` directly: `scrollbar-sleek`, `text-input-focus-outline`, `timeBlock-restyle`.
 - `npm test` also picks up copies of the tests in `.claude/worktrees/`. Always pass `--exclude ".claude/**" --exclude "**/node_modules/**"`.
-- Baseline on 28 November 2026, after F4: 192 test files and 1691 tests pass (on 27 November one unnamed test failed once in seven runs); lint has 10 errors and 59 warnings.
+- Baseline on 30 November 2026, after F6 part 3: 195 test files and 1717 tests pass (on 27 November one unnamed test failed once in seven runs); lint has 9 errors and 59 warnings.
 - `scripts/capture-view-screenshots.cjs` opens the app with real data. Don't use it.
 - `npm run dev` and `npm run preview` use the same data folder as the installed app (read from the configuration, not run).
 - The app ignores the first request to quit, so `app.close()` in a script waits for ever. End it as `scripts/rebuild/shot-empty.cjs` does.
