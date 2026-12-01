@@ -1,0 +1,44 @@
+/* Inbox, Important, Anytime, Someday and Waiting For in layout A. Builds on my-day-a.css and options.css. */
+.os11-root .mx-tools .ov-anchor { display: inline-flex; }
+.os11-root .mx.mxa-head.vw-head .mx-col { padding-bottom: 14px; }
+.os11-root.mdx.mdx .vw-list { position: relative; }
+.os11-root .mx .mx-day.vw-late, .os11-root .vw-late { color: var(--color-danger); }
+
+/* the New task line stays at the bottom even when the list is short */
+.os11-root.mdx.mdx ._taskListContainer_koq99_1 { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.os11-root.mdx.mdx .vw-list { flex: 1 1 0; min-height: 0; }
+
+/* ---------------------------------------------------------------- Someday: Tasks and Projects */
+.os11-root .vw-tabs { display: inline-flex; gap: 2px; height: 16px; align-items: center; margin-left: -8px; }
+.os11-root .vw-tabs .vw-tab { font: inherit; font-size: 13px; line-height: 22px; height: 22px; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: var(--text-tertiary); cursor: pointer; }
+.os11-root .vw-tabs .vw-tab[aria-selected="true"] { background: var(--ov-selected); color: var(--text-primary); font-weight: 600; }
+
+.os11-root .vw-empty { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 0 34px 90px; color: var(--text-tertiary); text-align: center; }
+.os11-root .vw-empty b { margin-top: 4px; font-size: 14.5px; font-weight: 600; color: var(--text-primary); }
+.os11-root .vw-empty span { max-width: 320px; font-size: 13px; line-height: 20px; }
+
+/* ---------------------------------------------------------------- Anytime: Group by */
+.os11-root .vw-group { display: flex; align-items: center; gap: 9px; width: 100%; height: 34px; margin: 6px 0 0; padding: 0; border: 0; border-bottom: 1px solid var(--border-subtle); background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--text-primary); cursor: pointer; }
+.os11-root [role="listitem"]:first-child > .vw-group { margin-top: -4px; }
+.os11-root .vw-group svg { flex: none; width: 12px; height: 12px; margin: 0 3px; transform: rotate(90deg); color: var(--text-tertiary); }
+.os11-root .vw-group small { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--text-tertiary); }
+
+/* ---------------------------------------------------------------- menus on these views */
+.os11-root .ov-menu.vw-menu { box-sizing: border-box; text-align: left; white-space: normal; }
+.os11-root .ov-menu.vw-groupmenu { top: 40px; right: 0; width: 184px; }
+.os11-root .ov-menu.vw-rowmenu { top: 36px; right: 0; width: 214px; }
+.os11-root .ov-menu.vw-form { top: 52px; right: 34px; width: 286px; }
+.os11-root .vw-form .ov-label { display: block; }
+.os11-root .vw-form .ov-fields { padding-bottom: 4px; }
+.os11-root .vw-buttons { display: flex; justify-content: flex-end; gap: 6px; padding: 1px 3px 3px; }
+.os11-root .ov-menu .vw-buttons .vw-cancel { height: 32px; padding: 0 12px; border-radius: 6px; font-size: 13px; color: var(--text-secondary); }
+.os11-root .ov-menu .vw-buttons .ov-primary { width: auto; margin: 0; padding: 0 18px; }
+
+/* ---------------------------------------------------------------- Waiting For rows */
+.os11-root.mdx.mdx ._taskCard_1noyv_1.vw-hot { background: var(--surface-hover); }
+.os11-root.mdx.mdx ._taskCard_1noyv_1.vw-hot ._contentColumn_1noyv_162 { padding-right: 170px; }
+.os11-root .vw-actions { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 4px; }
+.os11-root .vw-actions button { font: inherit; border: 0; background: none; cursor: pointer; color: var(--text-secondary); }
+.os11-root .vw-actions .vw-follow { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--border-default); border-radius: 7px; background: var(--surface-base); font-size: 12.5px; color: var(--text-primary); white-space: nowrap; }
+.os11-root .vw-actions .vw-more { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: 7px; }
+.os11-root .vw-actions .vw-more.ov-hot { background: var(--ov-selected); }

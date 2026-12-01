@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Task row guide - 1340x2420</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./os11-theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap">
+<style>
+html,body{margin:0;padding:0}
+.g{box-sizing:border-box;width:1340px;min-height:2420px;padding:44px 56px 56px;background:var(--surface-base);color:var(--text-primary);font-family:Inter,system-ui,sans-serif;font-size:13.5px;line-height:20px}
+.g h1{margin:0;font-size:26px;line-height:32px;font-weight:650;letter-spacing:-.01em}
+.g .lead{margin:6px 0 0;max-width:820px;color:var(--text-secondary);font-size:14px;line-height:21px}
+.g h2{margin:34px 0 4px;font-size:15px;line-height:22px;font-weight:650}
+.g .sub{margin:0 0 10px;color:var(--text-tertiary);font-size:12.5px}
+.g .row{display:grid;grid-template-columns:34px 210px 120px 1fr 1fr;column-gap:20px;align-items:start;padding:11px 0;border-top:1px solid var(--border-subtle)}
+.g .head{padding:6px 0;border-top:0;border-bottom:1px solid var(--border-default);color:var(--text-tertiary);font-size:11.5px;font-weight:600}
+.g .n{color:var(--text-tertiary);font-variant-numeric:tabular-nums}
+.g .f{font-weight:600}
+.g .f small{display:block;margin-top:1px;font-weight:400;font-size:12.5px;color:var(--text-tertiary)}
+.g .s{display:flex;align-items:center;gap:8px;min-height:20px;color:var(--text-secondary);font-size:12.5px;flex-wrap:wrap}
+.g .t{color:var(--text-secondary)}
+.g .tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;background:var(--surface-hover);font-size:12px;font-weight:500;color:var(--text-secondary);white-space:nowrap}
+.g .board{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:7px;border:1px solid var(--border-default);color:var(--text-primary);font-size:12px;font-weight:600}
+.g kbd{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border:1px solid var(--border-default);border-bottom-width:2px;border-radius:5px;font:500 11px/1 Inter,system-ui,sans-serif;color:var(--text-secondary);background:var(--surface-base)}
+.g .fl{width:13px;height:13px;display:inline-block}
+.g .ring{display:inline-block;vertical-align:middle}
+.g .where{margin-top:22px;padding:16px 18px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--surface-raised);color:var(--text-secondary)}
+.g .where b{color:var(--text-primary)}
+.g .red{color:var(--color-danger);font-weight:500}
+.g .acc{color:var(--accent-active)}
+</style>
+</helmet>
+<div class="os11-root" data-theme="light" style="--text-sm:12.5px">
+<div class="g">
+<h1>Task row guide</h1>
+<p class="lead">Everything changed on the task row, where to see it on the canvas, and how it is used in the app. These are design mock-ups: the boards show each state frozen, so the interactions below describe how it should behave when built.</p>
+
+<div class="where"><b>Where the boards are:</b> far right of the canvas, next to the Daily views, under the title “Task row details”. Four rows, each a light and dark pair: <b>A</b>, <b>B</b>, <b>C</b> and <b>D</b> from top to bottom. This guide sits under them. <b>Rolled out to every screen:</b> besides the first group below, the dates in words, subtask ring, paperclip, compact subtasks, hover flag, selected and focus states, now appear on every artboard that shows tasks. Tasks are listed ungrouped everywhere; grouping is an option (Group by), and Board A shows the Group by: Time state. Editing in place, the peek card and the completing motion live on the boards listed here. The first group below is not on its own board: it is applied to every screen that shows tasks (My Day, Inbox, Planned, Important, Anytime, Someday, projects, areas and tags).</div>
+
+<h2>1. Applied to every task list</h2>
+<p class="sub">Open any daily or project screen to see these.</p>
+<div class="row head"><span>#</span><span>Change</span><span>Sample</span><span>What to look for</span><span>How it works in the app</span></div>
+<div class="row"><span class="n">1</span><span class="f">Two-line row<small>Final design</small></span><span class="s">Title<br>quiet line</span><span class="t">Title on top. One small grey line underneath with time range, date and project.</span><span class="t">Nothing to do: every task shows it.</span></div>
+<div class="row"><span class="n">2</span><span class="f">Round checkbox</span><span class="s"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/></svg></span><span class="t">A plain circle; it tints with the accent colour on hover.</span><span class="t">Click it, or press <kbd>Space</kbd> on a focused row, to complete.</span></div>
+<div class="row"><span class="n">3</span><span class="f">Priority flag</span><span class="s"><svg class="fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18" stroke="#27AE60" stroke-width="2.4" stroke-linecap="round"/><path d="M5 4.5c3-1.5 5 1 8 0s4-1 6-.5v8c-2-.5-3-.5-6 .5s-5-1.5-8 0z" fill="#27AE60"/></svg><svg class="fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18" stroke="#F39C12" stroke-width="2.4" stroke-linecap="round"/><path d="M5 4.5c3-1.5 5 1 8 0s4-1 6-.5v8c-2-.5-3-.5-6 .5s-5-1.5-8 0z" fill="#F39C12"/></svg><svg class="fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18" stroke="#E74C3C" stroke-width="2.4" stroke-linecap="round"/><path d="M5 4.5c3-1.5 5 1 8 0s4-1 6-.5v8c-2-.5-3-.5-6 .5s-5-1.5-8 0z" fill="#E74C3C"/></svg></span><span class="t">A coloured flag after the title: green low, amber medium, red high. The old left bar is gone.</span><span class="t">Set it in the task details panel, or from the hover flag (see 18).</span></div>
+<div class="row"><span class="n">4</span><span class="f">Notes glyph</span><span class="s"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><span class="t">A tiny lines icon after the title replaces the notes text block.</span><span class="t">Open the task details to read or edit the notes.</span></div>
+<div class="row"><span class="n">5</span><span class="f">Tags hidden on rows</span><span class="s">—</span><span class="t">Tags no longer appear on the second line.</span><span class="t">Tags stay in the sidebar, the task details and the Tag screens.</span></div>
+<div class="row"><span class="n">6</span><span class="f">Overdue in red</span><span class="s"><span class="red">● 16 Nov</span></span><span class="t">A red date with a small red dot.</span><span class="t">See it on Planned (Overdue · Nov 16), or on Board A (“Yesterday”).</span></div>
+<div class="row"><span class="n">7</span><span class="f">Whisper area labels<small>Sidebar</small></span><span class="s" style="color:var(--text-tertiary);font-weight:600;font-size:11.5px">Personal</span><span class="t">Area headings are small grey text. A faint “+” shows on hover.</span><span class="t">Hover an area heading and click “+” to add a project to it.</span></div>
+
+<h2>2. Board A: dates, subtasks and sections</h2>
+<p class="sub">Canvas: <span class="board">Task rows, dates, subtasks and sections</span> (light and dark)</p>
+<div class="row head"><span>#</span><span>Change</span><span>Sample</span><span>What to look for</span><span>How it works in the app</span></div>
+<div class="row"><span class="n">8</span><span class="f">Dates in plain words</span><span class="s"><span class="acc">Today</span> Tomorrow Fri</span><span class="t">Today, Tomorrow, Fri, in 3 days, Yesterday. Only Today has a faint accent colour.</span><span class="t">Automatic. Older or far dates show as “16 Nov”.</span></div>
+<div class="row"><span class="n">9</span><span class="f">Subtask progress ring</span><span class="s"><svg class="ring" width="16" height="16" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="2"/><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="15.7 31.4" transform="rotate(-90 7 7)"/></svg></span><span class="t">A small ring after the title; “1/2” appears when you hover.</span><span class="t">Shows only on tasks that have subtasks.</span></div>
+<div class="row"><span class="n">10</span><span class="f">Compact subtasks</span><span class="s">│ ○ small</span><span class="t">Indented, a smaller circle, and a thin guide line on the left.</span><span class="t">Expand a parent to see them.</span></div>
+<div class="row"><span class="n">11</span><span class="f">Waiting-for badge</span><span class="s"><span class="tag">@Landlord</span></span><span class="t">A soft pill on the second line.</span><span class="t">Appears when a task is marked “waiting on” someone.</span></div>
+<div class="row"><span class="n">12</span><span class="f">Paperclip</span><span class="s"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.6-9.2 9.2a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.2 9.2a1.8 1.8 0 0 1-2.6-2.6l8.5-8.5"/></svg></span><span class="t">After the title, only when the task has files. New: the app only shows files in the details panel today.</span><span class="t">Attach a file in the task details and the paperclip appears.</span></div>
+<div class="row"><span class="n">13</span><span class="f">Group headers with counts<small>Only with Group by</small></span><span class="s" style="color:var(--text-tertiary);font-weight:600;font-size:11.5px">Morning · 2</span><span class="t">Shown only when the user picks Group by: Time. Morning, Afternoon, Evening and Anytime, each with a count.</span><span class="t">List options, then Group by, then Time. Priority and project work the same way.</span></div>
+<div class="row"><span class="n">14</span><span class="f">Empty group</span><span class="s">—</span><span class="t">“Nothing for this afternoon” instead of a blank gap.</span><span class="t">Shows when a group has no tasks.</span></div>
+
+<h2>3. Board B: focus, hover and peek</h2>
+<p class="sub">Canvas: <span class="board">Task rows, focus, hover and peek</span> (light and dark)</p>
+<div class="row head"><span>#</span><span>Change</span><span>Sample</span><span>What to look for</span><span>How it works in the app</span></div>
+<div class="row"><span class="n">15</span><span class="f">Selected row</span><span class="s">tinted</span><span class="t">A soft blue tint across the row.</span><span class="t">Click a row, or select several with <kbd>Shift</kbd> click.</span></div>
+<div class="row"><span class="n">16</span><span class="f">Keyboard focus ring</span><span class="s">outlined</span><span class="t">A blue outline around the whole row. The key hints are at the bottom of the board.</span><span class="t"><kbd>J</kbd> <kbd>K</kbd> move, <kbd>Space</kbd> complete, <kbd>E</kbd> edit, <kbd>Enter</kbd> open, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> priority.</span></div>
+<div class="row"><span class="n">17</span><span class="f">Long titles</span><span class="s">two lines</span><span class="t">One row is cut off with “…”. The focused one wraps to two lines.</span><span class="t">Hover or focus a row to read the full title.</span></div>
+<div class="row"><span class="n">18</span><span class="f">Hover priority flag</span><span class="s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3v18"/><path d="M5 4.5c3-1.5 5 1 8 0s4-1 6-.5v8c-2-.5-3-.5-6 .5s-5-1.5-8 0z"/></svg></span><span class="t">A faint outline flag next to the title, with a tooltip.</span><span class="t">Hover a row with no priority and click the flag. Each click cycles Low, Medium, High, none.</span></div>
+<div class="row"><span class="n">19</span><span class="f">Peek card</span><span class="s">preview</span><span class="t">A small card with notes, subtasks and files under the hovered row.</span><span class="t">Hold <kbd>Space</kbd> on a row, or hover for about a second. <kbd>Esc</kbd> closes it.</span></div>
+
+<h2>4. Board C: editing in place</h2>
+<p class="sub">Canvas: <span class="board">Task rows, editing in place</span> (light and dark)</p>
+<div class="row head"><span>#</span><span>Change</span><span>Sample</span><span>What to look for</span><span>How it works in the app</span></div>
+<div class="row"><span class="n">20</span><span class="f">Inline editing</span><span class="s">underlined</span><span class="t">The title becomes an editable line with an accent underline.</span><span class="t">Double-click a title, or press <kbd>E</kbd>. <kbd>Enter</kbd> saves, <kbd>Esc</kbd> cancels.</span></div>
+<div class="row"><span class="n">21</span><span class="f">Natural-language dates</span><span class="s"><span style="box-shadow:inset 0 -2px 0 var(--accent);color:var(--text-primary)">tmrw 3pm</span></span><span class="t">The date words are highlighted and a “Tomorrow · 3:00 PM” preview appears under the title.</span><span class="t">Type words like tmrw 3pm, fri, in 3d or 15 nov while editing; <kbd>Enter</kbd> applies them.</span></div>
+<div class="row"><span class="n">22</span><span class="f">Tab adds a subtask</span><span class="s">+ subtask</span><span class="t">An empty subtask line opens under the task, with its hint.</span><span class="t"><kbd>Tab</kbd> adds a subtask, <kbd>Enter</kbd> adds another, <kbd>Shift</kbd> <kbd>Tab</kbd> goes back out.</span></div>
+
+<h2>5. Board D: completing a task</h2>
+<p class="sub">Canvas: <span class="board">Task rows, completing a task</span> (light and dark)</p>
+<div class="row head"><span>#</span><span>Change</span><span>Sample</span><span>What to look for</span><span>How it works in the app</span></div>
+<div class="row"><span class="n">23</span><span class="f">Done animation</span><span class="s">✓</span><span class="t">The motion card at the right loops the sequence: tick draws in 200 ms, the title strikes through, the row slides up 4 px and collapses. Rows above show the end states.</span><span class="t">Complete any task. With Reduce motion on, it changes instantly.</span></div>
+<div class="row"><span class="n">24</span><span class="f">Completed count ticks up</span><span class="s">2 → 3</span><span class="t">The number in “Completed (3)” rolls up when the row leaves.</span><span class="t">Automatic. Click the header to open the list.</span></div>
+<div class="row"><span class="n">25</span><span class="f">Complete all subtasks</span><span class="s">toast</span><span class="t">The toast at the bottom asks “Complete all 2 subtasks too?” with Complete all and Undo.</span><span class="t">Complete a parent that still has open subtasks. Ignore the toast and the subtasks stay open.</span></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1340,"height":2420}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

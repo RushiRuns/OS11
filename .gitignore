@@ -20,6 +20,9 @@ dist
 dist-electron
 release
 
+# Design pictures, made by scripts/rebuild/render-designs.cjs
+docs/rebuild/designs/screens/
+
 # Node dependencies
 node_modules/
 

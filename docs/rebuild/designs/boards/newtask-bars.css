@@ -1,0 +1,29 @@
+/* Variations of the bottom "New task" bar on My Day, layout D. */
+.nt-board { box-sizing: border-box; overflow: hidden; padding: 28px 40px; background: #D9D7D3; color: #1D1D1F; font-family: Inter, system-ui, sans-serif; }
+.nt-section { margin: 0 0 22px; }
+.nt-section h2 { margin: 0 0 10px; font-size: 17px; line-height: 24px; font-weight: 600; }
+.nt-pair { display: flex; gap: 40px; }
+
+/* each strip is the bottom of the main column at its true width */
+.nt-board .os11-root.nt-theme { flex: none; width: 1092px; height: 180px; min-height: 0; overflow: hidden; border-radius: 6px; }
+.nt-board .os11-root .mx.nt-strip { height: 180px; }
+.os11-root .nt-rows { flex: 1 1 0; min-height: 0; padding: 8px 34px 0; }
+
+.os11-root .mx .nt { display: flex; align-items: center; flex: none; font-size: 14px; line-height: 20px; cursor: pointer; }
+.os11-root .nt-plus { display: inline-flex; justify-content: center; width: 18px; flex: none; }
+.os11-root .nt-key { margin-left: auto; min-width: 22px; padding: 0 6px; border: 1px solid var(--border-default); border-radius: 5px; font: 500 11.5px/18px Inter, system-ui, sans-serif; text-align: center; color: var(--text-tertiary); }
+
+/* 1: a hairline across the whole column; plus lines up with the checkboxes */
+.os11-root .mx .nt-line { gap: 12px; width: 100%; height: 52px; padding: 0 34px; border-top: 1px solid var(--border-subtle); color: var(--text-secondary); }
+.os11-root .nt-line .nt-plus { color: var(--accent-active); }
+
+/* 2: the schedule box's fill and edges, repeated at the bottom */
+.os11-root .mx .nt-field { gap: 12px; height: 44px; margin: 0 34px 16px; padding: 0 16px; border-radius: 9px; background: var(--surface-raised); color: var(--text-tertiary); }
+.os11-root .nt-field .nt-plus { color: var(--accent-active); }
+
+/* 3: centred, no box */
+.os11-root .mx .nt-centre { justify-content: center; gap: 6px; width: 100%; height: 52px; border-top: 1px solid var(--border-subtle); color: var(--accent-active); font-weight: 500; }
+
+/* 4: one solid button in the corner, no bar */
+.os11-root .nt-corner { display: flex; justify-content: flex-end; flex: none; padding: 0 31px 18px; }
+.os11-root .mx .nt-solid { gap: 6px; height: 36px; padding: 0 16px 0 12px; border-radius: 9px; background: var(--accent-active); color: var(--text-on-accent); font-weight: 600; }

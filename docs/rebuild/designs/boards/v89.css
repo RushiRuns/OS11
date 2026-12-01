@@ -1,0 +1,111 @@
+/* The three small windows: quick add, omnibar, mini timer. Builds on fresh.css, next.css, v88.css. */
+
+.os11-root { --wn-desk: #D6D4D0; --wn-card: #FFFFFF; }
+.os11-root[data-theme="dark"] { --wn-desk: #121212; --wn-card: #262626; }
+.os11-root .wn-desk { display: flex; flex-direction: column; align-items: center; overflow: hidden; background: var(--wn-desk); }
+.os11-root .wn-mid { justify-content: center; }
+.os11-root .wn-card { position: relative; flex: none; overflow: hidden; border: 1px solid var(--border-default); border-radius: 14px; background: var(--wn-card); box-shadow: 0 16px 40px -14px rgba(0, 0, 0, .38), 0 3px 10px rgba(0, 0, 0, .08); }
+.os11-root[data-theme="dark"] .wn-card { box-shadow: 0 16px 40px -12px rgba(0, 0, 0, .75), 0 3px 10px rgba(0, 0, 0, .4); }
+.os11-root .wn kbd { display: inline-block; min-width: 20px; padding: 0 5px; border: 1px solid var(--border-default); border-radius: 5px; font-size: 11px; line-height: 17px; color: var(--text-tertiary); text-align: center; }
+.os11-root .wn-keys { display: flex; align-items: center; gap: 14px; font-size: 12px; color: var(--text-tertiary); }
+.os11-root .wn-keys span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.os11-root .wn-ring { flex: none; width: 19px; height: 19px; border: 1.5px solid var(--checkbox-border); border-radius: 50%; }
+.os11-root .wn-hash { font-weight: 700; color: rgb(39, 174, 96); }
+.os11-root .wn-flag { display: inline-flex; color: var(--priority-high, #E67E22); }
+.os11-root .wn-flag svg { color: inherit; fill: currentColor; }
+.os11-root .wn u { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+
+/* ============================================================== quick add */
+.os11-root .wn-qa { width: 560px; }
+.os11-root .wn-qtop { display: flex; align-items: flex-start; gap: 14px; padding: 20px 20px 16px; }
+.os11-root .wn-qtop .wn-ring { margin-top: 5px; }
+.os11-root .wn-qtop .fx-grow { display: flex; flex-direction: column; gap: 3px; }
+.os11-root .wn-qtitle { font-size: 19px; line-height: 28px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; }
+.os11-root .wn-ph { color: var(--text-placeholder); opacity: .75; }
+.os11-root .wn-qnotes { font-size: 13.5px; line-height: 20px; color: var(--text-placeholder); opacity: .75; }
+.os11-root .wn-qa .fx-props { padding: 6px 20px 8px; }
+.os11-root .wn-qa .fx-prop { min-height: 37px; }
+
+.os11-root .wn-icons { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 20px 16px 53px; }
+.os11-root .fx .wn-iconbtn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 34px; height: 32px; padding: 0 9px; border: 1px solid var(--border-subtle); border-radius: 8px; font-size: 13px; color: var(--text-secondary); }
+.os11-root .fx .wn-iconbtn.wn-set { border-color: var(--border-strong); color: var(--text-primary); }
+.os11-root .wn-session { width: 530px; flex: none; margin-top: -1px; padding: 10px 18px 10px; border: 1px solid var(--border-default); border-radius: 0 0 12px 12px; background: var(--surface-raised); }
+.os11-root .wn-session h3 { margin-bottom: 4px; font-size: 12px; color: var(--text-tertiary); }
+.os11-root .wn-session li { display: flex; align-items: center; gap: 10px; height: 28px; font-size: 13.5px; color: var(--text-secondary); }
+.os11-root .wn-session li svg { color: var(--color-success); }
+
+.os11-root .wn-line { display: flex; align-items: center; gap: 14px; padding: 18px 20px; }
+.os11-root .wn-line > svg { color: var(--text-tertiary); }
+.os11-root .wn-line .wn-qtitle { flex: 1; min-width: 0; font-weight: 500; }
+.os11-root .wn-preview { padding: 10px 20px 14px; border-top: 1px solid var(--border-subtle); }
+.os11-root .wn-preview h3 { margin-bottom: 4px; font-size: 12px; color: var(--text-tertiary); }
+.os11-root .wn-task { display: flex; align-items: center; gap: 13px; min-height: 46px; }
+.os11-root .wn-task > span > b { display: block; font-size: 14.5px; font-weight: 450; }
+.os11-root .wn-task small { display: block; font-size: 12.5px; line-height: 17px; color: var(--text-tertiary); }
+.os11-root .wn-task .wn-flag { margin-left: auto; }
+.os11-root .wn-hint { padding: 12px 20px 14px; border-top: 1px solid var(--border-subtle); font-size: 13px; color: var(--text-tertiary); }
+.os11-root .wn-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 20px; border-top: 1px solid var(--border-subtle); }
+
+/* ============================================================== omnibar */
+.os11-root .wn-ob { width: 620px; margin-top: 20px; }
+.os11-root .wn-tabs { display: flex; align-items: center; gap: 20px; padding: 10px 18px 0; }
+.os11-root .wn-tabs button { height: 28px; border-bottom: 2px solid transparent !important; font-size: 13px; color: var(--text-tertiary); }
+.os11-root .fx .wn-tabs button[aria-selected="true"] { border-bottom-color: var(--text-primary) !important; color: var(--text-primary); font-weight: 600; }
+.os11-root .wn-tabs .wn-keys { margin-left: auto; }
+.os11-root .wn-input { display: flex; align-items: center; gap: 13px; height: 62px; padding: 0 18px; }
+.os11-root .wn-input > svg { color: var(--text-tertiary); }
+.os11-root .wn-input .wn-text { flex: 1; min-width: 0; overflow: hidden; font-size: 18px; line-height: 28px; white-space: nowrap; }
+.os11-root .wn-tabs + .wn-input { border-top: 1px solid var(--border-subtle); }
+.os11-root .wn-results { padding: 6px 8px; border-top: 1px solid var(--border-subtle); }
+.os11-root .wn-results h3 { padding: 6px 10px 3px; font-size: 12px; color: var(--text-tertiary); }
+.os11-root .wn-result { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-height: 40px; padding: 4px 10px; border-radius: 8px; }
+.os11-root .wn-result.wn-hot { background: var(--surface-hover); }
+.os11-root .wn-result > svg { color: var(--text-secondary); }
+.os11-root .wn-result > span > b { display: block; overflow: hidden; font-size: 14px; font-weight: 450; white-space: nowrap; text-overflow: ellipsis; }
+.os11-root .wn-result small { display: block; font-size: 12px; line-height: 16px; color: var(--text-tertiary); }
+.os11-root .wn-result mark { background: none; color: inherit; font-weight: 700; }
+.os11-root .wn-result time, .os11-root .wn-result em { font-style: normal; font-size: 12px; color: var(--text-tertiary); }
+.os11-root .wn-result.wn-done b { color: var(--text-tertiary); text-decoration: line-through; }
+.os11-root .wn-result .wn-ring { width: 16px; height: 16px; }
+.os11-root .wn-obfoot { display: flex; align-items: center; justify-content: space-between; padding: 9px 18px; border-top: 1px solid var(--border-subtle); }
+.os11-root .fx .wn-mode { display: inline-flex; flex: none; align-items: center; gap: 7px; height: 32px; padding: 0 9px 0 11px; border: 1px solid var(--border-default); border-radius: 8px; font-size: 13px; font-weight: 500; }
+.os11-root .wn-mode svg { color: var(--text-tertiary); }
+.os11-root .wn-parsed { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; padding: 11px 18px 12px; border-top: 1px solid var(--border-subtle); font-size: 13px; color: var(--text-secondary); }
+.os11-root .wn-parsed span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.os11-root .wn-parsed > span > svg { color: var(--text-tertiary); }
+.os11-root .wn-parsed .wn-flag svg { color: inherit; }
+.os11-root .wn-parsed .wn-keys { margin-left: auto; }
+
+/* ============================================================== mini timer */
+.os11-root .wn-mt { width: 220px; height: 84px; border-radius: 13px; }
+.os11-root .wn-mt .st-pom { width: 46px; height: 46px; margin: 0; }
+.os11-root .wn-mt .st-pom .st-body-line { stroke-width: 5; stroke-opacity: .34; }
+.os11-root .wn-mt .st-pom .st-leaf { stroke: var(--wn-card); stroke-width: 7; }
+.os11-root .wn-mt1 { display: flex; align-items: center; gap: 13px; padding: 0 12px 0 14px; }
+.os11-root .wn-time { font-size: 26px; line-height: 30px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.os11-root .wn-sub { display: block; overflow: hidden; font-size: 12px; line-height: 24px; color: var(--text-tertiary); white-space: nowrap; text-overflow: ellipsis; }
+.os11-root .wn-acts { display: flex; align-items: center; gap: 2px; height: 24px; margin-left: -5px; }
+.os11-root .fx .wn-act { display: grid; flex: none; place-items: center; width: 26px; height: 24px; border-radius: 6px; color: var(--text-secondary); }
+.os11-root .fx .wn-act.wn-on { background: var(--surface-hover); color: var(--text-primary); }
+.os11-root .fx .wn-close { margin-left: auto; color: var(--text-tertiary); }
+
+.os11-root .wn-mt2 { display: flex; flex-direction: column; justify-content: center; gap: 7px; padding: 0 8px 3px 12px; }
+.os11-root .wn-mt2row { display: flex; align-items: center; gap: 7px; }
+.os11-root .wn-mt2 .st-pom { width: 28px; height: 28px; }
+.os11-root .wn-mt2 .wn-time { flex: 1; min-width: 0; font-size: 20px; line-height: 28px; }
+.os11-root .fx .wn-mt2 .wn-act { width: 23px; }
+.os11-root .wn-mt2 .wn-sub { padding-right: 6px; line-height: 16px; }
+.os11-root .wn-progress { position: absolute; right: 0; bottom: 0; left: 0; height: 3px; background: var(--surface-raised); }
+.os11-root[data-theme="dark"] .wn-progress { background: var(--surface-overlay); }
+.os11-root .wn-progress i { display: block; height: 100%; background: var(--st-pom); }
+.os11-root .wn-paused .wn-time, .os11-root .wn-paused .st-pom { opacity: .5; }
+
+.os11-root .wn-mt.wn-pill { width: 168px; height: 48px; border-radius: 24px; }
+.os11-root .wn-mt3 { display: flex; align-items: center; gap: 10px; padding: 0 8px 0 11px; }
+.os11-root .wn-mt3 .st-pom { width: 30px; height: 30px; }
+.os11-root .wn-mt3 .wn-time { flex: 1; font-size: 21px; line-height: 26px; }
+.os11-root .fx .wn-mt3 .wn-act { width: 32px; height: 32px; border-radius: 50%; }
+.os11-root .wn-mt3open { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 0 10px 0 11px; }
+.os11-root .wn-mt3open .wn-mt3 { padding: 0; }
+.os11-root .wn-mt3open .wn-sub { flex: 1; min-width: 0; line-height: 24px; }
+.os11-root .wn-mt3open .wn-acts { margin: 0; }

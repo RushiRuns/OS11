@@ -1,6 +1,6 @@
 # Foundation plan (Claude's work)
 
-Written 27 November 2026. The shared pieces every screen needs. Claude builds these before Antigravity restyles whole screens. F1 to F4 were built on 28 November 2026, F5 on 29 November, F6 from 29 November to 1 December, and F7 on 1 December. F8 has not been built.
+Written 27 November 2026. The shared pieces every screen needs. Claude builds these before Antigravity restyles whole screens. F1 to F4 were built on 28 November 2026, F5 on 29 November, F6 from 29 November to 1 December, and F7 on 1 December. F8 was built on 1 December.
 
 Rules for every step: look only, no new behaviour; light and dark; build, tests and screenshots pass; the owner reviews before it's committed.
 
@@ -25,7 +25,7 @@ Rules for every step: look only, no new behaviour; light and dark; build, tests 
 | F5 | Shared pieces: dialog, menu, toast, empty state | `components/` | Each matches its board |
 | F6 | Task row | `features/tasks/TaskCard.*` | Matches the "Task row guide" board; drag, subtasks, selection and keys still work |
 | F7 | Sidebar | `features/sidebar/` | Matches sidebar H; drag and drop, right-click menus, resize and collapse still work |
-| F8 | Export the designs for each screen into `docs/rebuild/designs/` | `docs/` | Each later plan has its pictures |
+| F8 | Export the designs for each screen into `docs/rebuild/designs/` | `docs/`, `scripts/rebuild/` | Each later plan has its pictures |
 
 F4 goes to Antigravity as [plans/02-progress-mark.md](plans/02-progress-mark.md) (the plan gave the test, Antigravity wrote the component; reviewed and passed 28 November 2026). The empty state was done as plan 01.
 
@@ -136,6 +136,16 @@ The main stylesheet went from 35,725 to 33,380 bytes gzipped, leaving 2,460 unde
 
 Bug found on 29 November 2026, in code from before the rebuild: Ctrl+clicking a task that belongs to a project blanks the whole app (React error 310). `BulkActionBar.tsx` calls a hook only when the chosen tasks share one project. The line is also on `main` and `feat/lan-sync`. Fixed on 29 November 2026 as `df56692` on `claude/strange-cray-33200e` and merged into `ui/rebuild` on 30 November 2026 (`f86483e`); `main` and `feat/lan-sync` still lack it. The project screen selects rows on Ctrl+click but has no bulk action bar (only `TaskList.tsx` shows one).
 
+## Designs in the repo (F8)
+
+Built on 1 December 2026: [designs/README.md](designs/README.md) lists every picture, what it shows and which behaviour in it the app does not have.
+
+- 145 screens (288 pictures with light and dark) are in `designs/screens/`, with each board's HTML and CSS in `designs/boards/`. The owner chose to keep the pictures out of git (they are about 28 MB); the boards, the index and the script go in. A plan copies the pictures it needs into its numbered folder.
+- `scripts/rebuild/render-designs.cjs` makes the pictures from those files in hidden windows, without the app and without the network. Two full runs on the same day gave the same 287 pictures; one differed by 48 pixels on a board that shows a text cursor.
+- Left on the canvas: exact copies, older versions, a reference picture of another app, a weekly review board that shows the command palette with no results, and a "completed open" board that shows the section closed.
+- Habits, Dashboard, focus mode, the lock screen and onboarding are in `screens/not-redesigned/`: old layouts in the new colours and font.
+- Pictures were looked at as contact sheets (every kept light picture, a sample of dark ones), not one by one at full size.
+
 ## Screenshots (F1)
 
 ```powershell
@@ -188,3 +198,4 @@ node scripts/rebuild/shot-screens.cjs before
 | Should the stored value `system` show Inter, including on your installed app? | F3 | Answered yes, 28 November 2026 |
 | Inter needs more weights. May Claude download the Inter font file from its official release? | F3 | Answered yes, 28 November 2026 |
 | Sidebar H has no design for switched-off modules (a missing tile). Reflow the remaining tiles? | F7 | Answered yes, 1 December 2026 |
+| The design pictures are about 28 MB and the repository about 11 MB. Commit them, or keep them out of git and make them with the script? | Committing F8 | Answered 1 December 2026: keep them out; commit the boards, the list and the script, and each plan's own pictures |

@@ -1,0 +1,5 @@
+/* Inter, everywhere. */
+.os11-root, .os11-root *, .os11-root *::before, .os11-root *::after {
+  font-family: "Inter", system-ui, sans-serif !important;
+}
+.os11-root { --font-body: "Inter", system-ui, sans-serif; --font-heading: "Inter", system-ui, sans-serif; --font-mono: "Inter", system-ui, sans-serif; }

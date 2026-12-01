@@ -1,0 +1,90 @@
+/* My Day layouts borrowed from Things 3 and Apple Reminders.
+   Layout only: colours, font, checkboxes and priority flags are OS11's. */
+.os11-root .mx { display: flex; flex-direction: column; height: 100%; min-height: 0; box-sizing: border-box; background: var(--surface-base); color: var(--text-primary); }
+.os11-root .mx *, .os11-root .mx *::before, .os11-root .mx *::after { box-sizing: border-box; }
+.os11-root .mx :where(button, input) { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; }
+.os11-root .mx :where(button) { cursor: pointer; }
+.os11-root .mx :where(h1, ul, li) { margin: 0; padding: 0; list-style: none; }
+.os11-root .mx-scroll { flex: 1 1 0; min-height: 0; overflow: hidden; }
+
+/* ---------------------------------------------------------------- rows, shared */
+.os11-root .mx-row { display: flex; align-items: flex-start; gap: 12px; }
+.os11-root .mx .mx-check { flex: none; margin-top: 1px; border-radius: 50%; border: 1.5px solid var(--checkbox-border); background: transparent; }
+.os11-root .mx-body { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.os11-root .mx-line { display: flex; align-items: center; gap: 9px; height: 20px; min-width: 0; }
+.os11-root .mx-title { font-size: 14.5px; font-weight: 450; letter-spacing: -.005em; white-space: nowrap; }
+.os11-root .mx-sub { display: flex; align-items: center; gap: 6px; font-size: 12.5px; line-height: 17px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.os11-root .mx-sub i, .os11-root .mx-under i { font-style: normal; opacity: .7; }
+.os11-root .mx-flag, .os11-root .mx-glyph { display: inline-flex; flex: none; }
+.os11-root .mx-glyph { color: var(--text-tertiary); }
+.os11-root .mx-ring { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.os11-root .mx-due.late { color: var(--color-danger); font-weight: 500; }
+.os11-root .mx-time { color: var(--text-secondary); }
+
+/* ---------------------------------------------------------------- schedule box (Things) */
+.os11-root .mx-box { padding: 11px 16px; border-radius: 9px; background: var(--surface-raised); }
+.os11-root .mx-box li { display: flex; align-items: baseline; gap: 10px; height: 23px; font-size: 13px; line-height: 23px; color: var(--text-secondary); white-space: nowrap; }
+.os11-root .mx-box time { flex: none; width: 62px; color: var(--accent-active); font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------------------------- headers */
+.os11-root .mx-head h1 { font-size: 28px; line-height: 36px; font-weight: 700; letter-spacing: -.015em; }
+/* Things: icon, title */
+.os11-root .mx-head-icon { display: flex; align-items: center; gap: 10px; }
+.os11-root .mx-sun { display: inline-flex; color: var(--color-star, #F4B942); }
+.os11-root .mx-head-icon .mx-date { align-self: flex-end; margin: 0 0 6px 4px; font-size: 13px; color: var(--text-tertiary); }
+/* Reminders: title left, big count right, a quiet line, a rule */
+.os11-root .mx-titleline { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.os11-root .mx-head-count h1 { font-size: 30px; }
+.os11-root .mx-count { font-size: 30px; line-height: 36px; font-weight: 600; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.os11-root .mx-under { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; padding-bottom: 10px; border-bottom: 1px solid var(--border-subtle); font-size: 13px; color: var(--text-tertiary); }
+.os11-root .mx-under span { display: inline-flex; gap: 7px; }
+.os11-root .mx .mx-link { font-size: 13px; color: var(--text-link); }
+
+/* ---------------------------------------------------------------- centred column + bottom bar (Things) */
+.os11-root .mx-a .mx-col, .os11-root .mx-c .mx-col { width: 660px; margin: 0 auto; }
+.os11-root .mx-a .mx-scroll .mx-col { padding-top: 66px; }
+.os11-root .mx-a .mx-box { margin-top: 24px; }
+.os11-root .mx-a .mx-list { margin-top: 22px; }
+.os11-root .mx-c .mx-scroll .mx-col { padding-top: 62px; }
+.os11-root .mx-c .mx-list { margin-top: 12px; }
+.os11-root .mx-a .mx-row, .os11-root .mx-c .mx-row { align-items: center; min-height: 48px; padding: 6px 2px; }
+.os11-root .mx-a .mx-row.mx-single, .os11-root .mx-c .mx-row.mx-single { min-height: 38px; }
+.os11-root .mx-a .mx-check, .os11-root .mx-c .mx-check { margin-top: 0; }
+.os11-root .mx-a .mx-due, .os11-root .mx-c .mx-due { flex: none; align-self: center; font-size: 12.5px; color: var(--text-tertiary); }
+.os11-root .mx-a .mx-due.today, .os11-root .mx-c .mx-due.today { color: var(--accent-active); }
+.os11-root .mx-a .mx-due.late, .os11-root .mx-c .mx-due.late { color: var(--color-danger); }
+.os11-root .mx .mx-done { margin: 18px 0 0 32px; font-size: 13px; color: var(--text-tertiary); }
+.os11-root .mx-bottom { flex: none; height: 52px; border-top: 1px solid var(--border-subtle); }
+.os11-root .mx-bottom .mx-col { display: flex; align-items: center; justify-content: space-around; height: 100%; padding: 0 40px; }
+.os11-root .mx .mx-tool { display: grid; place-items: center; width: 38px; height: 34px; border-radius: 8px; color: var(--text-secondary); }
+.os11-root .mx .mx-tool:hover { background: var(--surface-hover); color: var(--text-primary); }
+
+/* ---------------------------------------------------------------- top toolbar + full width (Reminders) */
+/* sits below the app's title bar, which slides in over the top 40px */
+.os11-root .mx-top { display: flex; justify-content: flex-end; align-items: flex-end; gap: 10px; flex: none; height: 80px; padding: 0 22px 4px; }
+.os11-root .mx-pill, .os11-root .mx-search { display: flex; align-items: center; height: 36px; border-radius: 999px; border: 1px solid var(--border-subtle); background: var(--surface-base); box-shadow: 0 1px 3px rgba(0, 0, 0, .08), 0 6px 14px -10px rgba(0, 0, 0, .25); }
+.os11-root .mx-pill { gap: 2px; padding: 0 5px; }
+.os11-root .mx-pill .mx-tool { width: 34px; height: 28px; border-radius: 999px; }
+.os11-root .mx-search { gap: 8px; width: 230px; padding: 0 14px; color: var(--text-tertiary); }
+.os11-root .mx-search input { flex: 1; min-width: 0; font-size: 13.5px; outline: none; }
+.os11-root .mx-search input::placeholder { color: var(--text-placeholder); opacity: 1; }
+.os11-root .mx-b .mx-col, .os11-root .mx-d .mx-col { padding: 6px 34px 0; }
+.os11-root .mx-d .mx-box { margin-top: 14px; }
+.os11-root .mx-b .mx-list { margin-top: 6px; }
+.os11-root .mx-d .mx-list { margin-top: 8px; }
+.os11-root .mx-b .mx-row, .os11-root .mx-d .mx-row { min-height: 48px; padding: 7px 0; }
+.os11-root .mx-b .mx-subtask, .os11-root .mx-d .mx-subtask { min-height: 34px; padding: 7px 0 7px 30px; }
+.os11-root .mx-subtask .mx-title { font-size: 13.5px; }
+.os11-root .mx-right { display: flex; align-items: center; gap: 10px; flex: none; height: 20px; }
+.os11-root .mx .mx-fold { display: grid; place-items: center; width: 20px; height: 20px; color: var(--text-tertiary); }
+.os11-root .mx .mx-ghost { width: 18px; height: 18px; border-radius: 50%; border: 1.5px dashed var(--border-strong); }
+
+/* ---------------------------------------------------------------- D: tools beside title + date */
+/* title starts below the app's title bar, which slides in over the top 40px */
+.os11-root .mx-d .mx-col { padding-top: 52px; }
+/* the tools sit low, level with the date, just above the rule */
+.os11-root .mx-headrow { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border-subtle); }
+.os11-root .mx-titleblock { display: flex; flex-direction: column; gap: 6px; }
+.os11-root .mx-day { font-size: 13px; line-height: 16px; color: var(--text-tertiary); }
+/* plain icons: no pill, blur, shadow or border; pulled right so the dots line up with the flags */
+.os11-root .mx-tools { display: flex; align-items: center; gap: 4px; margin: 0 -8px -7px 0; }

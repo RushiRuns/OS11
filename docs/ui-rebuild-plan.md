@@ -48,6 +48,7 @@ Reviewing costs some of Claude's time on every step. If Antigravity keeps failin
 ## Where the designs are
 
 - Canvas: [OS11 desktop app](https://claude.ai/artifact/SKrK7ekMv1naVAapSu6h8E)
+- In the repo: [rebuild/designs/README.md](rebuild/designs/README.md) (a picture of every chosen board, with its HTML and CSS)
 - Behaviour not yet in the app: [design-build-later.md](design-build-later.md)
 
 ## Progress
@@ -58,9 +59,9 @@ Update this after every step.
 |---|---|
 | Plan agreed and saved | Saved 27 November 2026 |
 | Save current work, create Antigravity's branch `ui/rebuild` | Done 28 November 2026 (from `feat/lan-sync`, not pushed) |
-| Export the designs into the repo | Started: pictures for plans 01 to 06 only |
+| Export the designs into the repo | Done 1 December 2026 (F8): [rebuild/designs/README.md](rebuild/designs/README.md). Committed 1 December 2026 |
 | Rules file for Antigravity | Written 27 November 2026: `AGENTS.md`. On 29 November 2026 it was changed to require pasted command output in reports |
-| Foundation | [rebuild/foundation-plan.md](rebuild/foundation-plan.md): F1 (screenshot tool) built and committed 28 November 2026. F2 (colours) built and committed the same day. F3 (Inter) built and committed the same day. F4 (square progress mark) built by Antigravity, reviewed and committed the same day. F5 (shared pieces) done: empty state (plan 01), menus (plan 03) and dialog (plan 04), committed 29 November 2026; the toast needed no change. F6 (task row) is split into small plans; plans 05 and 06 are committed; part 3 is committed; part 4 is committed. F7 (sidebar): all 4 parts are committed; a drag bug it introduced is fixed and committed. F8 not built |
+| Foundation | [rebuild/foundation-plan.md](rebuild/foundation-plan.md): F1 (screenshot tool) built and committed 28 November 2026. F2 (colours) built and committed the same day. F3 (Inter) built and committed the same day. F4 (square progress mark) built by Antigravity, reviewed and committed the same day. F5 (shared pieces) done: empty state (plan 01), menus (plan 03) and dialog (plan 04), committed 29 November 2026; the toast needed no change. F6 (task row) is split into small plans; plans 05 and 06 are committed; part 3 is committed; part 4 is committed. F7 (sidebar): all 4 parts are committed; a drag bug it introduced is fixed and committed. F8 (designs in the repo) built and committed 1 December 2026 |
 | First test plan | [rebuild/plans/01-empty-state.md](rebuild/plans/01-empty-state.md): carried out by Antigravity, reviewed, passed and committed 28 November 2026 |
 | Plan 02, square progress mark (F4) | [rebuild/plans/02-progress-mark.md](rebuild/plans/02-progress-mark.md): carried out by Antigravity, reviewed, passed and committed 28 November 2026 |
 | Plan 03, menus (F5) | [rebuild/plans/03-menus.md](rebuild/plans/03-menus.md): written 28 November 2026; carried out by Antigravity, reviewed, passed and committed 29 November 2026 |

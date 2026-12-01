@@ -1,0 +1,14 @@
+/* The chosen window designs: extra states. */
+
+.os11-root .wn-card.wn-open { overflow: visible; }
+.os11-root .wn-open .wn-bar { border-radius: 0 0 14px 14px; }
+.os11-root .wn-iconwrap { position: relative; }
+.os11-root .wn-iconwrap .fx-menu { top: 38px; width: 236px; }
+.os11-root .fx .wn-iconbtn[aria-expanded="true"] { border-color: var(--accent); box-shadow: var(--shadow-focus); }
+.os11-root .wn-iconwrap .fx-item span:nth-child(2) { white-space: nowrap; }
+
+.os11-root .wn-ob .wn-input .wn-text .wn-ph { margin-left: 0; }
+
+.os11-root .wn-mt.wn-pill.wn-paused .wn-time, .os11-root .wn-mt.wn-pill.wn-paused .st-pom { opacity: .45; }
+.os11-root .wn-mt.wn-pill.wn-paused { opacity: 1; }
+.os11-root .wn-mt .wn-cup { width: 30px; height: 30px; flex: none; color: var(--st-pom); }

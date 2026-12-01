@@ -1,0 +1,115 @@
+/* Check-in with steppers, pomodoro with the pomodoro mark and a task dropdown, and the
+   settings window on every tab. Builds on fresh.css and next.css. */
+
+.os11-root { --st-pom: #000000; }
+.os11-root[data-theme="dark"] { --st-pom: #FFFFFF; }
+
+/* ============================================================== check-in */
+.os11-root .fx-modal.st-mid { top: 50%; display: flex; flex-direction: column; max-height: 790px; transform: translate(-50%, -50%); }
+.os11-root .st-mid > .nx-dhead, .os11-root .st-mid > .fx-foot { flex: none; }
+.os11-root .st-mid .nx-dhead > div { min-width: 0; }
+.os11-root .st-mid .nx-dhead p { overflow-wrap: anywhere; }
+.os11-root .st-table { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 22px 6px; }
+.os11-root .st-tr { display: grid; grid-template-columns: minmax(0, 1fr) 148px 70px 70px 70px 30px; align-items: center; column-gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--border-subtle); }
+.os11-root .st-tr:last-child { border-bottom: 0; }
+.os11-root .st-tr.st-th { position: sticky; top: 0; padding: 9px 0 8px; font-size: 12px; color: var(--text-tertiary); text-align: center; }
+.os11-root .st-th > span:first-child { text-align: left; }
+.os11-root .st-name { min-width: 0; padding-right: 14px; overflow-wrap: anywhere; hyphens: auto; }
+.os11-root .st-name b { display: block; font-size: 14px; line-height: 20px; font-weight: 500; }
+.os11-root .st-name small { display: block; margin-top: 2px; font-size: 12px; line-height: 17px; color: var(--text-tertiary); }
+.os11-root .st-now { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+.os11-root .st-now > span.st-pct { font-size: 13.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.os11-root .st-now small { max-width: 100%; font-size: 11.5px; line-height: 15px; color: var(--text-tertiary); text-align: center; overflow-wrap: anywhere; }
+
+.os11-root .st-stepper { display: inline-flex; align-items: stretch; width: 138px; height: 32px; overflow: hidden; border: 1px solid var(--border-default); border-radius: 8px; }
+.os11-root .fx .st-stepper button { display: grid; flex: 0 0 34px; place-items: center; color: var(--text-secondary); }
+.os11-root .fx .st-stepper button:hover { background: var(--surface-hover); color: var(--text-primary); }
+.os11-root .fx .st-stepper button:first-child { border-right: 1px solid var(--border-default); }
+.os11-root .fx .st-stepper button:last-child { border-left: 1px solid var(--border-default); }
+.os11-root .fx .st-stepper input { flex: 1 1 0; width: 100%; min-width: 0; font-size: 14px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; outline: none; }
+
+/* ============================================================== pomodoro */
+.os11-root .st-center { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; min-height: 0; padding-top: 44px; }
+.os11-root .st-pom { width: 214px; height: 214px; margin-top: 12px; overflow: visible; color: var(--st-pom); }
+.os11-root .st-pom .st-body-line { fill: none; stroke: currentColor; stroke-opacity: .32; stroke-width: 1.1; }
+.os11-root .st-pom .st-fill { fill: currentColor; }
+.os11-root .st-pom .st-leaf { fill: currentColor; stroke: var(--surface-base); stroke-width: 4.4; stroke-linejoin: round; paint-order: stroke; }
+.os11-root .st-center .nx-time2 { margin-top: 12px; }
+.os11-root .st-center .nx-squaretimer { margin-top: 12px; width: 214px; height: 214px; }
+
+.os11-root .st-cycle { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 12.5px; color: var(--text-tertiary); }
+.os11-root .st-cycle svg { width: 26px; height: 26px; overflow: visible; color: var(--st-pom); }
+.os11-root .st-cycle .st-body-line { fill: none; stroke: currentColor; stroke-opacity: .3; stroke-width: 7; }
+.os11-root .st-cycle .st-leaf-line { fill: var(--surface-base); stroke: currentColor; stroke-opacity: .3; stroke-width: 5; stroke-linejoin: round; }
+.os11-root .st-cycle .st-now-icon .st-body-line, .os11-root .st-cycle .st-now-icon .st-leaf-line { stroke-opacity: 1; }
+.os11-root .st-cycle .st-fill { fill: currentColor; }
+.os11-root .st-cycle .st-done .st-fill { stroke: currentColor; stroke-width: 7; }
+.os11-root .st-cycle .st-done .st-leaf { fill: currentColor; stroke: var(--surface-base); stroke-width: 11; stroke-linejoin: round; paint-order: stroke; }
+.os11-root .st-cycle span { margin-left: 8px; }
+
+.os11-root .st-pickwrap { position: relative; margin-top: 22px; }
+.os11-root .fx .st-pick { display: flex; align-items: center; gap: 10px; width: 360px; height: 40px; padding: 0 13px; border: 1px solid var(--border-default); border-radius: 9px; font-size: 14px; }
+.os11-root .fx .st-pick[aria-expanded="true"] { border-color: var(--accent); box-shadow: var(--shadow-focus); }
+.os11-root .fx .st-pick.st-unset { color: var(--text-tertiary); }
+.os11-root .st-pick svg { color: var(--text-tertiary); }
+.os11-root .st-pick span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.os11-root .st-drop { position: absolute; top: 46px; left: 0; z-index: 200; width: 360px; padding: 6px; border: 1px solid var(--border-default); border-radius: 11px; background: var(--surface-overlay); box-shadow: var(--fx-shadow); }
+.os11-root .st-search { display: flex; align-items: center; gap: 9px; height: 34px; padding: 0 9px; border-bottom: 1px solid var(--border-subtle); color: var(--text-tertiary); }
+.os11-root .fx .st-search input { flex: 1; min-width: 0; font-size: 13.5px; outline: none; }
+.os11-root .st-drop h3 { padding: 8px 9px 3px; font-size: 12px; color: var(--text-tertiary); }
+.os11-root .st-options { position: relative; height: 160px; overflow: hidden; }
+.os11-root .fx .st-option { display: grid; grid-template-columns: 15px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; width: 100%; height: 32px; padding: 0 9px; border-radius: 7px; font-size: 13.5px; }
+.os11-root .fx .st-option[aria-selected="true"] { background: var(--surface-hover); font-weight: 600; }
+.os11-root .st-option small { font-size: 12px; font-weight: 400; color: var(--text-tertiary); }
+.os11-root .st-drop .st-none { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--border-subtle); }
+.os11-root .st-drop .st-none .st-option { color: var(--text-secondary); }
+
+/* ============================================================== settings window */
+.os11-root .nx-window .nx-page.st-page { position: relative; display: flex; flex-direction: column; }
+.os11-root .st-page > .nx-pagehead { flex: none; }
+.os11-root .st-pagebody { flex: 1 1 0; min-height: 0; overflow: hidden; padding-bottom: 14px; }
+.os11-root .st-pagebody .nx-group h3 { padding-top: 14px; }
+.os11-root .st-pagebody .nx-row { min-height: 43px; padding: 4px 0; }
+.os11-root .st-fade { position: absolute; right: 12px; bottom: 0; left: 0; height: 44px; background: linear-gradient(to bottom, transparent, var(--surface-base)); }
+.os11-root[data-theme="dark"] .st-fade { background: linear-gradient(to bottom, transparent, var(--surface-raised)); }
+.os11-root .st-thumb { position: absolute; right: 5px; width: 6px; border-radius: 3px; background: var(--scrollbar-thumb-hover); }
+
+.os11-root .fx .st-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 30px; padding: 0 12px; border: 1px solid var(--border-default); border-radius: 8px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.os11-root .fx .st-btn:hover { background: var(--surface-hover); }
+.os11-root .fx .st-btn.st-danger { color: var(--color-danger); }
+.os11-root .fx .st-btn.st-solid { border-color: transparent; background: var(--accent-active); color: var(--text-on-accent); font-weight: 600; }
+.os11-root .st-value { font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.os11-root .st-good { font-size: 13px; color: var(--color-success); }
+
+.os11-root .st-presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 6px 0 2px; }
+.os11-root .fx .st-presets button { display: flex; flex-direction: column; justify-content: flex-start; gap: 2px; padding: 9px 11px; border: 1px solid var(--border-default); border-radius: 10px; }
+.os11-root .fx .st-presets button[aria-checked="true"] { border-color: var(--text-primary); box-shadow: inset 0 0 0 .5px var(--text-primary); }
+.os11-root .st-presets b { font-size: 13.5px; font-weight: 600; }
+.os11-root .st-presets small { font-size: 11.5px; line-height: 15px; color: var(--text-tertiary); }
+.os11-root .st-module { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; column-gap: 13px; min-height: 47px; padding: 5px 0; }
+.os11-root .st-module + .st-module { border-top: 1px solid var(--border-subtle); }
+.os11-root .st-module > svg { color: var(--text-secondary); }
+.os11-root .st-module span { display: block; min-width: 0; font-size: 14px; }
+.os11-root .st-module small { display: block; overflow: hidden; font-size: 12.5px; line-height: 17px; color: var(--text-tertiary); white-space: nowrap; text-overflow: ellipsis; }
+.os11-root .st-module em { font-style: normal; font-size: 12.5px; color: var(--text-tertiary); }
+
+.os11-root .st-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; }
+.os11-root .st-tools h3 { font-size: 13px; font-weight: 600; }
+.os11-root .st-find { display: flex; align-items: center; gap: 8px; width: 220px; height: 30px; margin-left: auto; padding: 0 10px; border: 1px solid var(--border-default); border-radius: 8px; color: var(--text-tertiary); }
+.os11-root .fx .st-find input { flex: 1; min-width: 0; font-size: 13px; outline: none; }
+.os11-root .st-key { display: grid; grid-template-columns: minmax(0, 1fr) 52px auto; align-items: center; column-gap: 10px; height: 36px; font-size: 13.5px; }
+.os11-root .st-key + .st-key { border-top: 1px solid var(--border-subtle); }
+.os11-root .st-key.st-hot { background: var(--surface-hover); margin: 0 -8px; padding: 0 8px; border-radius: 7px; }
+.os11-root .st-caps { display: flex; justify-content: flex-end; gap: 4px; }
+.os11-root .st-caps kbd { min-width: 24px; height: 22px; padding: 0 7px; border: 1px solid var(--border-default); border-radius: 5px; font-size: 11.5px; line-height: 20px; color: var(--text-secondary); text-align: center; }
+.os11-root .st-cat { padding: 12px 0 3px; font-size: 12px; font-weight: 600; color: var(--text-tertiary); }
+
+.os11-root .st-exports { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 0 2px; }
+.os11-root .st-file { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; padding: 8px 12px; border: 1px dashed var(--border-default); border-radius: 9px; font-size: 13.5px; }
+.os11-root .st-file small { display: block; font-size: 12px; color: var(--text-tertiary); }
+.os11-root .st-input { display: inline-flex; align-items: center; width: 74px; height: 30px; padding: 0 10px; border: 1px solid var(--border-default); border-radius: 8px; font-size: 13.5px; }
+.os11-root .st-actions { display: flex; gap: 8px; padding: 10px 0 8px; }
+.os11-root .st-backups li { display: grid; grid-template-columns: minmax(0, 1fr) 160px 48px 70px; align-items: center; column-gap: 12px; height: 36px; border-bottom: 1px solid var(--border-subtle); font-size: 12.5px; color: var(--text-secondary); }
+.os11-root .st-backups li.st-th { height: 28px; font-size: 12px; color: var(--text-tertiary); }
+.os11-root .st-backups li > :last-child { justify-self: end; }
+.os11-root .st-note { padding-top: 14px; font-size: 13.5px; line-height: 21px; color: var(--text-secondary); }

@@ -1,0 +1,125 @@
+/* Scheduler and suggestions designs on layout A. Colours are the theme's; no shadows. */
+.os11-root.pn-white ._detailCol_1mydc_97 { background-color: var(--surface-base); }
+
+.os11-root .pn { display: flex; flex-direction: column; height: 100%; min-height: 0; color: var(--text-primary); }
+.os11-root .pn *, .os11-root .pn *::before, .os11-root .pn *::after,
+.os11-root .pn-daybar *, .os11-root .pn-inline * { box-sizing: border-box; }
+.os11-root :where(.pn, .pn-daybar, .pn-inline) :where(button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; }
+.os11-root :where(.pn, .pn-daybar, .pn-inline) :where(h2, h3, ol, ul, li) { margin: 0; padding: 0; list-style: none; }
+.os11-root :where(.pn, .pn-daybar, .pn-inline) :where(b, small, i) { font-style: normal; font-weight: 400; }
+.os11-root .pn-flag { display: inline-flex; flex: none; }
+.os11-root :where(.pn) .pn-circle { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--checkbox-border); }
+.os11-root :where(.pn) .pn-circle.pn-small { width: 15px; height: 15px; }
+
+/* header: same heights as the My Day header, so the two rules form one line */
+.os11-root .pn-head { flex: none; padding: 52px 24px 0; }
+.os11-root .pn-headrow { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border-subtle); }
+.os11-root .pn-titleblock { display: flex; flex-direction: column; gap: 6px; }
+.os11-root .pn-titleblock h2 { font-size: 20px; line-height: 36px; font-weight: 700; letter-spacing: -.01em; }
+.os11-root .pn-titleblock span { font-size: 13px; line-height: 16px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.os11-root .pn .pn-close { display: grid; place-items: center; width: 32px; height: 32px; margin: 2px -8px 0 0; border-radius: 8px; color: var(--text-secondary); }
+.os11-root .pn-scroll { flex: 1 1 0; min-height: 0; overflow: hidden; }
+.os11-root .pn .pn-add { display: grid; place-items: center; flex: none; width: 30px; height: 30px; margin-right: -7px; border-radius: 8px; color: var(--accent-active); }
+
+/* ---------------------------------------------------------------- scheduler 1: timeline */
+.os11-root .pn-day { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; }
+.os11-root .pn-hour { position: absolute; left: 72px; right: 24px; height: 1px; background: var(--border-subtle); }
+.os11-root .pn-hour span { position: absolute; right: calc(100% + 10px); top: -8px; font-size: 11.5px; line-height: 16px; color: var(--text-tertiary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.os11-root .pn-block, .os11-root .pn-ghost { position: absolute; left: 72px; right: 20px; border-radius: 8px; overflow: hidden; }
+.os11-root .pn-block { display: flex; align-items: flex-start; gap: 8px; padding: 8px 8px; background: var(--surface-raised); }
+.os11-root .pn-block .pn-circle { margin-top: 2px; }
+.os11-root .pn-blocktext { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.os11-root .pn-blocktext b { font-size: 13px; line-height: 19px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.os11-root .pn-blocktext small { font-size: 12px; line-height: 17px; color: var(--text-tertiary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.os11-root .pn-block.pn-short { align-items: center; padding-top: 0; padding-bottom: 0; }
+.os11-root .pn-block.pn-short .pn-circle { margin-top: 0; }
+.os11-root .pn-short .pn-blocktext { flex-direction: row; align-items: baseline; gap: 8px; }
+.os11-root .pn-short .pn-blocktext small { display: none; }
+.os11-root .pn-ghost { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px; border: 1.5px dashed var(--accent); color: var(--accent-active); }
+.os11-root .pn-ghost b { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.os11-root .pn-ghost small { flex: none; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.os11-root .pn-now { position: absolute; left: 72px; right: 24px; height: 1.5px; margin-top: -1px; background: var(--accent); z-index: 2; }
+.os11-root .pn-now::before { content: ""; position: absolute; left: -4px; top: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.os11-root .pn-now span { position: absolute; right: calc(100% + 10px); top: -7px; font-size: 11.5px; line-height: 16px; font-weight: 600; color: var(--accent-active); font-variant-numeric: tabular-nums; }
+/* bottom row lines up with the New task bar */
+.os11-root .pn .pn-tray { display: flex; align-items: center; gap: 9px; flex: none; height: 52px; padding: 0 24px; border-top: 1px solid var(--border-subtle); font-size: 13px; color: var(--text-secondary); text-align: left; }
+.os11-root .pn-tray small { margin-left: auto; font-size: 12px; color: var(--text-tertiary); }
+
+/* ---------------------------------------------------------------- scheduler 2: agenda */
+.os11-root .pn-agenda { padding: 12px 24px 0; }
+.os11-root .pn-agenda li { display: flex; align-items: flex-start; gap: 8px; }
+.os11-root .pn-agenda time { flex: none; width: 58px; white-space: nowrap; font-size: 12px; line-height: 20px; color: var(--accent-active); font-variant-numeric: tabular-nums; }
+.os11-root .pn-agenda .pn-nowline { align-items: center; height: 24px; font-size: 12px; font-weight: 600; color: var(--accent-active); }
+.os11-root .pn-nowline::after { content: ""; flex: 1; height: 1.5px; background: var(--accent); }
+.os11-root .pn-item { min-height: 54px; padding: 8px 0; }
+.os11-root .pn-item .pn-circle { margin-top: 2px; }
+.os11-root .pn-itemtext { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.os11-root .pn-itemtext b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13.5px; line-height: 20px; font-weight: 450; }
+.os11-root .pn-itemtext small { font-size: 12.5px; line-height: 17px; color: var(--text-tertiary); }
+.os11-root .pn-item .pn-flag { margin-top: 3px; }
+.os11-root .pn-gap { height: 30px; font-size: 12.5px; line-height: 30px; color: var(--text-tertiary); }
+.os11-root .pn-gap time { line-height: 30px; }
+.os11-root .pn-slot { margin: 4px 0; }
+.os11-root .pn-slot time { padding-top: 12px; color: var(--text-tertiary); }
+.os11-root .pn-slot div { display: flex; flex-direction: column; flex: 1; padding: 12px 14px; border: 1.5px dashed var(--border-default); border-radius: 8px; font-size: 13px; line-height: 20px; color: var(--text-secondary); }
+.os11-root .pn-slot small { font-size: 12px; line-height: 17px; color: var(--text-tertiary); }
+.os11-root .pn-label { margin: 18px 24px 4px !important; padding-top: 14px !important; border-top: 1px solid var(--border-subtle); font-size: 12px; font-weight: 600; color: var(--text-tertiary); }
+.os11-root .pn-waiting { padding: 0 24px !important; }
+.os11-root .pn-waiting li { display: flex; align-items: center; gap: 10px; height: 42px; }
+.os11-root .pn-waiting b { flex: 1; min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------------------------------------------------------------- scheduler 3: day bar in the list */
+.os11-root .pn-daybar { margin-top: 14px; padding: 10px 16px 14px; border-radius: 9px; background: var(--surface-raised); color: var(--text-primary); }
+.os11-root .pn-barhead { display: flex; justify-content: space-between; font-size: 12.5px; line-height: 18px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.os11-root .pn-barhead small { font-size: 12px; color: var(--text-tertiary); }
+.os11-root .pn-track { position: relative; height: 78px; margin-top: 8px; }
+.os11-root .pn-tick { position: absolute; top: 0; bottom: 0; padding-left: 5px; border-left: 1px solid var(--border-subtle); font-size: 11px; line-height: 14px; color: var(--text-tertiary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.os11-root .pn-seg { position: absolute; top: 22px; height: 56px; display: flex; flex-direction: column; justify-content: center; padding: 0 8px; border-radius: 7px; background: var(--surface-base); overflow: hidden; }
+.os11-root .pn-seg b, .os11-root .pn-outside b { font-size: 12.5px; line-height: 17px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.os11-root .pn-seg small, .os11-root .pn-outside small { font-size: 11.5px; line-height: 16px; color: var(--text-tertiary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.os11-root .pn-seg.pn-thin { padding: 0; }
+.os11-root .pn-seg:not(.pn-thin) b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.os11-root .pn-outside.pn-before { width: 190px; align-items: flex-end; }
+.os11-root .pn-seg.pn-drop { background: transparent; border: 1.5px dashed var(--accent); }
+.os11-root .pn-outside { position: absolute; top: 33px; display: flex; flex-direction: column; max-width: 190px; }
+.os11-root .pn-droptext b, .os11-root .pn-droptext small { color: var(--accent-active); }
+.os11-root .pn-vnow { position: absolute; top: 18px; bottom: -4px; width: 1.5px; margin-left: -1px; background: var(--accent); }
+.os11-root .pn-vnow::before { content: ""; position: absolute; left: -3px; top: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+
+/* ---------------------------------------------------------------- suggestions 1: reasons */
+.os11-root .pn-sugs { padding: 6px 14px 0 !important; }
+.os11-root .pn-sug { display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 10px; border-radius: 8px; }
+.os11-root .pn-sugtext { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.os11-root .pn-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.os11-root .pn-sugtext b { font-size: 14px; line-height: 20px; font-weight: 450; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.os11-root .pn-meta { display: flex; align-items: center; gap: 6px; font-size: 12.5px; line-height: 17px; color: var(--text-tertiary); white-space: nowrap; }
+.os11-root .pn-meta i { opacity: .7; }
+.os11-root .pn-late { color: var(--color-danger); font-weight: 500; }
+.os11-root .pn-sug.pn-done { background: var(--surface-hover); }
+.os11-root .pn-done b { color: var(--text-tertiary); }
+.os11-root .pn-added { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 500; color: var(--color-success); }
+
+/* collapsible sections, headed like the Completed row in the list */
+.os11-root .pn-sections { padding-top: 6px; }
+.os11-root .pn-section { margin-bottom: 12px; }
+.os11-root .pn .pn-sechead { display: flex; align-items: center; gap: 8px; width: 100%; height: 30px; padding: 0 24px; font-size: 12.5px; font-weight: 600; color: var(--text-secondary); text-align: left; }
+.os11-root .pn-sechead span { display: inline-flex; width: 12px; transform: rotate(90deg); }
+.os11-root .pn-sections .pn-sugs { padding-top: 0 !important; }
+
+/* ---------------------------------------------------------------- suggestions 2: filters */
+.os11-root .pn-tabs { display: flex; flex: none; justify-content: space-between; margin: 0 24px; padding-top: 6px; border-bottom: 1px solid var(--border-subtle); }
+.os11-root .pn .pn-tabs button { display: flex; align-items: baseline; gap: 4px; height: 34px; padding-top: 6px; border-bottom: 2px solid transparent; font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; }
+.os11-root .pn-tabs button i { font-size: 11px; color: var(--text-tertiary); }
+.os11-root .pn .pn-tabs button[aria-selected="true"] { border-bottom-color: var(--accent); color: var(--text-primary); font-weight: 600; }
+.os11-root .pn-picks { padding: 6px 24px 0 !important; }
+.os11-root .pn-pick { display: flex; align-items: flex-start; gap: 12px; height: 50px; padding-top: 6px; }
+.os11-root :where(.pn, .pn-inline) .pn-plus { display: grid; place-items: center; flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; border: 1.5px solid var(--accent-active); color: var(--accent-active); }
+.os11-root .pn-pick .pn-flag { margin-top: 3px; }
+
+/* ---------------------------------------------------------------- suggestions 3: in the list */
+.os11-root .pn-inline { margin-top: 2px; color: var(--text-primary); }
+.os11-root .pn-inline li { display: flex; align-items: center; gap: 12px; height: 36px; }
+.os11-root .pn-inline :where(button).pn-plus.pn-dashed, .os11-root .pn-inline .pn-dashed { margin-top: 0; border-style: dashed; border-color: var(--border-strong); }
+.os11-root .pn-inline li b { font-size: 14px; color: var(--text-secondary); white-space: nowrap; }
+.os11-root .pn-inline .pn-meta { margin-left: auto; }
+.os11-root .pn-inline .pn-more { margin: 2px 0 6px 30px; font-size: 12.5px; line-height: 20px; color: var(--text-link); }

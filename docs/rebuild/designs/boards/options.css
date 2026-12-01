@@ -1,0 +1,179 @@
+/* Task details, right-click menu and multi-select designs on layout A. Solid colours, no shadows or blur. */
+.os11-root :where(.ov-panel, .ov-card, .ov-menu, .ov-selbar, .ov-headtools) *,
+.os11-root :where(.ov-panel, .ov-card, .ov-menu, .ov-selbar, .ov-headtools) *::before { box-sizing: border-box; }
+.os11-root :where(.ov-panel, .ov-card, .ov-menu, .ov-selbar, .ov-headtools) :where(button, input) { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; }
+.os11-root :where(.ov-panel, .ov-card, .ov-menu, .ov-selbar) :where(h2, ul, li, p) { margin: 0; padding: 0; list-style: none; }
+.os11-root :where(.ov-panel, .ov-card, .ov-menu, .ov-selbar) :where(b, i) { font-style: normal; }
+.os11-root .ov-flag { flex: none; }
+
+.os11-root :where(.ov-panel, .ov-card) .ov-circle { display: grid; place-items: center; flex: none; width: 19px; height: 19px; border-radius: 50%; border: 1.5px solid var(--checkbox-border); }
+.os11-root :where(.ov-panel, .ov-card) .ov-circle.ov-small { width: 15px; height: 15px; }
+.os11-root :where(.ov-panel, .ov-card) .ov-circle.ov-ticked { border-color: var(--accent); background: var(--accent); color: var(--text-on-accent); }
+.os11-root :where(.ov-panel, .ov-card, .ov-selbar, .ov-headtools) .ov-iconbtn { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 8px; color: var(--text-secondary); }
+.os11-root :where(.ov-panel, .ov-card) .ov-iconbtn.ov-red { color: var(--color-danger); }
+.os11-root .ov-tag b { margin-right: 1px; font-weight: 600; color: rgb(27, 136, 255); }
+
+/* ---------------------------------------------------------------- details: shared header and footer */
+.os11-root .pn-headrow.ov-titlerow { justify-content: flex-start; min-height: 69px; }
+.os11-root .ov-titlerow .ov-circle { margin-top: 3px; }
+.os11-root .ov-panel .ov-title { flex: 1; font-size: 18px; line-height: 26px; font-weight: 700; letter-spacing: -.01em; }
+.os11-root .ov-foot { display: flex; align-items: center; justify-content: space-between; flex: none; height: 52px; padding: 0 18px 0 24px; border-top: 1px solid var(--border-subtle); }
+.os11-root .ov-panel .ov-danger { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--color-danger); }
+.os11-root .ov-tools { display: inline-flex; gap: 2px; margin-left: -7px; }
+
+/* ---------------------------------------------------------------- details 1: properties */
+.os11-root .ov-props { padding: 8px 24px 10px !important; }
+.os11-root .ov-prop { display: flex; align-items: center; gap: 10px; min-height: 34px; font-size: 13.5px; color: var(--text-tertiary); }
+.os11-root .ov-key { width: 84px; flex: none; }
+.os11-root .ov-val { display: inline-flex; align-items: center; gap: 7px; flex: 1; color: var(--text-primary); }
+.os11-root .ov-panel .ov-quiet { margin-left: 4px; font-size: 12.5px; color: var(--text-tertiary); }
+.os11-root .ov-section { margin-top: 6px; }
+.os11-root .ov-subs { padding: 0 !important; }
+.os11-root .ov-section .ov-subs, .os11-root .ov-section .ov-note { padding: 0 24px !important; }
+.os11-root .ov-sub { display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: 13.5px; color: var(--text-primary); }
+.os11-root .ov-subdone span { color: var(--text-tertiary); text-decoration: line-through; }
+.os11-root .ov-addsub { color: var(--text-tertiary); }
+.os11-root .ov-addsub span { color: var(--text-tertiary); }
+.os11-root .ov-note { font-size: 13.5px; line-height: 21px; color: var(--text-secondary); }
+.os11-root .ov-section .ov-note { padding-top: 3px !important; }
+
+/* ---------------------------------------------------------------- details 2: notes first */
+.os11-root .ov-meta { display: flex; flex-wrap: wrap; flex: none; gap: 2px; margin: 0 24px; padding: 8px 0; border-bottom: 1px solid var(--border-subtle); }
+.os11-root .ov-meta { margin-left: 24px; }
+.os11-root :where(.ov-panel, .ov-card) .ov-metabtn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px 0 0; margin-right: 6px; border-radius: 6px; font-size: 13px; color: var(--text-secondary); }
+.os11-root .ov-write { padding: 16px 24px 0; }
+.os11-root .ov-bignote { font-size: 15px; line-height: 25px; color: var(--text-primary); padding-bottom: 22px !important; }
+.os11-root .ov-caret { display: inline-block; width: 1.5px; height: 17px; margin-left: 2px; vertical-align: -3px; background: var(--accent); }
+
+/* ---------------------------------------------------------------- details 3: the row opens in the list */
+.os11-root .ov-card { margin: 4px -14px 4px; padding: 12px 14px 8px; border-radius: 12px; background: var(--surface-raised); color: var(--text-primary); }
+.os11-root .ov-cardtop { display: flex; align-items: center; gap: 11px; }
+.os11-root .ov-card h2 { flex: 1; font-size: 15.5px; line-height: 22px; font-weight: 600; }
+.os11-root .ov-hint { font-size: 12px; color: var(--text-tertiary); }
+.os11-root .ov-cardbody { padding: 4px 0 0 30px; }
+.os11-root .ov-cardbody .ov-note { padding-bottom: 6px !important; }
+.os11-root .ov-cardbody .ov-sub { min-height: 28px; }
+.os11-root .ov-cardfoot { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; padding: 6px 0 0 30px; border-top: 1px solid var(--border-subtle); }
+.os11-root .ov-chips { display: inline-flex; gap: 8px; }
+
+/* ---------------------------------------------------------------- right-click menus */
+.os11-root .ov-menu { position: absolute; z-index: 40; padding: 6px; border: 1px solid var(--border-default); border-radius: 10px; background: var(--surface-overlay); color: var(--text-primary); }
+.os11-root .ov-menu .ov-item, .os11-root .ov-panel .ov-item { display: flex; align-items: center; gap: 10px; width: 100%; height: 30px; padding: 0 9px; border-radius: 6px; font-size: 13px; text-align: left; white-space: nowrap; }
+.os11-root .ov-item span { flex: 1; }
+.os11-root .ov-item > svg { flex: none; color: var(--text-secondary); }
+.os11-root .ov-menu .ov-item.ov-hot { background: var(--surface-hover); }
+.os11-root .ov-menu .ov-item.ov-nested { height: 27px; padding-left: 34px; color: var(--text-secondary); }
+.os11-root .ov-menu .ov-item.ov-red, .os11-root .ov-menu .ov-item.ov-red > svg { color: var(--color-danger); }
+.os11-root .ov-rule { height: 1px; margin: 5px 3px; background: var(--border-subtle); }
+.os11-root .ov-prios { display: flex; justify-content: space-between; padding: 0 4px; }
+.os11-root :where(.ov-menu, .ov-panel) .ov-prio { display: grid; place-items: center; width: 34px; height: 30px; border-radius: 6px; }
+.os11-root :where(.ov-menu, .ov-panel) .ov-prio[aria-pressed="true"] { background: var(--surface-hover); }
+.os11-root .ov-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
+.os11-root .ov-menu .ov-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 9px 0 7px; border-radius: 8px; font-size: 11.5px; color: var(--text-secondary); }
+.os11-root .ov-tile svg { color: var(--text-primary); }
+.os11-root .ov-label { padding: 5px 9px 3px; font-size: 11.5px; font-weight: 600; color: var(--text-tertiary); }
+.os11-root .ov-days { display: flex; gap: 4px; padding: 0 4px 3px; }
+.os11-root .ov-menu .ov-day { display: grid; place-items: center; flex: 1; height: 28px; border: 1px solid var(--border-subtle); border-radius: 6px; font-size: 12.5px; white-space: nowrap; }
+.os11-root .ov-menu .ov-day.ov-pick { flex: none; width: 34px; color: var(--text-secondary); }
+.os11-root .ov-find { display: flex; align-items: center; gap: 8px; height: 30px; margin: 0 3px 3px; padding: 0 8px; border-radius: 6px; background: var(--surface-hover); color: var(--text-tertiary); }
+.os11-root .ov-menu .ov-find input { flex: 1; min-width: 0; font-size: 13px; outline: none; cursor: text; }
+.os11-root.mdx.mdx ._taskCard_1noyv_1.ov-target { background: var(--surface-hover); }
+
+/* ---------------------------------------------------------------- multi-select */
+.os11-root.mdx.mdx ._taskCard_1noyv_1.ov-sel { background: var(--surface-selected); }
+.os11-root.mdx.mdx.ov-nocheck ._circle_97ugr_35.ov-picked { position: relative; border-color: var(--accent) !important; background: var(--accent); }
+.os11-root.mdx.mdx.ov-nocheck ._circle_97ugr_35.ov-picked::after { content: ""; position: absolute; left: 5px; top: 2px; width: 4px; height: 8px; border: solid var(--text-on-accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.os11-root.mdx.mdx.ov-squares ._circle_97ugr_35 { border-radius: 5px; }
+
+/* 1: the New task line becomes the selection bar */
+.os11-root .ov-selbar { display: flex; align-items: center; justify-content: space-between; flex: none; height: 52px; padding: 0 22px 0 27px; border-top: 1px solid var(--border-subtle); color: var(--text-primary); }
+.os11-root .ov-count { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+.os11-root .ov-count b { font-weight: 600; }
+.os11-root .ov-actions { display: inline-flex; gap: 4px; }
+.os11-root :where(.ov-selbar, .ov-headtools) .ov-action { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
+.os11-root :where(.ov-selbar, .ov-headtools) .ov-action.ov-open { background: var(--surface-hover); color: var(--text-primary); }
+.os11-root :where(.ov-selbar, .ov-headtools) .ov-action.ov-red { color: var(--color-danger); }
+.os11-root .ov-pop { padding: 5px; }
+.os11-root .ov-prios.ov-named { gap: 2px; padding: 0; }
+.os11-root .ov-menu .ov-named .ov-prio { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 56px; height: 46px; font-size: 11.5px; color: var(--text-secondary); }
+
+/* 2: the header becomes the selection bar */
+.os11-root .mx-tools.ov-headtools { gap: 2px; }
+.os11-root .ov-headtools .ov-iconbtn.ov-end { margin-left: 6px; }
+
+/* 3: a side panel for the selection */
+.os11-root .ov-chosen { padding: 10px 24px 6px !important; }
+.os11-root .ov-chosen li { display: flex; align-items: center; gap: 10px; height: 30px; font-size: 13.5px; color: var(--text-primary); }
+.os11-root .ov-chosen svg { flex: none; color: var(--accent-active); }
+.os11-root .ov-chosen span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.os11-root .ov-panel > .pn-scroll > .ov-rule { margin: 6px 24px; }
+.os11-root .ov-panelmenu { padding: 0 15px; }
+.os11-root .ov-panel .ov-item { height: 34px; font-size: 13.5px; }
+.os11-root .ov-panel .ov-inset { padding-left: 24px; padding-right: 24px; }
+.os11-root .ov-panel .ov-prios.ov-inset { justify-content: flex-start; gap: 6px; padding-left: 17px; }
+
+/* ---------------------------------------------------------------- round 2: grey selection */
+.os11-root { --ov-selected: rgba(0, 0, 0, .075); }
+.os11-root[data-theme="dark"] { --ov-selected: rgba(255, 255, 255, .1); }
+.os11-root.mdx.mdx ._taskCard_1noyv_1:is(._taskCardSelected_1noyv_33, .ov-sel) { background: var(--ov-selected); }
+
+/* ---------------------------------------------------------------- round 2: details property line */
+.os11-root .ov-anchor { position: relative; display: inline-flex; }
+.os11-root .ov-line { display: block; position: relative; z-index: 5; }
+.os11-root .ov-flow { display: flex; flex-wrap: wrap; gap: 2px; margin: 0 -7px; }
+.os11-root .ov-addline { flex-basis: 100%; }
+.os11-root .ov-panel .ov-line .ov-metabtn { margin: 0; padding: 0 7px; color: var(--text-primary); white-space: nowrap; }
+.os11-root .ov-panel .ov-line .ov-metabtn > svg:not(.ov-flag) { color: var(--text-secondary); }
+.os11-root .ov-panel .ov-line .ov-metabtn.ov-unset, .os11-root .ov-panel .ov-line .ov-metabtn.ov-unset > svg { color: var(--text-tertiary); }
+.os11-root .ov-panel .ov-line .ov-metabtn.ov-hot { background: var(--ov-selected); }
+.os11-root .ov-tagchip b { margin-right: -4px; font-weight: 600; }
+.os11-root .ov-remove { display: inline-grid; place-items: center; margin-right: -2px; color: var(--text-secondary); }
+.os11-root .ov-menu.ov-addmenu { top: 32px; left: 0; width: 196px; }
+.os11-root .ov-placeholder { color: var(--text-tertiary) !important; }
+
+/* ---------------------------------------------------------------- round 2: due date */
+.os11-root .ov-menu .ov-day[aria-pressed="true"] { border-color: transparent; background: var(--ov-selected); font-weight: 600; }
+.os11-root .ov-menu .ov-day.ov-hot { background: var(--ov-selected); color: var(--text-primary); }
+.os11-root .ov-picker { padding: 8px; }
+.os11-root .ov-picker .ov-typed { height: 32px; margin: 0 0 6px; padding: 0 9px; }
+.os11-root .ov-month { display: flex; align-items: center; justify-content: space-between; height: 30px; padding-left: 8px; }
+.os11-root .ov-month b { font-size: 13px; font-weight: 600; }
+.os11-root .ov-month span { display: inline-flex; gap: 2px; }
+.os11-root .ov-menu .ov-arrow { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; color: var(--text-secondary); }
+.os11-root .ov-week, .os11-root .ov-dates { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; }
+.os11-root .ov-week { height: 24px; align-items: center; font-size: 11px; color: var(--text-tertiary); }
+.os11-root .ov-dates { row-gap: 2px; }
+.os11-root .ov-menu .ov-date { display: grid; place-items: center; width: 30px; height: 28px; border-radius: 8px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.os11-root .ov-menu .ov-date.ov-othermonth { color: var(--text-tertiary); }
+.os11-root .ov-menu .ov-date[aria-pressed="true"] { background: var(--accent); color: var(--text-on-accent); font-weight: 600; }
+.os11-root .ov-item small { font-size: 12.5px; color: var(--text-tertiary); }
+.os11-root .ov-item i { display: inline-flex; margin-left: -4px; color: var(--text-tertiary); }
+
+/* ---------------------------------------------------------------- round 2: floating selection bar */
+.os11-root.ov-nocheck { position: relative; }
+.os11-root .ov-float, .os11-root .ov-float *, .os11-root .ov-float *::before { box-sizing: border-box; }
+.os11-root .ov-float { position: absolute; z-index: 60; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 2px; height: 50px; padding: 0 7px; border: 1px solid var(--border-default); border-radius: 14px; background: var(--surface-overlay); color: var(--text-primary); white-space: nowrap; box-shadow: 0 8px 24px rgba(0, 0, 0, .14); }
+.os11-root[data-theme="dark"] .ov-float { box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
+.os11-root .ov-float :where(button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; }
+.os11-root .ov-fcount { padding: 0 8px 0 9px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.os11-root .ov-sep { flex: none; width: 1px; height: 22px; margin: 0 5px; background: var(--border-default); }
+.os11-root .ov-float .ov-fbtn { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; color: var(--text-primary); }
+.os11-root .ov-float .ov-fbtn.ov-hot { background: var(--ov-selected); }
+.os11-root .ov-float .ov-fbtn.ov-red { color: var(--color-danger); }
+.os11-root .ov-tip { position: absolute; left: 50%; bottom: 48px; transform: translateX(-50%); padding: 5px 9px; border-radius: 7px; background: var(--text-primary); color: var(--surface-base); font-size: 12px; line-height: 16px; }
+.os11-root .ov-menu.ov-upmenu { bottom: 50px; left: 50%; transform: translateX(-50%); width: 232px; white-space: normal; box-sizing: border-box; }
+
+/* ---------------------------------------------------------------- pop-ups on the default screens */
+.os11-root .ov-menu.ov-chipmenu { top: 32px; left: 0; width: 232px; }
+.os11-root .ov-menu.ov-chipmenu.ov-narrow { width: 188px; }
+.os11-root .ov-menu.ov-chipmenu.ov-right { left: auto; right: 0; }
+.os11-root .ov-menu.ov-chipmenu.ov-picker { width: 262px; }
+.os11-root .ov-picker .ov-days { padding: 0 0 4px; }
+.os11-root .ov-menu .ov-date[aria-current="date"]:not([aria-pressed="true"]) { border: 1px solid var(--border-default); font-weight: 600; }
+.os11-root .ov-menu.ov-addmenu.ov-tagmenu { width: 224px; }
+.os11-root .ov-item .ov-hash { flex: none; width: 15px; text-align: center; font-weight: 600; }
+.os11-root .ov-fields { display: flex; flex-direction: column; gap: 6px; padding: 2px 3px 6px; }
+.os11-root .ov-field { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 9px; border: 1px solid var(--border-subtle); border-radius: 6px; color: var(--text-secondary); }
+.os11-root .ov-field input { flex: 1; min-width: 0; font-size: 13px; color: var(--text-primary); outline: none; cursor: text; }
+.os11-root .ov-menu .ov-primary { display: block; width: calc(100% - 6px); height: 32px; margin: 0 3px 3px; border-radius: 6px; background: var(--accent); color: var(--text-on-accent); font-size: 13px; font-weight: 600; text-align: center; }
+.os11-root .ov-menu.ov-upmenu.ov-prioup { width: auto; padding: 5px; }

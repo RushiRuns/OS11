@@ -1,0 +1,73 @@
+/* The chosen My Day layout (A) on the screens captured from the app.
+   Header, schedule box and New task line come from myday-refs.css and newtask-bars.css;
+   this file restyles the app's own rows to match. */
+
+.os11-root .mx.mxa-head, .os11-root .mx.mxa-bar { height: auto; flex: none; background: transparent; }
+.os11-root .mx.mxa-head .mx-col { padding: 52px 34px 8px; }
+.os11-root .mx-tool.mx-on, .os11-root .mx .mx-tool.mx-on { background: var(--surface-hover); color: var(--accent-active); }
+
+/* search (Ctrl+F) opens beside the tools */
+.os11-root .mxa-search { display: flex; align-items: center; gap: 8px; width: 280px; height: 34px; margin-right: 8px; padding: 0 10px 0 12px; border-radius: 9px; background: var(--surface-raised); color: var(--text-tertiary); font-size: 13px; }
+.os11-root .mx .mxa-search input { flex: 1; min-width: 0; font-size: 13.5px; color: var(--text-primary); outline: none; }
+.os11-root .mxa-search input::-webkit-search-cancel-button { display: none; }
+.os11-root .mxa-search span { white-space: nowrap; font-size: 12px; }
+.os11-root .mx .mxa-close { font-size: 11px; color: var(--text-tertiary); }
+
+/* ---------------------------------------------------------------- list and rows */
+/* side panels and key hints stay inside the list, below the header and above the New task line */
+.os11-root.mdx.mdx .tr-list { position: relative; }
+.os11-root.mdx.mdx .tr-list > .tr-motion, .os11-root.mdx.mdx .tr-list > .tr-keys { position: absolute !important; }
+.os11-root.mdx.mdx ._virtualScrollArea_koq99_17 { padding-left: 34px; padding-right: 34px; }
+.os11-root.mdx.mdx ._taskCard_1noyv_1 { position: relative; gap: 12px; margin: 0 -10px; width: calc(100% + 20px); min-height: 36px; padding: 7px 10px !important; border-radius: 8px; }
+.os11-root.mdx.mdx ._checkboxWrap_1noyv_155 { margin-top: 1px; }
+.os11-root.mdx.mdx ._taskCard_1noyv_1 ._circle_97ugr_35[aria-checked="false"]:not(.tr-cbdone):not(:hover) { border-color: var(--checkbox-border); }
+.os11-root.mdx.mdx ._contentColumn_1noyv_162 { gap: 0; padding-right: 36px; }
+.os11-root.mdx.mdx ._taskCard_1noyv_1:is(:hover, .tr-hov, .tr-focus) ._contentColumn_1noyv_162 { padding-right: 92px; }
+.os11-root.mdx.mdx ._titleText_1noyv_302 { font-size: 14.5px; font-weight: 450; letter-spacing: -.005em; }
+.os11-root.mdx.mdx ._metadataRow_1noyv_201 { min-height: 17px; line-height: 17px; color: var(--text-tertiary); }
+/* times live in the schedule box */
+.os11-root.mdx.mdx ._scheduledTimeSegment_1noyv_543,
+.os11-root.mdx.mdx ._scheduledTimeSegment_1noyv_543 + ._metaDot_1noyv_215 { display: none; }
+.os11-root.mdx.mdx .tr-ringbadge span { display: inline; }
+
+/* subtasks: indented, no guide line */
+.os11-root.mdx.mdx ._taskCard_1noyv_1._subtaskRow_1noyv_41 { margin: 0 0 0 20px !important; width: calc(100% - 10px) !important; min-height: 34px; }
+.os11-root.mdx.mdx ._subtaskRow_1noyv_41::before { content: none !important; }
+.os11-root.mdx.mdx .tr-subs { margin: 0; }
+.os11-root.mdx.mdx .tr-subs::before { content: none; }
+.os11-root.mdx.mdx ._subtaskRow_1noyv_41 ._titleText_1noyv_302 { font-size: 13.5px; }
+.os11-root.mdx.mdx ._subtaskRow_1noyv_41 ._checkbox_97ugr_1 { width: 15px !important; height: 15px !important; }
+
+/* multi-select: the square boxes sit in the gutter, left of the circles */
+.os11-root.mdx.mdx ._taskCard_1noyv_1[data-multiselect="active"] { margin-left: -34px; width: calc(100% + 44px); padding-left: 34px !important; }
+.os11-root.mdx.mdx ._taskCard_1noyv_1._subtaskRow_1noyv_41[data-multiselect="active"] { margin-left: -4px !important; width: calc(100% + 14px) !important; }
+.os11-root.mdx.mdx ._multiSelectCheckboxWrap_1noyv_461 { left: 9px; top: 9px; }
+
+/* right edge: priority flag, then the fold arrow or the hover controls */
+.os11-root.mdx.mdx ._subtaskChevron_1noyv_98 svg { width: 15px; height: 15px; }
+.os11-root.mdx.mdx ._titleArea_1noyv_293 { position: static; }
+.os11-root.mdx.mdx ._taskCard_1noyv_1[class*="_priority"] ._titleArea_1noyv_293::after { position: absolute; right: 10px; top: 10px; margin: 0; }
+.os11-root.mdx.mdx ._subtaskChevronBtn_1noyv_98 { left: auto; right: 8px; top: 8px; opacity: 1; }
+.os11-root.mdx.mdx ._rightControls_1noyv_361 { position: absolute; right: 6px; top: 5px; }
+.os11-root.mdx.mdx ._rightControlBtn_1noyv_409[aria-label="Open task details"] { display: none; }
+.os11-root.mdx.mdx ._taskCard_1noyv_1:has(> ._subtaskChevronBtn_1noyv_98) ._rightControls_1noyv_361 { right: 32px; }
+.os11-root.mdx.mdx ._taskCard_1noyv_1[class*="_priority"]:has(> ._subtaskChevronBtn_1noyv_98) ._titleArea_1noyv_293::after { right: 34px; }
+.os11-root.mdx.mdx ._taskCard_1noyv_1[class*="_priority"]:has(._starBtnActive_1noyv_450) ._titleArea_1noyv_293::after { right: 40px; }
+.os11-root.mdx.mdx ._taskCard_1noyv_1:is(:hover, .tr-hov, .tr-focus) ._rightControlBtn_1noyv_409[aria-label="Open task details"] { display: inline-flex; }
+.os11-root.mdx.mdx ._taskCard_1noyv_1:is(:hover, .tr-hov, .tr-focus) .tr-flagbtn { display: inline-flex; position: absolute; right: 62px; top: 6px; margin: 0; }
+.os11-root.mdx.mdx ._taskCard_1noyv_1[class*="_priority"] .tr-flagbtn { color: var(--flag); }
+.os11-root.mdx.mdx ._taskCard_1noyv_1[class*="_priority"]:is(:hover, .tr-hov, .tr-focus) ._titleArea_1noyv_293::after { display: none; }
+.os11-root.mdx.mdx .tr-tip { left: auto; right: calc(100% + 8px); }
+
+/* group headers (Group by) line up with the column */
+.os11-root.mdx.mdx .tr-sec, .os11-root.mdx.mdx .tr-empty { padding-left: 0; padding-right: 0; }
+.os11-root.mdx.mdx .tr-keys { left: 34px; }
+
+/* the entry row, when open */
+.os11-root.mdx.mdx ._creatorCard_ghv6s_39 { padding-left: 34px; padding-right: 34px; }
+
+/* floating things sit above the New task line */
+.os11-root.mdx.mdx ._barContainer_1g20w_1,
+.os11-root.mdx.mdx ._toastContainer_175ni_1,
+.os11-root.mdx.mdx ._toastWrap_koq99_110,
+.os11-root.mdx.mdx .tr-toastwrap { bottom: 68px; }
