@@ -80,7 +80,7 @@ Built by Claude from 1 December 2026 at the owner's request, in four parts, each
 |---|---|
 | 1. Tiles at the top | Built and committed 1 December 2026 |
 | 2. Areas and projects, with the progress marks | Built and committed 1 December 2026 |
-| 3. Tags, the profile row and the bottom button | Not built |
+| 3. Tags, the profile row and the bottom button | Built and committed 1 December 2026 |
 | 4. Collapsed sidebar | Not built |
 
 Part 1, as built:
@@ -103,6 +103,17 @@ Part 2, as built:
 - No downloaded board shows a closed area, though the design's styles give it an arrow. The arrow sits before the "+": it points right while closed, and shows pointing down under the pointer. A click on it, or Enter on the header, opens and closes the area.
 - With only one area, its loose "Tasks" row has the same row style, a list drawing and no count. No board shows this case.
 - `shot-screens.cjs` has one new screen, `sidebar-area-closed`, and finds sidebar buttons by their new names.
+
+Part 3, as built:
+
+- Boards followed: `sidebar-h-light`, `sidebar-h-dark` and `tag-1340` (selected tag).
+- Tags sit side by side, each a name after a `#` in the tag's own colour. They no longer show how many tasks they have; the count is still read aloud.
+- The profile row and the collapse button are smaller, and the lines under the profile row and above the bottom button are gone.
+- With only one area the bottom keeps its two buttons, "New project" and a new-area icon, in the same style. No board shows this case.
+- The profile menu was left alone: it already looks like its board.
+- A bug from part 2 is fixed: the focus ring of a project row was cut off at its sides.
+- The old sidebar row style is removed, with the styles and tokens nothing used any more. `SmartListGroup.tsx` was already unused and is still there.
+- `shot-screens.cjs` has two new screens, `sidebar-focus` and `sidebar-focus-tag`.
 
 Bug found on 29 November 2026, in code from before the rebuild: Ctrl+clicking a task that belongs to a project blanks the whole app (React error 310). `BulkActionBar.tsx` calls a hook only when the chosen tasks share one project. The line is also on `main` and `feat/lan-sync`. Fixed on 29 November 2026 as `df56692` on `claude/strange-cray-33200e` and merged into `ui/rebuild` on 30 November 2026 (`f86483e`); `main` and `feat/lan-sync` still lack it. The project screen selects rows on Ctrl+click but has no bulk action bar (only `TaskList.tsx` shows one).
 
@@ -142,7 +153,8 @@ node scripts/rebuild/shot-screens.cjs before
 
 - Tests that read `tokens.css` directly: `scrollbar-sleek`, `text-input-focus-outline`, `timeBlock-restyle`.
 - `npm test` also picks up copies of the tests in `.claude/worktrees/`. Always pass `--exclude ".claude/**" --exclude "**/node_modules/**"`.
-- Baseline on 1 December 2026, after F7 part 2: 197 test files and 1727 tests pass (on 27 November one unnamed test failed once in seven runs); lint has 9 errors and 59 warnings.
+- The main stylesheet has a limit of 35 KB gzipped (`tests/performance/bundle-size.test.ts`). After F7 part 3 it is 35,666 bytes of 35,840. Part 3 first went over; unused styles were removed.
+- Baseline on 1 December 2026, after F7 part 3: 198 test files and 1729 tests pass (on 27 November one unnamed test failed once in seven runs); lint has 9 errors and 59 warnings.
 - `scripts/capture-view-screenshots.cjs` opens the app with real data. Don't use it.
 - `npm run dev` and `npm run preview` use the same data folder as the installed app (read from the configuration, not run).
 - The app ignores the first request to quit, so `app.close()` in a script waits for ever. End it as `scripts/rebuild/shot-empty.cjs` does.

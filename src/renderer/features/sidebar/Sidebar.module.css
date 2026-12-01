@@ -34,14 +34,14 @@
 .sectionLabel {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  font-size: var(--text-xs);
-  font-weight: 600;
+  height: var(--sidebar-label-height);
+  margin-top: var(--sidebar-label-space-above);
+  padding: 0 var(--sidebar-row-padding-x);
   color: var(--text-tertiary);
-  letter-spacing: 0.05em;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--sidebar-label-tracking);
   text-transform: uppercase;
-  padding: var(--space-2) var(--space-2);
-  margin-top: var(--sidebar-section-spacing, var(--space-5));
   cursor: pointer;
   user-select: none;
   transition: color var(--transition-fast);
@@ -49,6 +49,14 @@
 
 .sectionLabel:hover {
   color: var(--text-primary);
+}
+
+/* The padding leaves a focus ring room inside the part that folds away */
+.tagCloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-0-5) var(--space-1);
+  padding: var(--sidebar-focus-room) var(--space-1) var(--space-2);
 }
 
 .collapsibleWrapper {
@@ -69,14 +77,6 @@
   min-height: 0;
 }
 
-.emptyGroupHint {
-  padding: var(--space-1) var(--space-3) var(--space-1) calc(var(--space-4) + 16px);
-  font-size: var(--text-xs);
-  color: var(--text-tertiary);
-  font-style: italic;
-  user-select: none;
-}
-
 .listGroupBlock {
   margin-bottom: 0;
   border-radius: var(--radius-sm);
@@ -87,12 +87,6 @@
   background-color: var(--surface-hover);
   outline: 2px dashed var(--accent);
   outline-offset: -2px;
-}
-
-.rootListsDragOver {
-  background-color: var(--surface-hover);
-  outline: 2px dashed var(--accent);
-  border-radius: var(--radius-sm);
 }
 
 /* An area's name, above its projects */
@@ -193,17 +187,12 @@
   transform: rotate(0deg);
 }
 
-.groupItems {
-  overflow: hidden;
-}
-
 .bottomBar {
   display: flex;
   align-items: center;
-  gap: 2px;
-  height: 44px;
-  padding: 0 4px;
-  border-top: 1px solid var(--border-subtle);
+  gap: var(--space-1);
+  padding: var(--sidebar-foot-padding-top) var(--sidebar-padding-x)
+    var(--sidebar-foot-padding-bottom);
   background-color: var(--surface-sidebar);
   flex-shrink: 0;
 }
@@ -214,15 +203,14 @@
   gap: var(--space-2);
   flex: 1;
   min-width: 0;
-  height: 38px;
-  padding: 0 var(--space-2);
+  height: var(--sidebar-foot-height);
+  padding: 0 var(--sidebar-row-padding-x);
   background: transparent;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--sidebar-row-radius);
   color: var(--text-secondary);
   font-family: var(--font-body);
-  font-size: var(--text-sm);
-  font-weight: 500;
+  font-size: var(--sidebar-foot-text-size);
   cursor: pointer;
   text-align: left;
   transition: color var(--transition-fast), background-color var(--transition-fast);
@@ -230,13 +218,13 @@
 
 .newListButton:hover {
   color: var(--text-primary);
-  background-color: var(--surface-hover);
+  background-color: var(--sidebar-hover-bg);
 }
 
 .newListIcon {
-  width: 16px;
-  height: 16px;
-  min-width: 16px;
+  width: var(--sidebar-foot-icon-size);
+  height: var(--sidebar-foot-icon-size);
+  flex: none;
   stroke: currentColor;
 }
 
@@ -248,14 +236,14 @@
 
 .newGroupButton {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
-  min-width: 38px;
+  width: var(--sidebar-foot-height);
+  height: var(--sidebar-foot-height);
   background: transparent;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--sidebar-row-radius);
   color: var(--text-secondary);
   cursor: pointer;
   padding: 0;
@@ -264,7 +252,7 @@
 
 .newGroupButton:hover {
   color: var(--text-primary);
-  background-color: var(--surface-hover);
+  background-color: var(--sidebar-hover-bg);
 }
 
 /* Drag resizer handle on right edge */
@@ -287,23 +275,21 @@
 
 /* Top Profile Header & Collapse */
 .header {
-  position: relative;
   display: flex;
+  flex: none;
   align-items: center;
-  justify-content: space-between;
-  margin-top: var(--space-2);
-  padding: var(--space-2) var(--space-2);
-  border-bottom: 1px solid var(--border-subtle);
-  background-color: var(--surface-sidebar);
   gap: var(--space-1);
+  padding: var(--sidebar-head-padding-top) var(--sidebar-padding-x)
+    var(--sidebar-head-padding-bottom);
 }
 
 .profileTrigger {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: 4px 6px;
-  border-radius: var(--radius-profile-row, 12px);
+  gap: var(--sidebar-profile-gap);
+  height: var(--sidebar-profile-height);
+  padding: 0 var(--space-2);
+  border-radius: var(--sidebar-profile-radius);
   background: transparent;
   border: none;
   cursor: pointer;
@@ -315,21 +301,20 @@
 
 .profileTrigger:hover,
 .profileTriggerOpen {
-  background-color: var(--surface-profile-hover);
+  background-color: var(--sidebar-hover-bg);
 }
 
 .avatar {
-  width: 34px;
-  height: 34px;
-  min-width: 34px;
-  border-radius: var(--radius-avatar-tile, 10px);
-  background-color: var(--surface-overlay);
-  border: 1px solid var(--border-avatar);
+  width: var(--sidebar-avatar-size);
+  height: var(--sidebar-avatar-size);
+  border-radius: var(--sidebar-avatar-radius);
+  background-color: var(--surface-base);
+  border: 1px solid var(--border-subtle);
   color: var(--text-primary);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--text-md, 14px);
+  font-size: var(--text-base);
   box-sizing: border-box;
   flex-shrink: 0;
 }
@@ -343,40 +328,33 @@
 }
 
 .profileName {
-  font-size: var(--text-profile-name, 14.5px);
-  font-weight: var(--weight-semibold, 600);
-  letter-spacing: var(--tracking-profile, -0.01em);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
   color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  line-height: var(--leading-tight, 1.2);
+  line-height: var(--leading-tight);
 }
 
 .chevronIcon {
-  width: var(--size-chevron, 14px);
-  height: var(--size-chevron, 14px);
-  color: var(--text-secondary);
+  width: var(--sidebar-foot-icon-size);
+  height: var(--sidebar-foot-icon-size);
+  color: var(--text-tertiary);
   flex-shrink: 0;
   margin-left: auto;
-  transition: color var(--transition-fast);
-}
-
-.profileTrigger:hover .chevronIcon,
-.profileTriggerOpen .chevronIcon {
-  color: var(--text-primary);
 }
 
 .collapseBtn {
   background: transparent;
   border: none;
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  min-width: 28px;
-  border-radius: var(--radius-xs);
+  width: var(--sidebar-toggle-size);
+  height: var(--sidebar-toggle-size);
+  border-radius: var(--sidebar-toggle-radius);
   color: var(--text-tertiary);
   cursor: pointer;
   padding: 0;
@@ -385,7 +363,12 @@
 
 .collapseBtn:hover {
   color: var(--text-primary);
-  background-color: var(--surface-hover);
+  background-color: var(--sidebar-hover-bg);
+}
+
+.collapseIcon {
+  width: var(--sidebar-toggle-icon-size);
+  height: var(--sidebar-toggle-icon-size);
 }
 
 /* Profile Popover Menu */

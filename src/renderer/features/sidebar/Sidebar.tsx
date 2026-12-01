@@ -1091,7 +1091,7 @@ export function Sidebar(): React.ReactElement {
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2"
+                strokeWidth="1.6"
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 aria-hidden="true"
@@ -1139,14 +1139,14 @@ export function Sidebar(): React.ReactElement {
           aria-label="Collapse sidebar"
         >
           <svg
-            width="16"
-            height="16"
+            className={styles.collapseIcon}
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            strokeWidth="2"
+            strokeWidth="1.6"
             strokeLinecap="round"
             strokeLinejoin="round"
+            aria-hidden="true"
           >
             <rect width="18" height="18" x="3" y="3" rx="2" />
             <path d="M9 3v18" />
@@ -1357,7 +1357,7 @@ export function Sidebar(): React.ReactElement {
                   />
 
                   {isOpen && (
-                    <div className={styles.groupItems}>
+                    <div>
                       {/* Area projects */}
                       {areaProjects.map((project: Project) => (
                         <ListItem
@@ -1417,43 +1417,46 @@ export function Sidebar(): React.ReactElement {
               data-collapsed={collapsedSections['tags'] ? 'true' : 'false'}
             >
               <div className={styles.collapsibleInner}>
-                {Object.values(tagsById).map((tag) => {
-                  const pseudoList: List = {
-                    id: `tag:${tag.id}`,
-                    name: `#${tag.name}`,
-                    icon: null,
-                    color: tag.color ?? 'var(--tag-gray)',
-                    background_type: 'none',
-                    background_value: null,
-                    sort_order: tag.sort_order,
-                    is_smart: 0,
-                    notification_enabled: 0,
-                    created_at: tag.created_at,
-                    updated_at: tag.created_at,
-                  };
-                  return (
-                    <ListItem
-                      key={tag.id}
-                      droppableId={`tag:${tag.id}`}
-                      list={pseudoList}
-                      isActive={activeListId === `tag:${tag.id}`}
-                      taskCount={getTagTaskCount(tag.id)}
-                      onClick={(id) => setActiveListId(id)}
-                      onContextMenu={(e) => handleTagContextMenu(e, tag)}
-                      onDragOver={(e) => {
-                        e.preventDefault();
-                        e.dataTransfer.dropEffect = 'copy';
-                      }}
-                      onDrop={async (e) => {
-                        e.preventDefault();
-                        const taskId = e.dataTransfer.getData('text/plain') || (window as any).__draggingTaskId;
-                        if (taskId) {
-                          await useTagStore.getState().addTagToTask(taskId, tag.id);
-                        }
-                      }}
-                    />
-                  );
-                })}
+                <div className={styles.tagCloud}>
+                  {Object.values(tagsById).map((tag) => {
+                    const pseudoList: List = {
+                      id: `tag:${tag.id}`,
+                      name: `#${tag.name}`,
+                      icon: null,
+                      color: tag.color ?? 'var(--tag-gray)',
+                      background_type: 'none',
+                      background_value: null,
+                      sort_order: tag.sort_order,
+                      is_smart: 0,
+                      notification_enabled: 0,
+                      created_at: tag.created_at,
+                      updated_at: tag.created_at,
+                    };
+                    return (
+                      <ListItem
+                        key={tag.id}
+                        droppableId={`tag:${tag.id}`}
+                        list={pseudoList}
+                        tag={{ name: tag.name, color: tag.color ?? 'var(--tag-gray)' }}
+                        isActive={activeListId === `tag:${tag.id}`}
+                        taskCount={getTagTaskCount(tag.id)}
+                        onClick={(id) => setActiveListId(id)}
+                        onContextMenu={(e) => handleTagContextMenu(e, tag)}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          e.dataTransfer.dropEffect = 'copy';
+                        }}
+                        onDrop={async (e) => {
+                          e.preventDefault();
+                          const taskId = e.dataTransfer.getData('text/plain') || (window as any).__draggingTaskId;
+                          if (taskId) {
+                            await useTagStore.getState().addTagToTask(taskId, tag.id);
+                          }
+                        }}
+                      />
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </>
@@ -1477,12 +1480,10 @@ export function Sidebar(): React.ReactElement {
             >
               <svg
                 className={styles.newListIcon}
-                width="16"
-                height="16"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2"
+                strokeWidth="1.8"
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 aria-hidden="true"
@@ -1504,12 +1505,10 @@ export function Sidebar(): React.ReactElement {
             >
               <svg
                 className={styles.newListIcon}
-                width="16"
-                height="16"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2"
+                strokeWidth="1.8"
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 aria-hidden="true"
@@ -1533,12 +1532,10 @@ export function Sidebar(): React.ReactElement {
           >
             <svg
               className={styles.newListIcon}
-              width="16"
-              height="16"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2"
+              strokeWidth="1.8"
               strokeLinecap="round"
               strokeLinejoin="round"
               aria-hidden="true"

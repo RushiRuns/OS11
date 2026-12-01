@@ -379,6 +379,19 @@ async function run() {
     );
     // The app remembers closed areas; the screens after this one need them open.
     await win.evaluate(() => localStorage.removeItem('os11:sidebar_expanded_areas'));
+    // The keyboard on a project row, to see that nothing cuts off its focus ring.
+    await screen('sidebar-focus', async () => {
+      await myDay();
+      await sidebar().locator('button[title="City planner"]').focus();
+      await win.keyboard.press('Shift+Tab');
+      await win.keyboard.press('Tab');
+    });
+    await screen('sidebar-focus-tag', async () => {
+      await myDay();
+      await sidebar().locator('button[title="#health"]').focus();
+      await win.keyboard.press('Shift+Tab');
+      await win.keyboard.press('Tab');
+    });
     await screen('sidebar-narrow', async () => {
       await myDay();
       const grip = await win.getByTitle('Drag to resize sidebar').boundingBox();

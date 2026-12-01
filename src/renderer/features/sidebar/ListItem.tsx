@@ -12,15 +12,17 @@ interface ListItemProps {
   taskCount?: number;
   droppableId?: string;
   isStalled?: boolean;
-  /** Given for the smart lists and pins at the top, which are drawn as tiles. */
-  tileSpan?: TileSpan;
   /**
-   * Percent done. Given for a project under an area, drawn as a row with a progress mark.
-   * Such a row, and one with a `rowIcon`, shows no count.
+   * Given for the smart lists and pins at the top, which are drawn as tiles with their count.
+   * Without it, and without `tag`, the item is a row under an area. Rows and tags show no count.
    */
+  tileSpan?: TileSpan;
+  /** Percent done, drawn as a progress mark. Given for a project's row. */
   progress?: number;
-  /** For a row under an area that is not a project. */
+  /** For a row that is not a project. */
   rowIcon?: React.ReactNode;
+  /** Given for a tag, drawn as a name after a `#` in its colour. */
+  tag?: { name: string; color: string };
   onClick: (listId: string) => void;
   onContextMenu?: (e: React.MouseEvent, list: List) => void;
   isDraggable?: boolean;
@@ -38,6 +40,7 @@ export const ListItem = memo(function ListItem({
   tileSpan,
   progress,
   rowIcon,
+  tag,
   onClick,
   onContextMenu,
   isDraggable = false,
@@ -67,13 +70,11 @@ export const ListItem = memo(function ListItem({
     }
   };
 
-  const isAreaRow = progress !== undefined || rowIcon !== undefined;
-
-  let shapeClass = `${styles.itemButton} ${isActive ? styles.itemActive : ''}`;
+  let shapeClass = `${styles.row} ${isActive ? styles.rowActive : ''}`;
   if (tileSpan) {
     shapeClass = `${styles.tile} ${styles[`tileSpan${tileSpan}`]} ${isActive ? styles.tileActive : ''}`;
-  } else if (isAreaRow) {
-    shapeClass = `${styles.row} ${isActive ? styles.rowActive : ''}`;
+  } else if (tag) {
+    shapeClass = `${styles.tag} ${isActive ? styles.tagActive : ''}`;
   }
 
   const spoken = [
@@ -106,7 +107,7 @@ export const ListItem = memo(function ListItem({
         console.log('[DragDrop] Native drop on item:', { id: list.id, droppableId });
         onDrop?.(e, list.id);
       }}
-      title={tileSpan || isAreaRow ? list.name : undefined}
+      title={list.name}
       aria-selected={isActive}
       aria-label={spoken}
     >
@@ -119,30 +120,23 @@ export const ListItem = memo(function ListItem({
           {taskCount > 0 && <span className={styles.tileCount}>{taskCount}</span>}
           <TileWatermark list={list} className={styles.tileWatermark} />
         </>
-      ) : isAreaRow ? (
+      ) : tag ? (
+        <>
+          {/* The colour is the tag's own, saved with it */}
+          <b className={styles.tagHash} style={{ color: tag.color }}>
+            #
+          </b>
+          <span className={styles.tagLabel}>{tag.name}</span>
+        </>
+      ) : (
         <>
           {progress !== undefined ? (
             <ProgressMark progress={progress} className={styles.rowMark} />
           ) : (
-            <span className={styles.rowIcon}>{rowIcon}</span>
+            rowIcon && <span className={styles.rowIcon}>{rowIcon}</span>
           )}
           <span className={styles.rowLabel}>{list.name}</span>
           {stalledDot}
-        </>
-      ) : (
-        <>
-          {list.icon && <span className={styles.icon}>{list.icon}</span>}
-          {!list.icon && list.color && (
-            <span
-              className={styles.colorDot}
-              style={{ backgroundColor: list.color }}
-            />
-          )}
-          <span className={styles.label}>{list.name}</span>
-          {stalledDot}
-
-          {/* FEEL UI: Pending count badge only rendered when count > 0 */}
-          {taskCount > 0 && <span className={styles.badge}>{taskCount}</span>}
         </>
       )}
     </button>

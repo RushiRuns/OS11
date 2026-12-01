@@ -43,9 +43,6 @@
   --shadow-popover-glass: var(--shadow-md);
 
   /* Profile row & menu */
-  --surface-profile-hover: rgba(0, 0, 0, 0.05);
-  --border-avatar: rgba(0, 0, 0, 0.08);
-  --radius-avatar-tile: 10px;
   --radius-profile-row: 12px;
   --radius-profile-menu-item: 7px;
   --height-profile-menu-item: 30px;
@@ -53,8 +50,6 @@
   --width-profile-menu: 200px;
   --motion-popover: 150ms;
   --motion-menu-hover: 120ms;
-  --text-profile-name: 14.5px;
-  --tracking-profile: -0.01em;
   --size-chevron: 14px;
 
   /* Pomodoro Titlebar Pill */
@@ -247,10 +242,6 @@
   --sidebar-width: 248px;
   --sidebar-min-width: 180px;
   --sidebar-max-width: 280px;
-  --sidebar-item-height: 28px;
-  --sidebar-item-spacing: var(--space-0-5);
-  --sidebar-area-spacing: var(--space-4);
-  --sidebar-section-spacing: var(--space-5);
   --detail-panel-width: 360px;
   --sidebar-padding-x: 10px;
   --sidebar-hover-bg: rgba(0, 0, 0, 0.045);
@@ -271,6 +262,36 @@
   --sidebar-area-head-button-size: 22px;
   --sidebar-area-head-button-radius: 6px;
   --sidebar-area-head-icon-size: 12px;
+
+  /* Sidebar profile row */
+  --sidebar-head-padding-top: 14px;
+  --sidebar-head-padding-bottom: 8px;
+  --sidebar-profile-height: 38px;
+  --sidebar-profile-gap: 9px;
+  --sidebar-profile-radius: 10px;
+  --sidebar-avatar-size: 26px;
+  --sidebar-avatar-radius: 8px;
+  --sidebar-toggle-size: 28px;
+  --sidebar-toggle-radius: 7px;
+  --sidebar-toggle-icon-size: 18px;
+
+  /* Sidebar tags. The label gives up the room that the tags keep above them for a focus ring. */
+  --sidebar-label-height: 21px;
+  --sidebar-label-space-above: 6px;
+  --sidebar-label-tracking: 0.07em;
+  --sidebar-focus-room: 3px;
+  --sidebar-tag-height: 26px;
+  --sidebar-tag-radius: 6px;
+  --sidebar-tag-padding-start: 7px;
+  --sidebar-tag-padding-end: 8px;
+  --sidebar-tag-hash-size: calc(var(--text-base) + 2px);
+
+  /* Sidebar bottom button */
+  --sidebar-foot-padding-top: 8px;
+  --sidebar-foot-padding-bottom: 10px;
+  --sidebar-foot-height: 32px;
+  --sidebar-foot-text-size: calc(var(--text-base) - 1px);
+  --sidebar-foot-icon-size: 14px;
 
   /* Sidebar tiles */
   --sidebar-tile-gap: 6px;
@@ -502,9 +523,6 @@
       0 14px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 
     /* Profile row & menu */
-    --surface-profile-hover: rgba(255, 255, 255, 0.06);
-    --border-avatar: rgba(255, 255, 255, 0.08);
-    --radius-avatar-tile: 10px;
     --radius-profile-row: 12px;
     --radius-profile-menu-item: 7px;
     --height-profile-menu-item: 30px;
@@ -512,8 +530,6 @@
     --width-profile-menu: 200px;
     --motion-popover: 150ms;
     --motion-menu-hover: 120ms;
-    --text-profile-name: 14.5px;
-    --tracking-profile: -0.01em;
     --size-chevron: 14px;
 
     /* Pomodoro Titlebar Pill */
@@ -613,9 +629,6 @@
   --shadow-popover-glass: 0 14px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 
   /* Profile row & menu */
-  --surface-profile-hover: rgba(255, 255, 255, 0.06);
-  --border-avatar: rgba(255, 255, 255, 0.08);
-  --radius-avatar-tile: 10px;
   --radius-profile-row: 12px;
   --radius-profile-menu-item: 7px;
   --height-profile-menu-item: 30px;
@@ -623,8 +636,6 @@
   --width-profile-menu: 200px;
   --motion-popover: 150ms;
   --motion-menu-hover: 120ms;
-  --text-profile-name: 14.5px;
-  --tracking-profile: -0.01em;
   --size-chevron: 14px;
 
   /* Pomodoro Titlebar Pill */
