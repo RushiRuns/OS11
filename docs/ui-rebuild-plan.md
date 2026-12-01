@@ -87,9 +87,12 @@ The screen is split into small plans. After plans 07 (header) and 08 ("New task"
 
 The schedule box is new behaviour and waits for the owner's go-ahead. Task details are their own screen. Left as it is: the app puts 4px between task rows, and the boards put none.
 
-## Fault found, not fixed
+## Faults in the saving code
 
-A task typed on **Important** disappears from the screen: it is saved without a star. The same happens on **Completed**, because the new task is not finished. The saving code is older than the rebuild (`buildCreatorPayload` in `InlineTaskCreator.tsx`); seen 1 December 2026.
+Older than the rebuild (`buildCreatorPayload` in `InlineTaskCreator.tsx`), seen 1 December 2026.
+
+- **Fixed the same day on the owner's request:** a task typed on Important disappeared from the screen, because it was saved without a star. It is now starred and filed in the Inbox (build, 1745 tests and a throwaway-app check pass; committed). Tasks typed there before the fix stay as they are: no star, under the built-in Important list.
+- **Open:** a task typed on Completed disappears from the screen, because it is not finished. Tasks typed on All Tasks or Completed are filed under those built-in lists, not the Inbox.
 
 ## How to hand a plan to Antigravity
 

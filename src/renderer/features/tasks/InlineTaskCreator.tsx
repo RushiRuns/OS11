@@ -35,9 +35,11 @@ export function buildCreatorPayload({
   InlineTaskCreatorProps,
   'listId' | 'defaultBucket' | 'defaultAreaId' | 'defaultProjectId' | 'customValue'
 > & { title: string; notes: string; dueDate: string | null }): CreateTaskPayload {
-  // My Day is not a place a task is filed in: it is the Inbox plus today's date.
+  // My Day and Important are not places a task is filed in: they are the Inbox plus
+  // today's date, or plus a star.
   const isMyDay = listId === 'smart_my_day';
-  let targetListId = isMyDay ? 'list_inbox' : listId;
+  const isImportant = listId === 'smart_important';
+  let targetListId = isMyDay || isImportant ? 'list_inbox' : listId;
   if (defaultProjectId) {
     targetListId = defaultProjectId;
   } else if (!targetListId && !defaultAreaId) {
@@ -53,6 +55,7 @@ export function buildCreatorPayload({
     bucket: defaultBucket ?? null,
     due_date: dueDate,
     my_day_date: isMyDay ? toISODateOnly() : undefined,
+    is_starred: isImportant ? 1 : undefined,
     customValue: customValue ?? undefined,
   };
 }

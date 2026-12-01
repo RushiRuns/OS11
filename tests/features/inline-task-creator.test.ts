@@ -1,7 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { InlineTaskCreator } from '../../src/renderer/features/tasks/InlineTaskCreator.js';
+import {
+  InlineTaskCreator,
+  buildCreatorPayload,
+} from '../../src/renderer/features/tasks/InlineTaskCreator.js';
 import { useTaskStore } from '../../src/renderer/stores/taskStore.js';
 
 describe('Feature: Transparent Trigger & Top-of-List Inline Task Creation', () => {
@@ -183,6 +186,23 @@ describe('Feature: Transparent Trigger & Top-of-List Inline Task Creation', () =
 
       expect(isContinue).toBe(true);
       expect(isSaveAndClose).toBe(true);
+    });
+  });
+
+  describe('6. Adding a task on the Important screen', () => {
+    const typed = { title: 'Call mom', notes: '', dueDate: null };
+
+    it('stars the task, so it stays on the screen, and files it in the Inbox', () => {
+      const payload = buildCreatorPayload({ ...typed, listId: 'smart_important' });
+
+      expect(payload.is_starred).toBe(1);
+      expect(payload.list_id).toBe('list_inbox');
+    });
+
+    it('does not star a task added anywhere else', () => {
+      for (const listId of ['list_inbox', 'smart_my_day', 'smart_all', undefined]) {
+        expect(buildCreatorPayload({ ...typed, listId }).is_starred).toBeUndefined();
+      }
     });
   });
 });
