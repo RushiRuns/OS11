@@ -91,6 +91,7 @@
 .scrollArea {
   flex: 1;
   overflow-y: auto;
+  margin-bottom: var(--new-task-bar-height);
   padding: 0 var(--space-6) var(--space-6) var(--space-6);
   display: flex;
   flex-direction: column;

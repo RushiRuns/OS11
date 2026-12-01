@@ -1,5 +1,6 @@
 .taskListContainer {
   --task-creator-inset: var(--view-padding-x);
+  --new-task-bar-left: 0px; /* This box already starts where the column's content does */
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -14,6 +15,7 @@
   width: 100%;
   overflow-y: auto;
   overflow-x: hidden;
+  margin-bottom: var(--new-task-bar-height);
   padding: 0 var(--view-padding-x);
   position: relative;
 }

@@ -5,8 +5,6 @@ import { useTaskStore, usePlanned } from '../../stores/taskStore.js';
 import { useToday } from '../../hooks/useToday.js';
 import { usePlannedGroups } from '../../hooks/usePlannedGroups.js';
 import { useCalendarDots } from '../../hooks/useCalendarDots.js';
-import { useUndoRedo } from '../../hooks/useUndoRedo.js';
-import { Toast } from '../../components/Toast/Toast.js';
 import { InlineTaskCreator } from '../tasks/InlineTaskCreator.js';
 import { PlannedTimeline } from './PlannedTimeline.js';
 import { PlannedMiniCalendar } from './PlannedMiniCalendar.js';
@@ -36,9 +34,6 @@ export function PlannedView({
   const [scrollRequest, setScrollRequest] = useState<{ dateISO: string; timestamp: number } | null>(
     null
   );
-
-  // Undo/Redo toast support
-  const { lastToastAction, undo, clearToast } = useUndoRedo();
 
   // Derived state: DetailPanel is open when a task is selected
   const isDetailOpen = Boolean(selectedTaskId);
@@ -135,20 +130,6 @@ export function PlannedView({
           isDetailOpen={isDetailOpen}
         />
       </div>
-
-      {/* Undo Toast */}
-      {lastToastAction && (
-        <Toast
-          id="planned-undo-toast"
-          message={lastToastAction.description}
-          variant="undo"
-          actionLabel="Undo"
-          onAction={async () => {
-            await undo();
-          }}
-          onDismiss={clearToast}
-        />
-      )}
     </div>
   </ViewSearchContext.Provider>
 );

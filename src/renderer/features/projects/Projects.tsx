@@ -182,7 +182,9 @@ export function Projects(): React.ReactElement {
             />
 
           {/* Crossfade Animated View Container (< 200ms per Phase 10 spec) */}
-          <div className={styles.viewWrapper}>
+          <div
+            className={`${styles.viewWrapper} ${currentView === 'list' ? styles.viewWrapperAboveBar : ''}`}
+          >
             <AnimatePresence mode="wait">
               <motion.div
                 key={`${currentProject.id}_${currentView}`}

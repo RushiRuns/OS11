@@ -16,6 +16,8 @@ export interface InlineTaskCreatorProps {
   defaultProjectId?: string | null;
   customValue?: { groupId: string; sectionId: string } | null;
   initialOpen?: boolean;
+  /** Set while something else takes the bar's place, such as the bar for picked tasks. */
+  hideTrigger?: boolean;
   onTaskCreated?: (task: Task) => void;
 }
 
@@ -63,6 +65,7 @@ export function InlineTaskCreator({
   defaultProjectId,
   customValue,
   initialOpen = false,
+  hideTrigger = false,
   onTaskCreated,
 }: InlineTaskCreatorProps): React.ReactElement {
   const [isOpen, setIsOpen] = useState(initialOpen);
@@ -79,6 +82,10 @@ export function InlineTaskCreator({
   const dateBtnRef = useRef<HTMLButtonElement>(null);
 
   const createTask = useTaskStore((state) => state.createTask);
+
+  // The key named on the bar. A section's own creator does not answer to it, so it names none.
+  const barShortcut = useShortcutStore((state) => state.shortcuts['new_task_in_view']);
+  const shortcutHint = customValue ? '' : (barShortcut || ['C']).join('+');
 
   // Sync defaultDueDate if it changes from outside
   useEffect(() => {
@@ -503,16 +510,36 @@ export function InlineTaskCreator({
         </div>
       )}
 
-      {/* Resting State: Transparent ~30px block touching bottom */}
-      {!isOpen && (
+      {/* Resting state: a bar across the bottom of the list, or a quiet line under a section */}
+      {!isOpen && !hideTrigger && (
         <button
           type="button"
-          className={styles.restingTrigger}
+          className={`${styles.restingTrigger} ${customValue ? styles.sectionTrigger : ''}`}
           onClick={() => setIsOpen(true)}
           role="button"
           aria-label="New task trigger"
         >
-          <span className={styles.triggerLabel}>New task</span>
+          <span className={styles.triggerPlus}>
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </span>
+          <span>New task</span>
+          {shortcutHint && (
+            <kbd className={styles.triggerKey} aria-hidden="true">
+              {shortcutHint}
+            </kbd>
+          )}
         </button>
       )}
     </>

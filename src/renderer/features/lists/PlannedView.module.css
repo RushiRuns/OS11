@@ -52,6 +52,8 @@
   width: 100%;
   overflow: hidden;
   position: relative;
+  padding-bottom: var(--new-task-bar-height);
+  --new-task-bar-left: 0px; /* This box already starts where the column's content does */
 }
 
 .leftCol {

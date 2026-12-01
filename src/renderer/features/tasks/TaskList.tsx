@@ -524,6 +524,7 @@ export function TaskList({
   } = useTaskStore();
 
   const { selectAll } = useSelectionStore();
+  const isPickingTasks = useSelectionStore((state) => state.isMultiSelectActive);
   const { pushAction } = useUndoRedo();
   const [filterConfig, setFilterConfig] = useState(DEFAULT_FILTER_CONFIG);
   const [isCompletedOpen, setIsCompletedOpen] = useState(false);
@@ -1311,7 +1312,7 @@ export function TaskList({
         />
 
         {/* Inline Task Creator (Active row rendered at top, resting trigger anchored at bottom) */}
-        <InlineTaskCreator listId={activeListId} />
+        <InlineTaskCreator listId={activeListId} hideTrigger={isPickingTasks} />
 
         {/* Virtual Scroll Area wrapped in SortableContext */}
         <SortableContext

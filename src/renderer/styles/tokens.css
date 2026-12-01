@@ -374,6 +374,19 @@
   --view-tool-radius: 8px;
   --view-tools-drop: 7px; /* How far the header buttons hang below the date */
 
+  /* "New task" bar */
+  --new-task-bar-height: 52px;
+  --new-task-bar-left: 0px; /* Where the bar starts, from the left of the box that holds it */
+  --new-task-section-height: 30px;
+  --new-task-leading: 20px;
+  --new-task-icon-width: 18px;
+  --new-task-key-width: 22px;
+  --new-task-key-padding: 6px;
+  --new-task-key-radius: 5px;
+  --new-task-key-size: calc(var(--text-base) - 2.5px);
+  --new-task-key-leading: 18px;
+  --toast-bottom: calc(var(--new-task-bar-height) + var(--space-4)); /* A toast clears the bar */
+
   /* Task row */
   --task-row-padding-y: 7px;
   --task-row-padding-x: 10px;

@@ -1,7 +1,7 @@
 .container {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  height: calc(100% - var(--new-task-bar-height)); /* Ends above the "New task" bar */
   overflow-y: auto;
   padding: var(--space-6) var(--space-8);
   box-sizing: border-box;

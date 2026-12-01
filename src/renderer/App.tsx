@@ -1092,7 +1092,7 @@ export function App(): React.ReactElement {
         <div
           style={{
             position: 'fixed',
-            bottom: 'var(--space-6, 24px)',
+            bottom: 'var(--toast-bottom)',
             right: 'var(--space-6, 24px)',
             zIndex: 'var(--z-notification, 500)',
             pointerEvents: 'none',

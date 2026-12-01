@@ -3,36 +3,67 @@
    Minimalist transparent resting trigger & seamless top creation row
    ============================================================ */
 
-/* The ~30px transparent resting block touching the bottom */
+/* The "New task" bar across the bottom of a list */
 .restingTrigger {
   position: absolute;
   bottom: 0;
-  left: 0;
+  left: var(--new-task-bar-left);
   right: 0;
-  height: 30px;
-  background: transparent;
-  border: none;
+  height: var(--new-task-bar-height);
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  padding: 0 var(--space-6);
+  gap: var(--space-3);
+  padding: 0 var(--view-padding-x);
+  background: var(--background-main);
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: var(--new-task-leading);
   cursor: pointer;
   z-index: var(--z-raised, 10);
-  outline: none !important;
-  box-shadow: none !important;
   user-select: none;
-}
-
-.restingTrigger:hover .triggerLabel {
-  color: var(--text-secondary);
-}
-
-.triggerLabel {
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  color: var(--text-tertiary);
-  font-weight: var(--weight-medium);
   transition: color var(--transition-fast);
+}
+
+.restingTrigger:hover {
+  color: var(--text-primary);
+}
+
+/* The class is named twice to win over the app-wide focus ring, which would be cut off here. */
+.restingTrigger.restingTrigger:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* A section's own creator sits in the list, under its tasks. */
+.sectionTrigger {
+  position: static;
+  height: var(--new-task-section-height);
+  padding: 0;
+  border-top: none;
+}
+
+.triggerPlus {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  width: var(--new-task-icon-width);
+  color: var(--accent-active);
+}
+
+.triggerKey {
+  margin-left: auto;
+  min-width: var(--new-task-key-width);
+  padding: 0 var(--new-task-key-padding);
+  border: 1px solid var(--border-default);
+  border-radius: var(--new-task-key-radius);
+  color: var(--text-tertiary);
+  font-family: var(--font-body);
+  font-size: var(--new-task-key-size);
+  font-weight: var(--weight-medium);
+  line-height: var(--new-task-key-leading);
+  text-align: center;
 }
 
 /* Container for the active creation card rendered at top of list */

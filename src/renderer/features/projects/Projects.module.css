@@ -34,6 +34,11 @@
   margin: 0 calc(-1 * var(--task-row-bleed));
 }
 
+/* The list view ends above the "New task" bar. The screen's own bottom space counts towards it. */
+.viewWrapperAboveBar {
+  margin-bottom: calc(var(--new-task-bar-height) - var(--space-6));
+}
+
 .animatedView {
   flex: 1;
   overflow-y: auto;

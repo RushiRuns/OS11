@@ -66,6 +66,7 @@
 
 .mainColSidebarHidden {
   padding-left: 44px;
+  --new-task-bar-left: 44px; /* The "New task" bar starts where the rest of the column does */
 }
 
 /* Brings the sidebar back: the sidebar's own toggle, at the height it has there */
