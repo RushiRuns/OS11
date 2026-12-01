@@ -86,7 +86,11 @@ class FakeNode {
     return child;
   }
 
-  setAttribute(): void {}
+  attributes: Record<string, string> = {};
+
+  setAttribute(name: string, value: string): void {
+    this.attributes[name] = value;
+  }
   removeAttribute(): void {}
   addEventListener(): void {}
   removeEventListener(): void {}
@@ -102,6 +106,9 @@ function fakeDocument() {
   const doc = Object.assign(new FakeNode(9, '#document'), {
     createElement: (tag: string) =>
       Object.assign(new FakeNode(1, tag.toUpperCase()), { ownerDocument: doc }),
+    // The bar's icons are SVG, which React creates through the namespaced call.
+    createElementNS: (_ns: string, tag: string) =>
+      Object.assign(new FakeNode(1, tag), { ownerDocument: doc }),
     createTextNode: textNode,
   });
   return doc;
@@ -144,6 +151,11 @@ describe('BulkActionBar while the selection changes', () => {
 
   const toggle = (id: string) => act(() => useSelectionStore.getState().toggleSelect(id));
   const shown = () => container.textContent;
+  // The bar's buttons are icons, so they are found by their accessible names.
+  const buttons = (node: FakeNode = container): string[] => [
+    ...(node.attributes?.['aria-label'] ? [node.attributes['aria-label']] : []),
+    ...node.childNodes.flatMap((child) => buttons(child)),
+  ];
 
   beforeEach(() => {
     const doc = fakeDocument();
@@ -185,18 +197,18 @@ describe('BulkActionBar while the selection changes', () => {
     toggle('t-1');
 
     expect(shown()).toContain('1 selected');
-    expect(shown()).toContain('Section');
+    expect(buttons()).toContain('Section');
   });
 
   it('stays when a project task is added after a task with no project', () => {
     toggle('loose');
     expect(shown()).toContain('1 selected');
-    expect(shown()).not.toContain('Section');
+    expect(buttons()).not.toContain('Section');
 
     toggle('t-1');
 
     expect(shown()).toContain('2 selected');
-    expect(shown()).toContain('Section');
+    expect(buttons()).toContain('Section');
   });
 
   it('stays while the selection gains and loses a second project', () => {
@@ -204,11 +216,11 @@ describe('BulkActionBar while the selection changes', () => {
 
     toggle('t-2');
     expect(shown()).toContain('2 selected');
-    expect(shown()).not.toContain('Section');
+    expect(buttons()).not.toContain('Section');
 
     toggle('t-2');
     expect(shown()).toContain('1 selected');
-    expect(shown()).toContain('Section');
+    expect(buttons()).toContain('Section');
   });
 
   it('closes and opens again after the selection is cleared', () => {

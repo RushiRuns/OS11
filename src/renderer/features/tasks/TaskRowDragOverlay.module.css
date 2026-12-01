@@ -1,0 +1,40 @@
+/* The row that follows the pointer while a task is dragged */
+.preview {
+  display: flex;
+  align-items: center;
+  gap: var(--task-row-column-gap);
+  min-width: var(--task-drag-min-width);
+  max-width: var(--task-drag-max-width);
+  min-height: var(--task-row-min-height);
+  padding: var(--task-row-padding-y) var(--task-row-padding-x);
+  box-sizing: border-box;
+  background: var(--surface-overlay);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--select-bar-shadow);
+  cursor: grabbing;
+  pointer-events: none;
+  user-select: none;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--task-title-size);
+  font-weight: var(--task-title-weight);
+  letter-spacing: var(--task-title-tracking);
+  color: var(--text-primary);
+}
+
+.detail {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--task-ring-gap);
+  color: var(--text-tertiary);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}

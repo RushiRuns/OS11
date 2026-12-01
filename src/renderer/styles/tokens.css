@@ -313,8 +313,6 @@
   --task-title-tracking: -0.005em;
   --task-meta-leading: 17px;
   --task-meta-gap: 6px;
-  --task-select-top: 10px;
-  --task-subrow-select-top: 9px;
   --task-overdue-dot-size: 6px;
   --task-overdue-dot-gap: 5px;
   --task-glyph-gap: 9px;
@@ -327,8 +325,25 @@
   --task-control-space: 6px;
   --task-chevron-size: 16px;
   --task-chevron-end: 2px;
-  --task-select-left: 9px;
-  --task-select-gutter: 34px;
+
+  /* Selected rows, the selection bar and the drag preview */
+  --task-row-selected-bg: rgba(0, 0, 0, 0.075);
+  --task-focus-ring-width: 2px;
+  --task-drag-min-width: 240px;
+  --task-drag-max-width: 420px;
+  --select-bar-height: 50px;
+  --select-bar-bottom: 20px;
+  --select-bar-padding: 7px;
+  --select-bar-radius: 14px;
+  --select-bar-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  --select-button-size: 36px;
+  --select-button-radius: 9px;
+  --select-icon-size: 18px;
+  --select-separator-height: 22px;
+  --select-priority-width: 56px;
+  --select-priority-height: 46px;
+  --select-menu-width: 232px;
+  --select-menu-max-height: 360px;
   --checkbox-size-sm: 16px;         /* subtask checkbox */
   --planned-calendar-width: 240px;
   --planned-header-height: 32px;
@@ -429,6 +444,8 @@
     --surface-hover: rgba(255, 255, 255, 0.06);
     --surface-selected: rgba(91, 184, 242, 0.18);
     --surface-active: rgba(91, 184, 242, 0.18);
+    --task-row-selected-bg: rgba(255, 255, 255, 0.1);
+    --select-bar-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 
     /* Main Pane Background */
     --surface-main: #232323;
@@ -537,6 +554,8 @@
   --surface-hover: rgba(255, 255, 255, 0.06);
   --surface-selected: rgba(91, 184, 242, 0.18);
   --surface-active: rgba(91, 184, 242, 0.18);
+  --task-row-selected-bg: rgba(255, 255, 255, 0.1);
+  --select-bar-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 
   /* Main Pane Background */
   --surface-main: #232323;

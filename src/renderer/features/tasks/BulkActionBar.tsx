@@ -9,6 +9,141 @@ import { useCustomGroupStore } from '../../stores/customGroupStore.js';
 import { useUndoRedo } from '../../hooks/useUndoRedo.js';
 import styles from './BulkActionBar.module.css';
 import { toISODateOnly } from '@shared/utils/date.js';
+import { CardGlyph } from './card-glyphs.js';
+
+/* Line icons of the selection bar and its menus */
+const ICONS = {
+  complete: (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9.5" />
+      <path d="m8 12 3 3 5-6" />
+    </svg>
+  ),
+  myDay: (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+    </svg>
+  ),
+  section: (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="4" width="18" height="6" rx="2" />
+      <rect x="3" y="14" width="18" height="6" rx="2" />
+    </svg>
+  ),
+  priority: (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+      <path d="M4 22v-7" />
+    </svg>
+  ),
+  move: (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2 9V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.7.9l.8 1.2a2 2 0 0 0 1.7.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1M2 13h10M9 16l3-3-3-3" />
+    </svg>
+  ),
+  remove: (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6" />
+    </svg>
+  ),
+  close: (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6 6l12 12M18 6 6 18" />
+    </svg>
+  ),
+  inbox: (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M22 12h-6l-2 3h-4l-2-3H2" />
+      <path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z" />
+    </svg>
+  ),
+  folder: (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z" />
+    </svg>
+  ),
+} as const;
+
+const PRIORITY_CHOICES = [
+  { val: 0, label: 'None', flagClass: 'flagNone' },
+  { val: 1, label: 'Low', flagClass: 'flag1' },
+  { val: 2, label: 'Medium', flagClass: 'flag2' },
+  { val: 3, label: 'High', flagClass: 'flag3' },
+  { val: 4, label: 'Critical', flagClass: 'flag4' },
+] as const;
 
 export function BulkActionBar(): React.ReactElement {
   const storeSelection = useSelectionStore();
@@ -148,200 +283,200 @@ export function BulkActionBar(): React.ReactElement {
           role="toolbar"
           aria-label="Bulk actions toolbar"
         >
-          <span className={styles.countBadge}>{count} selected</span>
+          <span className={styles.count}>{`${count} selected`}</span>
+          <span className={styles.divider} />
 
-          <div className={styles.actionsGroup}>
-            {/* Complete */}
-            <button
-              type="button"
-              className={styles.actionBtn}
-              onClick={handleBulkComplete}
-              title="Complete all selected tasks"
-            >
-              <span>✓</span>
-              <span>Complete</span>
-            </button>
+          {/* Complete */}
+          <button
+            type="button"
+            className={styles.actionBtn}
+            onClick={handleBulkComplete}
+            title="Complete all selected tasks"
+            aria-label="Complete"
+          >
+            {ICONS.complete}
+          </button>
 
-            {/* My Day */}
-            <button
-              type="button"
-              className={styles.actionBtn}
-              onClick={handleBulkMyDay}
-              title="Add all to My Day"
-            >
-              <span>☀️</span>
-              <span>My Day</span>
-            </button>
+          {/* My Day */}
+          <button
+            type="button"
+            className={styles.actionBtn}
+            onClick={handleBulkMyDay}
+            title="Add all to My Day"
+            aria-label="My Day"
+          >
+            {ICONS.myDay}
+          </button>
 
-            {/* Section Popover Toggle */}
-            {activeCustomGroup && (
-              <div style={{ position: 'relative' }}>
-                <button
-                  type="button"
-                  className={styles.actionBtn}
-                  onClick={() => {
-                    setShowSectionPopover(!showSectionPopover);
-                    setShowPriorityPopover(false);
-                    setShowMovePopover(false);
-                  }}
-                  title="Move all to section"
-                >
-                  <span>🗂️</span>
-                  <span>Section</span>
-                </button>
-
-                {showSectionPopover && (
-                  <div className={styles.moveListPopover} style={{ maxHeight: '280px', overflowY: 'auto' }}>
-                    <button
-                      type="button"
-                      className={styles.moveListItem}
-                      onClick={() => handleBulkMoveToSection(null)}
-                    >
-                      <span>Unsorted</span>
-                    </button>
-
-                    {(activeCustomGroup.sections ?? [])
-                      .filter((s) => !customOverrides.some((o) => o.section_id === s.id && o.is_hidden === 1))
-                      .map((sec) => {
-                        const override = customOverrides.find((o) => o.section_id === sec.id);
-                        const secName = override?.name_override ?? sec.name;
-
-                        return (
-                          <button
-                            key={sec.id}
-                            type="button"
-                            className={styles.moveListItem}
-                            onClick={() => handleBulkMoveToSection(sec.id)}
-                          >
-                            <span>{secName}</span>
-                          </button>
-                        );
-                      })}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Priority Popover Toggle */}
-            <div style={{ position: 'relative' }}>
+          {/* Section Popover Toggle */}
+          {activeCustomGroup && (
+            <div className={styles.anchor}>
               <button
                 type="button"
                 className={styles.actionBtn}
                 onClick={() => {
-                  setShowPriorityPopover(!showPriorityPopover);
-                  setShowMovePopover(false);
-                  setShowSectionPopover(false);
-                }}
-                title="Set priority for all"
-              >
-                <span>!</span>
-                <span>Priority</span>
-              </button>
-
-              {showPriorityPopover && (
-                <div className={styles.priorityPopover}>
-                  {[
-                    { val: 0, label: 'None' },
-                    { val: 1, label: '!Low' },
-                    { val: 2, label: '!Med' },
-                    { val: 3, label: '!High' },
-                    { val: 4, label: '!Crit' },
-                  ].map((p) => (
-                    <button
-                      key={p.val}
-                      type="button"
-                      className={styles.actionBtn}
-                      onClick={() => handleBulkPriority(p.val)}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Move to List Toggle */}
-            <div style={{ position: 'relative' }}>
-              <button
-                type="button"
-                className={styles.actionBtn}
-                onClick={() => {
-                  setShowMovePopover(!showMovePopover);
+                  setShowSectionPopover(!showSectionPopover);
                   setShowPriorityPopover(false);
-                  setShowSectionPopover(false);
+                  setShowMovePopover(false);
                 }}
-                title="Move all to list"
+                title="Move all to section"
+                aria-label="Section"
+                aria-expanded={showSectionPopover}
               >
-                <span>📋</span>
-                <span>Move</span>
+                {ICONS.section}
               </button>
 
-              {showMovePopover && (
-                <div className={styles.moveListPopover} style={{ maxHeight: '280px', overflowY: 'auto' }}>
-                  {/* Inbox */}
+              {showSectionPopover && (
+                <div className={`${styles.menu} ${styles.moveListPopover}`}>
                   <button
                     type="button"
                     className={styles.moveListItem}
-                    onClick={() => handleBulkMove({ area_id: null, project_id: null })}
+                    onClick={() => handleBulkMoveToSection(null)}
                   >
-                    <span>📥</span>
-                    <span>Inbox</span>
+                    <span>Unsorted</span>
                   </button>
 
-                  {/* Areas & Projects */}
-                  {areas.map((area) => {
-                    const areaProjects = projects.filter((p) => p.area_id === area.id);
-                    return (
-                      <React.Fragment key={area.id}>
+                  {(activeCustomGroup.sections ?? [])
+                    .filter((s) => !customOverrides.some((o) => o.section_id === s.id && o.is_hidden === 1))
+                    .map((sec) => {
+                      const override = customOverrides.find((o) => o.section_id === sec.id);
+                      const secName = override?.name_override ?? sec.name;
+
+                      return (
                         <button
+                          key={sec.id}
                           type="button"
                           className={styles.moveListItem}
-                          onClick={() => handleBulkMove({ area_id: area.id, project_id: null })}
+                          onClick={() => handleBulkMoveToSection(sec.id)}
                         >
-                          <span>{area.icon || '📁'}</span>
-                          <span>{area.name} (Loose)</span>
+                          <span>{secName}</span>
                         </button>
-                        {areaProjects.map((p) => (
-                          <button
-                            key={p.id}
-                            type="button"
-                            className={styles.moveListItem}
-                            style={{ paddingLeft: '24px' }}
-                            onClick={() => handleBulkMove({ area_id: p.area_id ?? area.id, project_id: p.id })}
-                          >
-                            <span>{p.icon || '📁'}</span>
-                            <span>{p.name}</span>
-                          </button>
-                        ))}
-                      </React.Fragment>
-                    );
-                  })}
+                      );
+                    })}
                 </div>
               )}
             </div>
+          )}
 
-            <div className={styles.divider} />
-
-            {/* Delete */}
+          {/* Priority Popover Toggle */}
+          <div className={styles.anchor}>
             <button
               type="button"
-              className={`${styles.actionBtn} ${styles.actionBtnDanger}`}
-              onClick={handleBulkDelete}
-              title="Delete all selected tasks"
+              className={styles.actionBtn}
+              onClick={() => {
+                setShowPriorityPopover(!showPriorityPopover);
+                setShowMovePopover(false);
+                setShowSectionPopover(false);
+              }}
+              title="Set priority for all"
+              aria-label="Priority"
+              aria-expanded={showPriorityPopover}
             >
-              <span>✕</span>
-              <span>Delete</span>
+              {ICONS.priority}
             </button>
+
+            {showPriorityPopover && (
+              <div className={`${styles.menu} ${styles.priorityPopover}`}>
+                {PRIORITY_CHOICES.map((p) => (
+                  <button
+                    key={p.val}
+                    type="button"
+                    className={styles.priorityOption}
+                    onClick={() => handleBulkPriority(p.val)}
+                  >
+                    <CardGlyph
+                      name={p.val === 0 ? 'flagOutline' : 'flag'}
+                      className={styles[p.flagClass]}
+                    />
+                    <span>{p.label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
+
+          {/* Move to List Toggle */}
+          <div className={styles.anchor}>
+            <button
+              type="button"
+              className={styles.actionBtn}
+              onClick={() => {
+                setShowMovePopover(!showMovePopover);
+                setShowPriorityPopover(false);
+                setShowSectionPopover(false);
+              }}
+              title="Move all to list"
+              aria-label="Move"
+              aria-expanded={showMovePopover}
+            >
+              {ICONS.move}
+            </button>
+
+            {showMovePopover && (
+              <div className={`${styles.menu} ${styles.moveListPopover}`}>
+                {/* Inbox */}
+                <button
+                  type="button"
+                  className={styles.moveListItem}
+                  onClick={() => handleBulkMove({ area_id: null, project_id: null })}
+                >
+                  {ICONS.inbox}
+                  <span>Inbox</span>
+                </button>
+
+                {/* Areas & Projects */}
+                {areas.map((area) => {
+                  const areaProjects = projects.filter((p) => p.area_id === area.id);
+                  return (
+                    <React.Fragment key={area.id}>
+                      <button
+                        type="button"
+                        className={styles.moveListItem}
+                        onClick={() => handleBulkMove({ area_id: area.id, project_id: null })}
+                      >
+                        {ICONS.folder}
+                        <span>{area.name}</span>
+                      </button>
+                      {areaProjects.map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          className={`${styles.moveListItem} ${styles.moveListNested}`}
+                          onClick={() => handleBulkMove({ area_id: p.area_id ?? area.id, project_id: p.id })}
+                        >
+                          <span>{p.name}</span>
+                        </button>
+                      ))}
+                    </React.Fragment>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <span className={styles.divider} />
+
+          {/* Delete */}
+          <button
+            type="button"
+            className={`${styles.actionBtn} ${styles.actionBtnDanger}`}
+            onClick={handleBulkDelete}
+            title="Delete all selected tasks"
+            aria-label="Delete"
+          >
+            {ICONS.remove}
+          </button>
+
+          <span className={styles.divider} />
 
           <button
             type="button"
-            className={styles.closeBtn}
+            className={styles.actionBtn}
             onClick={clearSelection}
             title="Deselect all (Esc)"
             aria-label="Exit multi-select mode"
           >
-            ✕
+            {ICONS.close}
           </button>
         </motion.div>
       )}

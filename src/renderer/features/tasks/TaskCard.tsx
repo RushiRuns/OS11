@@ -637,7 +637,7 @@ export const TaskCard = memo(function TaskCard({
       // are kept ONLY for dropping real OS files (e.g. from Finder/Explorer) onto
       // a card to attach them - that is a different feature and still needs them.
       className={`${styles.taskCard} ${depth > 0 ? styles.subtaskRow : ''} ${
-        isSelected ? styles.taskCardSelected : ''
+        (isMultiSelectActive ? isMultiSelected : isSelected) ? styles.taskCardSelected : ''
       } ${isHoveredFromBlock ? styles.rowHighlightedFromBlock : ''} ${
         isSearchCursor ? styles.searchCursorRow : ''
       }`}

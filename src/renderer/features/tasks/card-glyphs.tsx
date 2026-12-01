@@ -62,6 +62,21 @@ export const CARD_GLYPHS = {
       />
     </svg>
   ),
+  flagOutline: () => (
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 3v18M5 4.5c3-1.5 5 1 8 0s4-1 6-.5v8c-2-.5-3-.5-6 .5s-5-1.5-8 0" />
+    </svg>
+  ),
   notes: () => (
     <svg
       width="13"

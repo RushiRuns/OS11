@@ -30,8 +30,23 @@
   background: var(--surface-hover);
 }
 
-.taskCardSelected {
-  outline: none;
+.taskCardSelected,
+.taskCardSelected:hover {
+  background: var(--task-row-selected-bg);
+}
+
+/* Keyboard focus rings the whole row, also while its pick box has the focus.
+   [data-dragging] is on every row: it lifts this above the app's general focus ring. */
+.taskCard[data-dragging]:focus-visible,
+.taskCard:has(.multiSelectInput:focus-visible) {
+  background: var(--surface-hover);
+  /* Drawn inside the row, so that a list which cuts off its edges cannot clip it */
+  box-shadow: inset 0 0 0 var(--task-focus-ring-width) var(--accent);
+}
+
+.taskCardSelected[data-dragging]:focus-visible,
+.taskCardSelected:has(.multiSelectInput:focus-visible) {
+  background: var(--task-row-selected-bg);
 }
 
 .searchCursorRow {
@@ -369,36 +384,17 @@
   color: var(--color-warning);
 }
 
-/* Multi-Select Checkbox: the row makes room for it while tasks are being picked */
-.taskCard[data-multiselect='active'] {
-  padding-left: var(--task-select-gutter);
-}
-
+/* Multi-Select Checkbox: picked rows are tinted, so the box is not drawn.
+   The keyboard and screen readers can still reach it. */
 .multiSelectCheckboxWrap {
-  display: none;
   position: absolute;
-  left: var(--task-select-left);
-  top: var(--task-select-top);
-  width: 16px;
-  height: 16px;
-  align-items: center;
-  justify-content: center;
-  z-index: 3;
-}
-
-.subtaskRow .multiSelectCheckboxWrap {
-  top: var(--task-subrow-select-top);
-}
-
-.taskCard[data-multiselect='active'] .multiSelectCheckboxWrap {
-  display: flex;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .multiSelectInput {
-  cursor: pointer;
-  accent-color: var(--accent);
-  width: 14px;
-  height: 14px;
   margin: 0;
 }
 

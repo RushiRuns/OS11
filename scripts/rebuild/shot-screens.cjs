@@ -272,6 +272,51 @@ async function run() {
       await row('Buy groceries').click({ button: 'right' });
       await win.getByRole('menu').first().waitFor();
     });
+    // Selected, picked and dragged rows.
+    async function pick(...titles) {
+      for (const title of titles) {
+        await row(title).click({ modifiers: ['Control'] });
+      }
+      await win.getByRole('toolbar', { name: 'Bulk actions toolbar' }).waitFor();
+    }
+    const picked = ['Morning walk', 'Buy groceries'];
+    await screen('row-state-selected', async () => {
+      await myDay();
+      await row('Buy groceries').click();
+      await row('Morning walk').focus();
+      await win.keyboard.press('Shift+Tab');
+      await win.keyboard.press('Tab');
+    });
+    await screen('row-state-picked', async () => {
+      await myDay();
+      await pick(...picked);
+    });
+    for (const [name, button] of [
+      ['row-state-priority', 'Set priority for all'],
+      ['row-state-move', 'Move all to list'],
+    ]) {
+      await screen(name, async () => {
+        await myDay();
+        await pick(...picked);
+        await win.getByTitle(button).click();
+      });
+    }
+    // The pointer stays down, 60px below the row it picked up, while the pictures are taken.
+    if (wanted('row-state-drag')) {
+      await reload();
+      await myDay();
+      const box = await row('Morning walk').boundingBox();
+      const from = { x: box.x + 200, y: box.y + box.height / 2 };
+      await win.mouse.move(from.x, from.y);
+      await win.mouse.down();
+      await win.mouse.move(from.x + 40, from.y + 60, { steps: 8 });
+      await screen('row-state-drag', async () => {}, {
+        fresh: false,
+        hover: { x: from.x + 40, y: from.y + 60 },
+      });
+      await win.keyboard.press('Escape');
+      await win.mouse.up();
+    }
     await screen('project-menu', async () => {
       await sidebar().getByRole('button', { name: /^OS11/ }).first().click({ button: 'right' });
       await win.getByText('Edit Project', { exact: true }).waitFor();

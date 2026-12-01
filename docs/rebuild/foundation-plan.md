@@ -47,7 +47,7 @@ F6 is split into small plans, in this order:
 | Text, spacing, checkbox outline, overdue dot | Done: [plans/05-task-row-text.md](plans/05-task-row-text.md), passed review 29 November 2026 |
 | What a row shows: tags hidden, notes icon, paperclip, subtask ring | [plans/06-task-row-contents.md](plans/06-task-row-contents.md), written 30 November 2026. The chosen boards show "1/3" all the time; the row guide says on hover. The plan follows the boards. Tags can no longer be clicked on a row. The list height estimate in `TaskList.tsx` still counts a notes line; rows are measured, so it was left. Built, reviewed and committed 30 November 2026. After the review the ring was changed to stop only Enter and Space (the plan's line stopped every key, so app shortcuts did nothing while it had focus); no automated test covers this, because the tests have no page to press keys on. The Planned list passes no subtask count to its rows, so it shows no ring (it showed no count before either) |
 | Priority flag, fold arrow and hover buttons at the right (this also gives the design's row height) | Built by Claude on 30 November 2026 at the owner's request, with no plan for Antigravity. See below. Committed 1 December 2026 |
-| Selected, multi-select and drag states, and the drag preview | Not planned yet |
+| Selected, multi-select and drag states, and the drag preview | Built by Claude on 1 December 2026 at the owner's request, with no plan for Antigravity. See below. Committed 1 December 2026 |
 
 Left out as new behaviour: the schedule box (so rows keep their times), the hover flag cycle, peek, dates typed in a title and "Complete all".
 
@@ -59,6 +59,18 @@ Part 3, as built:
 - Enter and Space on a row's buttons now press only the button.
 - Two older tests were changed on purpose: `grouped-tasks-priority-indicator` (flag instead of bar) and the drop line numbers in `project-list-drag-subtask`.
 - Not changed: the drag preview, selection colours, and Planned's rows, which get no subtask count and so no fold arrow (as before).
+
+Part 4, as built:
+
+- Boards followed: `my-day-multi-1340`, `my-day-bulk-1340`, `opt-select-4-move`, and for the focus ring `row-details-b`. A selected or picked row has a grey fill. The row guide's blue tint is older than these boards.
+- While tasks are picked, rows no longer show a square pick box or shift to the right. The box is still there for the keyboard and screen readers. A row that was only clicked before the picking loses its fill until the picking ends.
+- A row reached with the keyboard has a 2px ring in the accent colour, drawn inside the row (the board draws it outside, where some lists would cut it off).
+- The selection bar is a centred row of icons with the count. It had been drawn off centre, because its entrance animation replaced the centring. Priority and Move open the boards' menus. Emoji are gone, and areas lost the word "(Loose)".
+- No board shows dragging. The dragged row and the drop and file-drop marks are unchanged. The preview under the pointer now uses the app's tokens, a progress ring and a clock in place of an emoji, without blur or enlargement.
+- Left out as new behaviour: "Waiting for...", Anytime and Someday in the Move menu, and long titles wrapping to two lines on focus. The bar's tooltips are the system's, not the board's.
+- Two tests were changed on purpose: `task-row-drag-overlay` (no inline styles) and `bulk-action-bar-selection` (buttons found by name).
+- `shot-screens.cjs` has five new screens, `row-state-*`: selected with focus, picked, priority menu, move menu and dragging.
+- Selected cards on the project board and rows of the table view are unchanged.
 
 Bug found on 29 November 2026, in code from before the rebuild: Ctrl+clicking a task that belongs to a project blanks the whole app (React error 310). `BulkActionBar.tsx` calls a hook only when the chosen tasks share one project. The line is also on `main` and `feat/lan-sync`. Fixed on 29 November 2026 as `df56692` on `claude/strange-cray-33200e` and merged into `ui/rebuild` on 30 November 2026 (`f86483e`); `main` and `feat/lan-sync` still lack it. The project screen selects rows on Ctrl+click but has no bulk action bar (only `TaskList.tsx` shows one).
 
@@ -75,7 +87,8 @@ node scripts/rebuild/shot-screens.cjs before
 - The app is asked to reduce motion, so that no screen is caught while fading in. Added during F2, after one board picture came out blank.
 - Two runs of the same build, compared on 28 November 2026 (66 screens then), gave 121 of 132 pictures with no visible difference. The others differed in small places: notification times, the backup folder's name in Settings, tag shapes (the app picks a shape from each new tag's ID), and thin lines in focus mode and the New Area dialog.
 - Each picture shows one 1340x910 window. What is further down a screen is not in it.
-- Not pictured: the lock screen (a PIN would be written to the Windows credential store), dialogs and pop-overs other than New project, New area, New goal and Monthly review (tags, milestones, templates, check-in, date, repeat, reminder and others), and hover, drag and multi-select states.
+- Selected, multi-select and drag states of rows are pictured since 1 December 2026 (`row-state-*`).
+- Not pictured: the lock screen (a PIN would be written to the Windows credential store), dialogs and pop-overs other than New project, New area, New goal and Monthly review (tags, milestones, templates, check-in, date, repeat, reminder and others), and other hover states.
 
 ## Colours (F2)
 
@@ -97,7 +110,7 @@ node scripts/rebuild/shot-screens.cjs before
 
 - Tests that read `tokens.css` directly: `scrollbar-sleek`, `text-input-focus-outline`, `timeBlock-restyle`.
 - `npm test` also picks up copies of the tests in `.claude/worktrees/`. Always pass `--exclude ".claude/**" --exclude "**/node_modules/**"`.
-- Baseline on 30 November 2026, after F6 part 3: 195 test files and 1717 tests pass (on 27 November one unnamed test failed once in seven runs); lint has 9 errors and 59 warnings.
+- Baseline on 1 December 2026, after F6 part 4: 195 test files and 1717 tests pass (on 27 November one unnamed test failed once in seven runs); lint has 9 errors and 59 warnings.
 - `scripts/capture-view-screenshots.cjs` opens the app with real data. Don't use it.
 - `npm run dev` and `npm run preview` use the same data folder as the installed app (read from the configuration, not run).
 - The app ignores the first request to quit, so `app.close()` in a script waits for ever. End it as `scripts/rebuild/shot-empty.cjs` does.

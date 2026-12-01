@@ -39,10 +39,9 @@ describe('TaskRowDragOverlay Component', () => {
     expect(html).toContain('Design Time Blocking Grid');
     expect(html).toContain('1/3');
     expect(html).toContain('45m');
-    expect(html).toContain('var(--surface-overlay');
-    expect(html).toContain('var(--shadow-md');
-    expect(html).toContain('var(--border-default');
-    expect(html).toContain('scale(1.02)');
+    // Its look lives in the stylesheet, so the markup carries no inline layout and no emoji.
+    expect(html).not.toContain('style="display:flex');
+    expect(html).not.toContain('\u23f1');
   });
 
   it('renders cleanly without subtask count when no subtasks exist', () => {
@@ -54,6 +53,5 @@ describe('TaskRowDragOverlay Component', () => {
 
     expect(html).toContain('Design Time Blocking Grid');
     expect(html).not.toContain('/3');
-    expect(html).toContain('var(--surface-overlay');
   });
 });
