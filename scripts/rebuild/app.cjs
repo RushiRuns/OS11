@@ -27,7 +27,16 @@ async function start() {
   delete env.OS11_DB_PATH;
   delete env.ELECTRON_RUN_AS_NODE;
   delete env.VITE_DEV_SERVER_URL;
-  const app = await _electron.launch({ args: ['.', `--user-data-dir=${data}`], cwd: root, env });
+  const quiet = path.join(__dirname, 'quiet.cjs');
+  const app = await _electron.launch({
+    args: ['-r', quiet, '.', `--user-data-dir=${data}`],
+    cwd: root,
+    env,
+  });
+  if (!(await app.evaluate(() => global.os11Quiet === true))) {
+    await stop(app, data);
+    throw new Error('Stopped: the windows of the test copy could not be kept off your screen.');
+  }
   const used = await app.evaluate(({ app: a }) => a.getPath('userData'));
   if (path.resolve(used).toLowerCase() !== path.resolve(data).toLowerCase()) {
     await stop(app, data);

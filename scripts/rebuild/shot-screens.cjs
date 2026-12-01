@@ -7,7 +7,8 @@
 //   node scripts/rebuild/shot-screens.cjs after project settings   (only names containing these words)
 //
 // Pictures go to docs/rebuild/shots/screens/<stage>/. They show today's date, so take "before" and
-// "after" on the same day. The app and its small windows appear for a few minutes. Do not click them.
+// "after" on the same day. The run takes a few minutes. Its windows are kept see-through (quiet.cjs), so
+// you can go on using the computer.
 const fs = require('fs');
 const path = require('path');
 const { root, start, stop, mainWindow, call, PROFILE_BUTTON } = require('./app.cjs');
