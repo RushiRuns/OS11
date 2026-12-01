@@ -48,6 +48,18 @@ export interface TaskCardProps {
   exiting?: boolean;
 }
 
+const PRIORITY_LABELS: Record<number, string> = {
+  1: 'Low priority',
+  2: 'Medium priority',
+  3: 'High priority',
+  4: 'Critical priority',
+};
+
+/** Enter and Space press a button in a row. Every other key must still reach the app's shortcuts. */
+const keepPressKeys = (e: React.KeyboardEvent): void => {
+  if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+};
+
 export function stripHtmlNotes(html?: string | null): string {
   if (!html) return '';
   return html
@@ -320,8 +332,8 @@ export const TaskCard = memo(function TaskCard({
   // The floating preview is handled by the root DragOverlay in App.tsx.
   const sortableStyle: React.CSSProperties = {
     opacity: isDragging ? 0.35 : 1,
-    marginLeft: depth > 0 ? `${depth * 28 - 12}px` : undefined,
-    width: depth > 0 ? `calc(100% - ${depth * 28 - 12}px)` : undefined,
+    marginLeft: depth > 0 ? `${depth * 28 - 8}px` : undefined,
+    width: depth > 0 ? `calc(100% - ${depth * 28 - 18}px)` : undefined,
   };
 
   const setCombinedRef = useCallback(
@@ -434,21 +446,7 @@ export const TaskCard = memo(function TaskCard({
     onSelect?.(task);
   };
 
-  // Priority border class
-  const getPriorityClass = (p: number) => {
-    switch (p) {
-      case 1:
-        return styles.priority1;
-      case 2:
-        return styles.priority2;
-      case 3:
-        return styles.priority3;
-      case 4:
-        return `${styles.priority4} ${styles.priorityCriticalPulse}`;
-      default:
-        return '';
-    }
-  };
+  const priorityLabel = PRIORITY_LABELS[task.priority];
 
   const metadataSegments = useMemo(() => {
     const segments: React.ReactNode[] = [];
@@ -638,7 +636,7 @@ export const TaskCard = memo(function TaskCard({
       // why nesting felt broken/inconsistent. The native onDragOver/onDrop below
       // are kept ONLY for dropping real OS files (e.g. from Finder/Explorer) onto
       // a card to attach them - that is a different feature and still needs them.
-      className={`${styles.taskCard} ${depth > 0 ? styles.subtaskRow : ''} ${getPriorityClass(task.priority)} ${
+      className={`${styles.taskCard} ${depth > 0 ? styles.subtaskRow : ''} ${
         isSelected ? styles.taskCardSelected : ''
       } ${isHoveredFromBlock ? styles.rowHighlightedFromBlock : ''} ${
         isSearchCursor ? styles.searchCursorRow : ''
@@ -724,36 +722,6 @@ export const TaskCard = memo(function TaskCard({
             aria-label={`Select ${task.title}`}
           />
         </div>
-      )}
-
-      {/* Subtask Chevron Toggle (Positioned in left gutter; reveals on hover without shifting card) */}
-      {hasSubtasks && (
-        <button
-          type="button"
-          className={`${styles.subtaskChevronBtn} ${isExpanded ? styles.subtaskChevronExpanded : ''}`}
-          onPointerDown={e => e.stopPropagation()}
-          onClick={e => {
-            e.stopPropagation();
-            onToggleExpand?.(task.id);
-          }}
-          aria-label={isExpanded ? 'Collapse subtasks' : 'Expand subtasks'}
-        >
-          <span className={styles.subtaskChevron}>
-            <svg
-              width="10"
-              height="10"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <polyline points="9 18 15 12 9 6" />
-            </svg>
-          </span>
-        </button>
       )}
 
       {/* Checkbox */}
@@ -842,10 +810,7 @@ export const TaskCard = memo(function TaskCard({
               aria-label={`${subtaskCount.completed} of ${subtaskCount.total} subtasks completed`}
               aria-expanded={isExpanded}
               onPointerDown={e => e.stopPropagation()}
-              onKeyDown={e => {
-                // Enter and Space press the ring. Every other key must still reach the app's shortcuts.
-                if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
-              }}
+              onKeyDown={keepPressKeys}
               onClick={e => {
                 e.stopPropagation();
                 onToggleExpand?.(task.id);
@@ -876,18 +841,26 @@ export const TaskCard = memo(function TaskCard({
         )}
       </div>
 
-      {/* Right Edge Controls: Subtask Count, Star Button, Details Button */}
-      <div
-        className={styles.rightControls}
-        onPointerDown={e => e.stopPropagation()}
-        onClick={e => e.stopPropagation()}
-      >
+      {/* Right edge: priority flag, star, details, fold arrow */}
+      <div className={styles.rightControls}>
+        {priorityLabel && (
+          <span
+            className={`${styles.priorityFlag} ${styles[`priorityFlag${task.priority}`]}`}
+            role="img"
+            title={priorityLabel}
+            aria-label={priorityLabel}
+          >
+            <CardGlyph name="flag" />
+          </span>
+        )}
+
         <button
           type="button"
-          className={`${styles.rightControlBtn} ${
-            task.is_starred === 1 ? styles.starBtnActive : styles.starBtnInactive
+          className={`${styles.rightControlBtn} ${styles.starBtn} ${
+            task.is_starred === 1 ? styles.starBtnActive : ''
           }`}
           onPointerDown={e => e.stopPropagation()}
+          onKeyDown={keepPressKeys}
           onClick={e => {
             e.stopPropagation();
             onToggleStar?.(task.id);
@@ -902,6 +875,7 @@ export const TaskCard = memo(function TaskCard({
           type="button"
           className={styles.rightControlBtn}
           onPointerDown={e => e.stopPropagation()}
+          onKeyDown={keepPressKeys}
           onClick={e => {
             e.stopPropagation();
             onOpenDetail?.(task);
@@ -911,6 +885,36 @@ export const TaskCard = memo(function TaskCard({
         >
           <CardGlyph name="details" />
         </button>
+
+        {hasSubtasks && (
+          <button
+            type="button"
+            className={`${styles.subtaskChevronBtn} ${isExpanded ? styles.subtaskChevronExpanded : ''}`}
+            onPointerDown={e => e.stopPropagation()}
+            onKeyDown={keepPressKeys}
+            onClick={e => {
+              e.stopPropagation();
+              onToggleExpand?.(task.id);
+            }}
+            aria-label={isExpanded ? 'Collapse subtasks' : 'Expand subtasks'}
+          >
+            <span className={styles.subtaskChevron}>
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </span>
+          </button>
+        )}
       </div>
 
       {isTagPickerOpen && (

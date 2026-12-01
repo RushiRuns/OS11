@@ -31,6 +31,7 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  margin: 0 calc(-1 * var(--task-row-bleed));
 }
 
 .animatedView {
@@ -38,4 +39,5 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
+  padding: 0 var(--task-row-bleed);
 }

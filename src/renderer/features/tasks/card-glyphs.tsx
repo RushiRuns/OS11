@@ -51,6 +51,17 @@ export const CARD_GLYPHS = {
       <path d="m21.4 11.6-9.2 9.2a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.2 9.2a1.8 1.8 0 0 1-2.6-2.6l8.5-8.5" />
     </svg>
   ),
+  flag: () => (
+    <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M5 3v18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+      <path
+        d="M5 4.5c3-1.5 5 1 8 0s4-1 6-.5v8c-2-.5-3-.5-6 .5s-5-1.5-8 0z"
+        fill="currentColor"
+        stroke="currentColor"
+        strokeLinejoin="round"
+      />
+    </svg>
+  ),
   notes: () => (
     <svg
       width="13"

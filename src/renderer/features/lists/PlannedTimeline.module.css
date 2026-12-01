@@ -6,6 +6,9 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  /* Checkboxes line up with the screen's title; the rows' own edges reach into this space */
+  padding: 0 var(--space-4);
+  box-sizing: border-box;
 }
 
 .virtualContainer {

@@ -68,9 +68,9 @@ export interface FlattenedTaskItem {
 // Pixels of horizontal drag that equal one indent level. Matches the 28px per-depth indent
 // TaskCard already uses, so the drop line lines up with where a card at that depth would sit.
 export const INDENT_PX = 28;
-// How far in from the list's left edge a depth-0 drop line starts (past chevron + checkbox).
+// How far in from the list's left edge a depth-0 drop line starts (about where a row's checkbox begins).
 // Nudge this one number if the line looks offset from your cards.
-export const INDENT_LINE_BASE_PADDING = 40;
+export const INDENT_LINE_BASE_PADDING = 24;
 // Keep in sync with the virtualizer gap in createTaskListVirtualizerOptions.
 export const ROW_GAP_PX = 4;
 

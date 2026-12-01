@@ -38,7 +38,7 @@
 /* Container for the active creation card rendered at top of list */
 .creatorCard {
   width: 100%;
-  padding: 4px var(--space-4) var(--space-3) 14px;
+  padding: 4px var(--space-4) var(--space-3) var(--task-creator-inset);
   background: transparent;
   border-bottom: 1px solid var(--border-subtle);
   display: flex;

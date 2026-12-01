@@ -141,19 +141,19 @@ describe('Project View — Tree-Aware Drag and Drop & Drop Indicator', () => {
     // At depth 0
     const depth0Left = containerRect.left + INDENT_LINE_BASE_PADDING + 0 * INDENT_PX;
     const depth0BulletLeft = depth0Left - 4;
-    expect(depth0Left).toBe(140);
-    expect(depth0BulletLeft).toBe(136);
+    expect(depth0Left).toBe(124);
+    expect(depth0BulletLeft).toBe(120);
 
     // At depth 1 (subtask)
     const depth1Left = containerRect.left + INDENT_LINE_BASE_PADDING + 1 * INDENT_PX;
     const depth1BulletLeft = depth1Left - 4;
-    expect(depth1Left).toBe(168);
-    expect(depth1BulletLeft).toBe(164);
+    expect(depth1Left).toBe(152);
+    expect(depth1BulletLeft).toBe(148);
 
     // At depth 2 (nested subtask)
     const depth2Left = containerRect.left + INDENT_LINE_BASE_PADDING + 2 * INDENT_PX;
     const depth2BulletLeft = depth2Left - 4;
-    expect(depth2Left).toBe(196);
-    expect(depth2BulletLeft).toBe(192);
+    expect(depth2Left).toBe(180);
+    expect(depth2BulletLeft).toBe(176);
   });
 });

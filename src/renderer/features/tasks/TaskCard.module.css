@@ -2,9 +2,9 @@
   display: flex;
   align-items: flex-start;
   gap: var(--task-row-column-gap);
-  padding: var(--task-row-padding-y) var(--task-row-padding-x) var(--task-row-padding-y) var(--task-row-gutter);
-  margin-left: -12px;
-  width: calc(100% + 12px);
+  padding: var(--task-row-padding-y) var(--task-row-padding-x);
+  margin: 0 calc(-1 * var(--task-row-bleed));
+  width: calc(100% + 2 * var(--task-row-bleed));
   min-height: var(--task-row-min-height);
   background: transparent;
   border: none;
@@ -42,96 +42,24 @@
   min-height: var(--task-subrow-min-height);
 }
 
-/* Priority Left Bar: 2px wide vertical bar on left edge */
-.priority1::before,
-.priority2::before,
-.priority3::before,
-.priority4::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 6px;
-  bottom: 6px;
-  width: 2px;
-  border-radius: 1px;
-  pointer-events: none;
-}
-
-.priority1::before {
-  background-color: var(--priority-low);
-}
-
-.priority2::before {
-  background-color: var(--priority-medium);
-}
-
-.priority3::before {
-  background-color: var(--priority-high);
-}
-
-.priority4::before {
-  background-color: var(--priority-critical);
-}
-
-.priorityCriticalPulse::before {
-  animation: priority-pulse 2s infinite ease-in-out;
-}
-
-@keyframes priority-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.35;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .priorityCriticalPulse::before {
-    animation: none;
-  }
-}
-
-/* Subtask Chevron Toggle: Positioned in left gutter, reveals on hover without pushing card */
+/* Fold arrow: always shown, at the right end of a task that has subtasks */
 .subtaskChevronBtn {
-  position: absolute;
-  left: 6px;
-  top: var(--task-chevron-top);
-  background: transparent;
-  border: none;
-  padding: 0;
-  margin: 0;
-  width: 16px;
-  height: 16px;
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
-  color: var(--text-tertiary);
+  width: var(--task-chevron-size);
+  height: var(--task-chevron-size);
+  margin: 0 var(--task-chevron-end) 0 var(--task-control-space);
+  padding: 0;
+  background: transparent;
+  border: none;
   border-radius: var(--radius-xs);
-  opacity: 0;
-  pointer-events: none;
+  color: var(--text-tertiary);
+  cursor: pointer;
   transition:
-    opacity var(--transition-fast),
     color var(--transition-fast),
     background-color var(--transition-fast);
-  flex-shrink: 0;
-  z-index: 2;
-}
-
-.subtaskRow .subtaskChevronBtn {
-  top: var(--task-subrow-chevron-top);
-}
-
-.taskCard[data-multiselect='active'] .subtaskChevronBtn {
-  display: none;
-}
-
-.taskCard:hover .subtaskChevronBtn,
-.taskCard:focus-within .subtaskChevronBtn {
-  opacity: 1;
-  pointer-events: auto;
 }
 
 .subtaskChevronBtn:hover {
@@ -324,10 +252,37 @@
 .rightControls {
   display: flex;
   align-items: center;
-  gap: 2px;
+  height: var(--task-controls-height);
   margin-left: auto;
+  margin-right: calc(-1 * var(--task-controls-bleed));
   flex-shrink: 0;
   align-self: flex-start;
+}
+
+.subtaskRow .rightControls {
+  height: var(--task-subrow-controls-height);
+}
+
+.priorityFlag {
+  display: inline-flex;
+  flex: none;
+  margin-right: var(--task-controls-bleed);
+}
+
+.priorityFlag1 {
+  color: var(--priority-low);
+}
+
+.priorityFlag2 {
+  color: var(--priority-medium);
+}
+
+.priorityFlag3 {
+  color: var(--priority-high);
+}
+
+.priorityFlag4 {
+  color: var(--priority-critical);
 }
 
 .titleGlyph {
@@ -360,12 +315,14 @@
   color: var(--text-primary);
 }
 
+/* A button that is not shown takes no room, but the keyboard can still reach it */
 .rightControlBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 0;
+  height: var(--task-control-size);
+  overflow: hidden;
   border-radius: var(--radius-sm);
   background: transparent;
   border: none;
@@ -382,9 +339,17 @@
 }
 
 .taskCard:hover .rightControlBtn,
-.taskCard:focus-within .rightControlBtn {
+.taskCard:focus-within .rightControlBtn,
+.rightControlBtn.starBtnActive {
+  width: var(--task-control-size);
   opacity: 1;
   pointer-events: auto;
+}
+
+.taskCard:hover .starBtn,
+.taskCard:focus-within .starBtn,
+.starBtn.starBtnActive {
+  margin-left: var(--task-control-space);
 }
 
 .rightControlBtn:hover {
@@ -396,14 +361,7 @@
   background: var(--surface-active);
 }
 
-.starBtnInactive {
-  opacity: 0;
-  pointer-events: none;
-}
-
 .starBtnActive {
-  opacity: 1;
-  pointer-events: auto;
   color: var(--color-star);
 }
 
@@ -411,11 +369,15 @@
   color: var(--color-warning);
 }
 
-/* Multi-Select Checkbox: Positioned in left gutter (zero horizontal shift) */
+/* Multi-Select Checkbox: the row makes room for it while tasks are being picked */
+.taskCard[data-multiselect='active'] {
+  padding-left: var(--task-select-gutter);
+}
+
 .multiSelectCheckboxWrap {
   display: none;
   position: absolute;
-  left: 6px;
+  left: var(--task-select-left);
   top: var(--task-select-top);
   width: 16px;
   height: 16px;
@@ -598,13 +560,6 @@
     border: 1px solid var(--border-strong) !important;
   }
 
-  .priority1::before,
-  .priority2::before,
-  .priority3::before,
-  .priority4::before {
-    width: 3px;
-  }
-
   .titleInput:focus {
     outline: 2px solid var(--accent) !important;
   }
@@ -612,6 +567,7 @@
 
 /* Completion Transitions (0ms -> 420ms -> 720ms timeline) */
 .taskCard[data-completed='true'] .titleGlyph,
+.taskCard[data-completed='true'] .priorityFlag,
 .taskCard[data-completed='true'] .metadataRow {
   opacity: 0.55;
   transition: opacity 160ms var(--ease-out);

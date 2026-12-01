@@ -302,7 +302,8 @@
   /* Task row */
   --task-row-padding-y: 7px;
   --task-row-padding-x: 10px;
-  --task-row-gutter: 28px;
+  --task-row-bleed: 10px;
+  --task-creator-inset: var(--space-6); /* New task input: where a list's checkboxes start */
   --task-row-column-gap: 12px;
   --task-row-min-height: 36px;
   --task-subrow-min-height: 34px;
@@ -312,8 +313,6 @@
   --task-title-tracking: -0.005em;
   --task-meta-leading: 17px;
   --task-meta-gap: 6px;
-  --task-chevron-top: 9px;
-  --task-subrow-chevron-top: 8px;
   --task-select-top: 10px;
   --task-subrow-select-top: 9px;
   --task-overdue-dot-size: 6px;
@@ -321,6 +320,15 @@
   --task-glyph-gap: 9px;
   --task-ring-gap: 5px;
   --task-ring-height: 20px;
+  --task-controls-height: 20px;
+  --task-subrow-controls-height: 18px;
+  --task-controls-bleed: 4px;
+  --task-control-size: 24px;
+  --task-control-space: 6px;
+  --task-chevron-size: 16px;
+  --task-chevron-end: 2px;
+  --task-select-left: 9px;
+  --task-select-gutter: 34px;
   --checkbox-size-sm: 16px;         /* subtask checkbox */
   --planned-calendar-width: 240px;
   --planned-header-height: 32px;

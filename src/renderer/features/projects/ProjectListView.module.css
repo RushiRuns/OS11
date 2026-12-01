@@ -1,4 +1,5 @@
 .listContainer {
+  --task-creator-inset: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -53,7 +54,6 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding-left: 12px;
   box-sizing: border-box;
 }
 
@@ -97,7 +97,6 @@
   flex-direction: column;
   gap: 4px;
   padding-top: var(--space-2);
-  padding-left: 12px;
   box-sizing: border-box;
 }
 
@@ -215,13 +214,14 @@
 .collapsibleInner {
   overflow: hidden;
   min-height: 0;
+  margin: 0 calc(-1 * var(--task-row-bleed));
+  padding: 0 var(--task-row-bleed);
 }
 
 .groupedTaskList {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding-left: 12px;
   box-sizing: border-box;
 }
 
@@ -310,7 +310,6 @@
 
 .sectionInlineCreator {
   padding-top: var(--space-1);
-  padding-left: 12px;
 }
 
 .completedCustomSection {
@@ -326,7 +325,6 @@
   color: var(--text-tertiary);
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  padding-left: 12px;
   padding-bottom: 2px;
 }
 

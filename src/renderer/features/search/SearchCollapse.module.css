@@ -28,7 +28,7 @@
 .inner {
   min-height: 0;
   overflow: clip;
-  overflow-clip-margin: var(--space-1);
+  overflow-clip-margin: var(--task-row-bleed);
 }
 
 .wrap[data-collapsed="true"] .inner {
