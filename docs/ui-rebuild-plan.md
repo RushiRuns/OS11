@@ -75,6 +75,17 @@ Update this after every step.
 | Sidebar part 3, tags, profile row and bottom button (F7) | Built by Claude on 1 December 2026 at the owner's request: [rebuild/foundation-plan.md](rebuild/foundation-plan.md). Build, 1729 tests and a throwaway-app check pass. Committed 1 December 2026 |
 | Sidebar part 4, collapsed sidebar (F7) | Built by Claude on 1 December 2026 at the owner's request: [rebuild/foundation-plan.md](rebuild/foundation-plan.md). Build, 1729 tests and a throwaway-app check pass. Committed 1 December 2026 |
 | Stylesheet room, drag mark and sidebar drop bug | Done by Claude on 1 December 2026 at the owner's request: [rebuild/foundation-plan.md](rebuild/foundation-plan.md). Main stylesheet 33,380 bytes of 35,840; build, 1732 tests and throwaway-app checks pass. Committed 1 December 2026 |
+| Plan 07, the top of a task list (My Day, part 1) | [rebuild/plans/07-my-day-header.md](rebuild/plans/07-my-day-header.md): written and dry-run 1 December 2026; carried out by Antigravity the same day. Review: all eight files are identical to the plan, 199 files and 1737 tests pass, lint 9/59. It passed. The review found two faults in the plan itself. With the scheduler, "Group by" and search all open, the date broke onto two lines; Claude fixed it on the owner's request (`TaskListHeader.module.css`, `ViewSearch.module.css`, one new token) and checked it in a throwaway copy of the app. The plan also expected only the magnifier to change on the tag screen, but the shape before the tag name is random, and the report did not notice it had changed. Committed 1 December 2026 |
+
+## My Day
+
+The screen is split into small plans. After plan 07, in this order, each written just before it is needed:
+
+1. The "New task" bar at the bottom. It is shared with every list screen.
+2. The search field once it is open. In a window under about 800px wide it is tight beside the buttons, and at 640px the last buttons are pushed off the edge (they were before plan 07 too, by calculation).
+3. The scheduler and suggestions panels.
+
+The schedule box is new behaviour and waits for the owner's go-ahead. Task details are their own screen. Left as it is: the app puts 4px between task rows, and the boards put none.
 
 ## How to hand a plan to Antigravity
 

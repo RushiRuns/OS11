@@ -2,11 +2,11 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  height: 32px;
+  height: var(--view-tool-height);
   width: var(--search-trigger-size, 32px);
   min-width: var(--search-trigger-size, 32px);
   max-width: var(--search-field-width, 264px);
-  border-radius: var(--radius-md);
+  border-radius: var(--view-tool-radius);
   box-sizing: border-box;
   background: transparent;
   border: 1px solid transparent;
@@ -19,6 +19,7 @@
 
 .containerOpen {
   width: var(--search-field-width, 264px);
+  min-width: var(--search-field-min-width);
   background: var(--surface-raised);
   border-color: var(--border-default);
 }
@@ -34,11 +35,11 @@
   align-items: center;
   justify-content: center;
   width: var(--search-trigger-size, 32px);
-  height: 32px;
+  height: var(--view-tool-height);
   min-width: 32px;
   background: transparent;
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--view-tool-radius);
   color: var(--text-secondary);
   cursor: pointer;
   padding: 0;

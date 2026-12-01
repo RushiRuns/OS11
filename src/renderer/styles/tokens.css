@@ -359,6 +359,21 @@
   --dialog-scrim: rgba(0, 0, 0, 0.28);
   --dialog-shadow: 0 24px 64px -20px rgba(0, 0, 0, 0.32), 0 4px 14px rgba(0, 0, 0, 0.08);
 
+  /* List header */
+  --view-padding-x: 34px; /* Where a list's title and checkboxes start */
+  --view-header-padding-top: 52px;
+  --view-header-padding-bottom: 8px;
+  --view-title-size: calc(var(--text-base) * 2);
+  --view-title-leading: 36px;
+  --view-title-gap: 6px;
+  --view-sub-size: calc(var(--text-base) - 1px);
+  --view-sub-leading: 16px;
+  --view-rule-space: 10px; /* Between the date and the line under it */
+  --view-tool-width: 38px;
+  --view-tool-height: 34px;
+  --view-tool-radius: 8px;
+  --view-tools-drop: 7px; /* How far the header buttons hang below the date */
+
   /* Task row */
   --task-row-padding-y: 7px;
   --task-row-padding-x: 10px;
@@ -466,8 +481,9 @@
   /* @media (prefers-reduced-motion: reduce) { animation: none; transition: none; } */
 
   /* View Search */
-  --search-trigger-size: var(--space-8);
+  --search-trigger-size: var(--view-tool-width);
   --search-field-width: 264px;
+  --search-field-min-width: 180px; /* The open field narrows to this when a header runs out of room */
   --search-mark-bg: var(--accent-muted);
   --search-mark-line: var(--accent);
   --motion-search-open: 220ms;

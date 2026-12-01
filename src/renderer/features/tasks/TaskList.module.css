@@ -1,4 +1,5 @@
 .taskListContainer {
+  --task-creator-inset: var(--view-padding-x);
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -13,7 +14,7 @@
   width: 100%;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 0 var(--space-6);
+  padding: 0 var(--view-padding-x);
   position: relative;
 }
 

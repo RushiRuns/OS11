@@ -1009,18 +1009,21 @@ export function TaskList({
       active.rect.current.translated ?? active.rect.current.initial ?? null,
       over.rect
     );
-    const containerRect = parentRef.current?.getBoundingClientRect();
+    const container = parentRef.current;
+    const containerRect = container?.getBoundingClientRect();
     // No line when the drop would change nothing: nothing flashes at the start of a drag.
-    if (!plan || plan.isNoop || !containerRect) {
+    if (!plan || plan.isNoop || !container || !containerRect) {
       setDropIndicator(null);
       return;
     }
 
-    const left = containerRect.left + INDENT_LINE_BASE_PADDING + plan.depth * INDENT_PX;
+    // The line runs between the list's two side spaces, so it starts where the checkboxes do.
+    const sidePadding = parseFloat(getComputedStyle(container).paddingLeft);
+    const left = containerRect.left + sidePadding + plan.depth * INDENT_PX;
     const nextIndicator = {
       top: plan.lineTop,
       left,
-      width: Math.max(40, containerRect.right - left - 16),
+      width: Math.max(40, containerRect.right - left - sidePadding),
       depth: plan.depth,
     };
     // Same slot as the previous frame: return the old object so React skips the re-render.
