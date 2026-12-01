@@ -7,6 +7,8 @@ import { useModuleStore } from '../../stores/moduleStore.js';
 import { useTagStore } from '../../stores/tagStore.js';
 import { ListItem } from './ListItem.js';
 import { tileSpans } from './tile-layout.js';
+import { RowListIcon } from './tile-icons.js';
+import { projectProgress } from './project-progress.js';
 import { CreateListModal } from '../lists/CreateListModal.js';
 import { ListContextMenu, type ListContextMenuPosition } from '../lists/ListContextMenu.js';
 import { useProjectStore } from '../../stores/projectStore.js';
@@ -60,6 +62,7 @@ function resolveListIcon(icon: string | null | undefined, smartType?: string | n
 function AreaHeaderButton({
   area,
   isOpen,
+  isActive,
   areaProjectsCount,
   onToggleExpand,
   onContextMenu,
@@ -68,6 +71,7 @@ function AreaHeaderButton({
 }: {
   area: Area;
   isOpen: boolean;
+  isActive: boolean;
   areaProjectsCount: number;
   onToggleExpand: () => void;
   onContextMenu: (e: React.MouseEvent) => void;
@@ -88,7 +92,9 @@ function AreaHeaderButton({
       ref={setNodeRef}
       role="button"
       tabIndex={0}
-      className={`${styles.groupHeaderButton} ${isOver ? styles.groupDragOver : ''}`}
+      className={`${styles.areaHead} ${isActive ? styles.areaHeadActive : ''} ${
+        isOpen ? '' : styles.areaHeadClosed
+      } ${isOver ? styles.groupDragOver : ''}`}
       onClick={onToggleExpand}
       onKeyDown={(e) => {
         if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) {
@@ -100,9 +106,8 @@ function AreaHeaderButton({
       aria-expanded={isOpen}
       aria-label={`Area ${area.name}, ${areaProjectsCount} projects`}
     >
-      <span className={styles.groupIcon}>{area.icon || '📁'}</span>
       <span
-        className={styles.groupName}
+        className={styles.areaName}
         title={`Open ${area.name} Overview`}
         onClick={(e) => {
           e.stopPropagation();
@@ -111,30 +116,40 @@ function AreaHeaderButton({
       >
         {area.name}
       </span>
-      <span
-        className={`${styles.groupChevron} ${
-          !isOpen ? styles.groupChevronCollapsed : ''
-        }`}
+      {/* Shows whether the area is open; a click on it reaches the header, which opens or closes */}
+      <svg
+        className={styles.areaChevron}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
       >
-        ▾
-      </span>
-      <div
-        className={styles.sectionHeaderActions}
-        onClick={(e) => e.stopPropagation()}
+        <path d="m9 6 6 6-6 6" />
+      </svg>
+      <button
+        type="button"
+        className={styles.areaAddButton}
+        onClick={(e) => {
+          e.stopPropagation();
+          onNewProject();
+        }}
+        title={`New project in ${area.name}`}
+        aria-label={`New project in ${area.name}`}
       >
-        <button
-          type="button"
-          className={styles.sectionActionBtn}
-          onClick={(e) => {
-            e.stopPropagation();
-            onNewProject();
-          }}
-          title={`New project in ${area.name}`}
-          aria-label={`New project in ${area.name}`}
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          aria-hidden="true"
         >
-          +
-        </button>
-      </div>
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
     </div>
   );
 }
@@ -564,6 +579,8 @@ export function Sidebar(): React.ReactElement {
     },
     [tasksById]
   );
+
+  const progressByProject = useMemo(() => projectProgress(Object.values(tasksById)), [tasksById]);
 
   // Drag resize handler
   useEffect(() => {
@@ -1201,10 +1218,11 @@ export function Sidebar(): React.ReactElement {
               <ListItem
                 key={`area_loose_${areas[0].id}`}
                 droppableId={`area:${areas[0].id}`}
+                rowIcon={<RowListIcon />}
                 list={{
                   id: `area:${areas[0].id}`,
                   name: 'Tasks',
-                  icon: '📋',
+                  icon: null,
                   color: null,
                   background_type: 'none',
                   background_value: null,
@@ -1243,6 +1261,7 @@ export function Sidebar(): React.ReactElement {
                   key={project.id}
                   droppableId={`project:${project.id}`}
                   list={projectAsList(project)}
+                  progress={progressByProject[project.id] ?? 0}
                   isActive={
                     activeListId === `project:${project.id}` ||
                     (activeListId === 'view_projects' && selectedProjectId === project.id)
@@ -1325,6 +1344,7 @@ export function Sidebar(): React.ReactElement {
                   <AreaHeaderButton
                     area={area}
                     isOpen={isOpen}
+                    isActive={activeListId === `area:${area.id}`}
                     areaProjectsCount={areaProjects.length}
                     onToggleExpand={() => toggleAreaExpand(area.id)}
                     onContextMenu={(e) => handleAreaContextMenu(e, area)}
@@ -1344,6 +1364,7 @@ export function Sidebar(): React.ReactElement {
                           key={project.id}
                           droppableId={`project:${project.id}`}
                           list={projectAsList(project)}
+                          progress={progressByProject[project.id] ?? 0}
                           isActive={
                             activeListId === `project:${project.id}` ||
                             (activeListId === 'view_projects' && selectedProjectId === project.id)

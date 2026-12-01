@@ -98,3 +98,20 @@ export function TileWatermark({
     </svg>
   );
 }
+
+/** The small drawing before a row under an area that has no progress to show. */
+export function RowListIcon(): React.ReactElement {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {SHAPES.list}
+    </svg>
+  );
+}

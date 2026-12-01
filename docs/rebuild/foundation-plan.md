@@ -79,7 +79,7 @@ Built by Claude from 1 December 2026 at the owner's request, in four parts, each
 | Part | State |
 |---|---|
 | 1. Tiles at the top | Built and committed 1 December 2026 |
-| 2. Areas and projects, with the progress marks | Not built |
+| 2. Areas and projects, with the progress marks | Built and committed 1 December 2026 |
 | 3. Tags, the profile row and the bottom button | Not built |
 | 4. Collapsed sidebar | Not built |
 
@@ -93,6 +93,16 @@ Part 1, as built:
 - The board gives no hover, drop or focus look for tiles beyond a darker edge on hover; the drop mark and focus ring are the app's own.
 - The header above the tiles is unchanged until part 3, so the tiles sit close under its line.
 - `shot-screens.cjs` has two new screens: `sidebar-lists-default` and `sidebar-narrow`.
+
+Part 2, as built:
+
+- Boards followed: `sidebar-h-light`, `sidebar-h-dark`, `area-1340` (selected area) and the empty-project board (stalled dot). A project is a row with the square progress mark; the selected one has a grey fill.
+- The mark shows the same percentage as the area screen: finished tasks out of all tasks not in the trash, subtasks too.
+- Project rows no longer show how many tasks are open, and neither projects nor areas show their emoji. The open count is still read aloud.
+- An area is a small name. Its "+" appears under the pointer or keyboard focus. A click on the name still opens the area, and the area on screen is marked.
+- No downloaded board shows a closed area, though the design's styles give it an arrow. The arrow sits before the "+": it points right while closed, and shows pointing down under the pointer. A click on it, or Enter on the header, opens and closes the area.
+- With only one area, its loose "Tasks" row has the same row style, a list drawing and no count. No board shows this case.
+- `shot-screens.cjs` has one new screen, `sidebar-area-closed`, and finds sidebar buttons by their new names.
 
 Bug found on 29 November 2026, in code from before the rebuild: Ctrl+clicking a task that belongs to a project blanks the whole app (React error 310). `BulkActionBar.tsx` calls a hook only when the chosen tasks share one project. The line is also on `main` and `feat/lan-sync`. Fixed on 29 November 2026 as `df56692` on `claude/strange-cray-33200e` and merged into `ui/rebuild` on 30 November 2026 (`f86483e`); `main` and `feat/lan-sync` still lack it. The project screen selects rows on Ctrl+click but has no bulk action bar (only `TaskList.tsx` shows one).
 
@@ -132,7 +142,7 @@ node scripts/rebuild/shot-screens.cjs before
 
 - Tests that read `tokens.css` directly: `scrollbar-sleek`, `text-input-focus-outline`, `timeBlock-restyle`.
 - `npm test` also picks up copies of the tests in `.claude/worktrees/`. Always pass `--exclude ".claude/**" --exclude "**/node_modules/**"`.
-- Baseline on 1 December 2026, after F7 part 1: 196 test files and 1723 tests pass (on 27 November one unnamed test failed once in seven runs); lint has 9 errors and 59 warnings.
+- Baseline on 1 December 2026, after F7 part 2: 197 test files and 1727 tests pass (on 27 November one unnamed test failed once in seven runs); lint has 9 errors and 59 warnings.
 - `scripts/capture-view-screenshots.cjs` opens the app with real data. Don't use it.
 - `npm run dev` and `npm run preview` use the same data folder as the installed app (read from the configuration, not run).
 - The app ignores the first request to quit, so `app.close()` in a script waits for ever. End it as `scripts/rebuild/shot-empty.cjs` does.

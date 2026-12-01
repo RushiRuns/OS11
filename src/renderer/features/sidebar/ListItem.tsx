@@ -1,6 +1,7 @@
 import React, { memo } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import type { List } from '@shared/types/List.js';
+import { ProgressMark } from '../../components/ProgressMark/ProgressMark.js';
 import { TileWatermark } from './tile-icons.js';
 import type { TileSpan } from './tile-layout.js';
 import styles from './ListItem.module.css';
@@ -13,6 +14,13 @@ interface ListItemProps {
   isStalled?: boolean;
   /** Given for the smart lists and pins at the top, which are drawn as tiles. */
   tileSpan?: TileSpan;
+  /**
+   * Percent done. Given for a project under an area, drawn as a row with a progress mark.
+   * Such a row, and one with a `rowIcon`, shows no count.
+   */
+  progress?: number;
+  /** For a row under an area that is not a project. */
+  rowIcon?: React.ReactNode;
   onClick: (listId: string) => void;
   onContextMenu?: (e: React.MouseEvent, list: List) => void;
   isDraggable?: boolean;
@@ -28,6 +36,8 @@ export const ListItem = memo(function ListItem({
   droppableId,
   isStalled = false,
   tileSpan,
+  progress,
+  rowIcon,
   onClick,
   onContextMenu,
   isDraggable = false,
@@ -57,9 +67,22 @@ export const ListItem = memo(function ListItem({
     }
   };
 
-  const shapeClass = tileSpan
-    ? `${styles.tile} ${styles[`tileSpan${tileSpan}`]} ${isActive ? styles.tileActive : ''}`
-    : `${styles.itemButton} ${isActive ? styles.itemActive : ''}`;
+  const isAreaRow = progress !== undefined || rowIcon !== undefined;
+
+  let shapeClass = `${styles.itemButton} ${isActive ? styles.itemActive : ''}`;
+  if (tileSpan) {
+    shapeClass = `${styles.tile} ${styles[`tileSpan${tileSpan}`]} ${isActive ? styles.tileActive : ''}`;
+  } else if (isAreaRow) {
+    shapeClass = `${styles.row} ${isActive ? styles.rowActive : ''}`;
+  }
+
+  const spoken = [
+    list.name,
+    taskCount > 0 ? `${taskCount} items` : null,
+    progress !== undefined ? `${progress} percent done` : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
 
   const stalledDot = isStalled && (
     <span
@@ -83,9 +106,9 @@ export const ListItem = memo(function ListItem({
         console.log('[DragDrop] Native drop on item:', { id: list.id, droppableId });
         onDrop?.(e, list.id);
       }}
-      title={tileSpan ? list.name : undefined}
+      title={tileSpan || isAreaRow ? list.name : undefined}
       aria-selected={isActive}
-      aria-label={`${list.name}${taskCount > 0 ? `, ${taskCount} items` : ''}`}
+      aria-label={spoken}
     >
       {tileSpan ? (
         <>
@@ -95,6 +118,16 @@ export const ListItem = memo(function ListItem({
           </span>
           {taskCount > 0 && <span className={styles.tileCount}>{taskCount}</span>}
           <TileWatermark list={list} className={styles.tileWatermark} />
+        </>
+      ) : isAreaRow ? (
+        <>
+          {progress !== undefined ? (
+            <ProgressMark progress={progress} className={styles.rowMark} />
+          ) : (
+            <span className={styles.rowIcon}>{rowIcon}</span>
+          )}
+          <span className={styles.rowLabel}>{list.name}</span>
+          {stalledDot}
         </>
       ) : (
         <>

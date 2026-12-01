@@ -179,6 +179,72 @@
   opacity: 0.3;
 }
 
+/* Rows under an area: projects, and the loose tasks of a lone area */
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sidebar-row-gap);
+  width: 100%;
+  height: var(--sidebar-row-height);
+  padding: 0 var(--sidebar-row-padding-x);
+  box-sizing: border-box;
+  background: transparent;
+  border: none;
+  border-radius: var(--sidebar-row-radius);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--sidebar-row-text-size);
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--transition-fast);
+}
+
+.row:hover {
+  background: var(--sidebar-hover-bg);
+}
+
+.rowActive,
+.rowActive:hover {
+  background: var(--sidebar-selected-bg);
+  font-weight: var(--weight-semibold);
+}
+
+.rowMark {
+  margin-right: calc(-1 * var(--sidebar-row-mark-pull));
+}
+
+.rowActive .rowMark {
+  color: var(--text-primary);
+}
+
+/* Takes the room of a progress mark, so that names line up */
+.rowIcon {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  width: var(--size-progress-mark-width);
+  height: var(--size-progress-mark-height);
+  margin-right: calc(-1 * var(--sidebar-row-mark-pull));
+  color: var(--text-secondary);
+}
+
+.rowIcon svg {
+  width: var(--size-progress-mark-height);
+  height: var(--size-progress-mark-height);
+}
+
+.rowLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row .stalledDot {
+  margin-left: calc(-1 * var(--sidebar-row-mark-pull));
+}
+
 /* FEEL UI: badge shown only when non-zero */
 .badge {
   display: inline-flex;

@@ -253,6 +253,24 @@
   --sidebar-section-spacing: var(--space-5);
   --detail-panel-width: 360px;
   --sidebar-padding-x: 10px;
+  --sidebar-hover-bg: rgba(0, 0, 0, 0.045);
+  --sidebar-selected-bg: rgba(0, 0, 0, 0.07);
+
+  /* Sidebar area names and the project rows under them */
+  --sidebar-row-height: 30px;
+  --sidebar-row-gap: 10px;
+  --sidebar-row-padding-x: 10px;
+  --sidebar-row-radius: 8px;
+  --sidebar-row-text-size: calc(var(--text-base) - 0.5px);
+  --sidebar-row-mark-pull: 2px;
+  --sidebar-area-head-height: 26px;
+  --sidebar-area-head-space-above: 12px;
+  --sidebar-area-head-padding-end: 4px;
+  --sidebar-area-head-text-size: calc(var(--text-base) - 2.5px);
+  --sidebar-area-head-tracking: 0.01em;
+  --sidebar-area-head-button-size: 22px;
+  --sidebar-area-head-button-radius: 6px;
+  --sidebar-area-head-icon-size: 12px;
 
   /* Sidebar tiles */
   --sidebar-tile-gap: 6px;
@@ -467,6 +485,8 @@
     --surface-active: rgba(91, 184, 242, 0.18);
     --task-row-selected-bg: rgba(255, 255, 255, 0.1);
     --select-bar-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    --sidebar-hover-bg: rgba(255, 255, 255, 0.06);
+    --sidebar-selected-bg: rgba(255, 255, 255, 0.1);
 
     /* Main Pane Background */
     --surface-main: #232323;
@@ -577,6 +597,8 @@
   --surface-active: rgba(91, 184, 242, 0.18);
   --task-row-selected-bg: rgba(255, 255, 255, 0.1);
   --select-bar-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --sidebar-hover-bg: rgba(255, 255, 255, 0.06);
+  --sidebar-selected-bg: rgba(255, 255, 255, 0.1);
 
   /* Main Pane Background */
   --surface-main: #232323;

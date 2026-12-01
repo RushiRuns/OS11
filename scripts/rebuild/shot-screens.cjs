@@ -59,7 +59,10 @@ async function run() {
     }
 
     async function open(name) {
-      const label = new RegExp(`${exactly(name).source.slice(0, -1)}(, \\d+ items)?$`);
+      // A list's name, then its count, then a project's progress.
+      const label = new RegExp(
+        `${exactly(name).source.slice(0, -1)}(, \\d+ items)?(, \\d+ percent done)?$`
+      );
       await sidebar().getByRole('button', { name: label }).first().click();
     }
 
@@ -361,6 +364,21 @@ async function run() {
       await screen('sidebar-lists-default', myDay);
       for (const key of optional) await call(win, 'settings:set', { key, value: true });
     }
+    // One area closed, with the pointer on another's name.
+    const onArea = { x: 0, y: 0 };
+    await screen(
+      'sidebar-area-closed',
+      async () => {
+        await myDay();
+        const header = (name) => sidebar().getByRole('button', { name: new RegExp(`^Area ${name},`) });
+        await header('Work').dispatchEvent('click');
+        const box = await header('Personal').boundingBox();
+        Object.assign(onArea, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+      },
+      { hover: onArea }
+    );
+    // The app remembers closed areas; the screens after this one need them open.
+    await win.evaluate(() => localStorage.removeItem('os11:sidebar_expanded_areas'));
     await screen('sidebar-narrow', async () => {
       await myDay();
       const grip = await win.getByTitle('Drag to resize sidebar').boundingBox();
