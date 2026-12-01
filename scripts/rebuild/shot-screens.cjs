@@ -354,6 +354,21 @@ async function run() {
       await win.getByRole('button', { name: 'Collapse sidebar' }).click();
       await win.getByRole('button', { name: 'Expand sidebar' }).waitFor();
     });
+    // The sidebar as its board shows it (without All Tasks and Completed), and at its narrowest.
+    if (wanted('sidebar-lists-default')) {
+      const optional = ['sidebar_show_all_tasks', 'sidebar_show_completed'];
+      for (const key of optional) await call(win, 'settings:set', { key, value: false });
+      await screen('sidebar-lists-default', myDay);
+      for (const key of optional) await call(win, 'settings:set', { key, value: true });
+    }
+    await screen('sidebar-narrow', async () => {
+      await myDay();
+      const grip = await win.getByTitle('Drag to resize sidebar').boundingBox();
+      await win.mouse.move(grip.x + grip.width / 2, grip.y + 300);
+      await win.mouse.down();
+      await win.mouse.move(180, grip.y + 300, { steps: 5 });
+      await win.mouse.up();
+    });
     await screen('new-project', async () => {
       await myDay();
       await sidebar()

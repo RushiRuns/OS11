@@ -72,6 +72,28 @@ Part 4, as built:
 - `shot-screens.cjs` has five new screens, `row-state-*`: selected with focus, picked, priority menu, move menu and dragging.
 - Selected cards on the project board and rows of the table view are unchanged.
 
+## Sidebar (F7)
+
+Built by Claude from 1 December 2026 at the owner's request, in four parts, each checked and committed on its own. The owner agreed that when a list is switched off, the remaining tiles close up.
+
+| Part | State |
+|---|---|
+| 1. Tiles at the top | Built and committed 1 December 2026 |
+| 2. Areas and projects, with the progress marks | Not built |
+| 3. Tags, the profile row and the bottom button | Not built |
+| 4. Collapsed sidebar | Not built |
+
+Part 1, as built:
+
+- Boards followed: `sidebar-h-light` and `sidebar-h-dark`. The smart lists and pins are tiles on twelve columns. A tile left over takes the whole row, and a list with nothing in it shows no number.
+- The board's fixed widths became a rule: the longer name of a pair gets the wider tile, and equal lengths alternate. It gives the board's layout for the seven default lists, and keeps most names whole after a reorder or with All Tasks and Completed on. Two long names side by side can still be cut off; the full name shows on hover.
+- Under 224px wide, every tile takes a whole row.
+- Pinned projects get a folder drawing; tiles show no emoji.
+- The sidebar's default width went from 224 to 248, the board's width. It can still be dragged from 180 to 280. The table view's Title column went from 280 to 230, because the Assignee column was cut off.
+- The board gives no hover, drop or focus look for tiles beyond a darker edge on hover; the drop mark and focus ring are the app's own.
+- The header above the tiles is unchanged until part 3, so the tiles sit close under its line.
+- `shot-screens.cjs` has two new screens: `sidebar-lists-default` and `sidebar-narrow`.
+
 Bug found on 29 November 2026, in code from before the rebuild: Ctrl+clicking a task that belongs to a project blanks the whole app (React error 310). `BulkActionBar.tsx` calls a hook only when the chosen tasks share one project. The line is also on `main` and `feat/lan-sync`. Fixed on 29 November 2026 as `df56692` on `claude/strange-cray-33200e` and merged into `ui/rebuild` on 30 November 2026 (`f86483e`); `main` and `feat/lan-sync` still lack it. The project screen selects rows on Ctrl+click but has no bulk action bar (only `TaskList.tsx` shows one).
 
 ## Screenshots (F1)
@@ -110,7 +132,7 @@ node scripts/rebuild/shot-screens.cjs before
 
 - Tests that read `tokens.css` directly: `scrollbar-sleek`, `text-input-focus-outline`, `timeBlock-restyle`.
 - `npm test` also picks up copies of the tests in `.claude/worktrees/`. Always pass `--exclude ".claude/**" --exclude "**/node_modules/**"`.
-- Baseline on 1 December 2026, after F6 part 4: 195 test files and 1717 tests pass (on 27 November one unnamed test failed once in seven runs); lint has 9 errors and 59 warnings.
+- Baseline on 1 December 2026, after F7 part 1: 196 test files and 1723 tests pass (on 27 November one unnamed test failed once in seven runs); lint has 9 errors and 59 warnings.
 - `scripts/capture-view-screenshots.cjs` opens the app with real data. Don't use it.
 - `npm run dev` and `npm run preview` use the same data folder as the installed app (read from the configuration, not run).
 - The app ignores the first request to quit, so `app.close()` in a script waits for ever. End it as `scripts/rebuild/shot-empty.cjs` does.
@@ -123,4 +145,4 @@ node scripts/rebuild/shot-screens.cjs before
 | Should the default accent become the design's blue, including on your installed app if you never changed it? | F2 | Answered yes, 28 November 2026 |
 | Should the stored value `system` show Inter, including on your installed app? | F3 | Answered yes, 28 November 2026 |
 | Inter needs more weights. May Claude download the Inter font file from its official release? | F3 | Answered yes, 28 November 2026 |
-| Sidebar H has no design for switched-off modules (a missing tile). Reflow the remaining tiles? | F7 | Yes |
+| Sidebar H has no design for switched-off modules (a missing tile). Reflow the remaining tiles? | F7 | Answered yes, 1 December 2026 |

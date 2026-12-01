@@ -6,6 +6,7 @@ import { useTaskStore, getDescendantTaskIds } from '../../stores/taskStore.js';
 import { useModuleStore } from '../../stores/moduleStore.js';
 import { useTagStore } from '../../stores/tagStore.js';
 import { ListItem } from './ListItem.js';
+import { tileSpans } from './tile-layout.js';
 import { CreateListModal } from '../lists/CreateListModal.js';
 import { ListContextMenu, type ListContextMenuPosition } from '../lists/ListContextMenu.js';
 import { useProjectStore } from '../../stores/projectStore.js';
@@ -436,6 +437,8 @@ export function Sidebar(): React.ReactElement {
 
     return items.sort((a, b) => a.order - b.order);
   }, [smartLists, pinnedProjects, projectAsList, showAllTasks, showCompleted, isEnabled]);
+
+  const topSectionSpans = tileSpans(topSectionItems.map((item) => item.listModel.name));
 
   const handleTogglePinList = async (list: List) => {
     const isCurrentlyPinned = Boolean(list.is_pinned);
@@ -1140,7 +1143,7 @@ export function Sidebar(): React.ReactElement {
       >
         {/* Top Section: Smart Lists, Pinned Lists & Pinned Projects */}
         <div className={styles.smartListSection}>
-          {topSectionItems.map((item) => {
+          {topSectionItems.map((item, index) => {
             const isProject = item.type === 'project';
             const isActive = isProject
               ? activeListId === item.id || (activeListId === 'view_projects' && selectedProjectId === item.rawId)
@@ -1150,6 +1153,7 @@ export function Sidebar(): React.ReactElement {
             return (
               <ListItem
                 key={item.id}
+                tileSpan={topSectionSpans[index]}
                 droppableId={isProject ? `project:${item.rawId}` : `list:${item.rawId}`}
                 list={item.listModel}
                 isActive={isActive}

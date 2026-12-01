@@ -244,7 +244,7 @@
   /* ----------------------------------------------------------
      LAYOUT / STRUCTURE
      ---------------------------------------------------------- */
-  --sidebar-width: 224px;
+  --sidebar-width: 248px;
   --sidebar-min-width: 180px;
   --sidebar-max-width: 280px;
   --sidebar-item-height: 28px;
@@ -252,6 +252,27 @@
   --sidebar-area-spacing: var(--space-4);
   --sidebar-section-spacing: var(--space-5);
   --detail-panel-width: 360px;
+  --sidebar-padding-x: 10px;
+
+  /* Sidebar tiles */
+  --sidebar-tile-gap: 6px;
+  --sidebar-tile-height: 58px;
+  --sidebar-tile-wide-height: 42px;
+  --sidebar-tile-wide-gap: 9px;
+  --sidebar-tile-padding-y: 9px;
+  --sidebar-tile-padding-x: 11px;
+  --sidebar-tile-radius: 11px;
+  --sidebar-tile-bg: var(--surface-overlay);
+  --sidebar-tile-label-size: calc(var(--text-base) - 0.5px);
+  --sidebar-tile-label-weight: 650;
+  --sidebar-tile-label-leading: 18px;
+  --sidebar-tile-count-leading: 16px;
+  --sidebar-tiles-space-below: 14px;
+  --sidebar-watermark-size: 50px;
+  --sidebar-watermark-right: 10px;
+  --sidebar-watermark-bottom: 13px;
+  --sidebar-watermark-wide-right: 6px;
+  --sidebar-watermark-wide-bottom: 10px;
 
   /* Task detail panel */
   --detail-label-width: 104px;      /* label column in property rows */

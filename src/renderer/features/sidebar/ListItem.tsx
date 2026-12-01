@@ -1,6 +1,8 @@
 import React, { memo } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import type { List } from '@shared/types/List.js';
+import { TileWatermark } from './tile-icons.js';
+import type { TileSpan } from './tile-layout.js';
 import styles from './ListItem.module.css';
 
 interface ListItemProps {
@@ -9,6 +11,8 @@ interface ListItemProps {
   taskCount?: number;
   droppableId?: string;
   isStalled?: boolean;
+  /** Given for the smart lists and pins at the top, which are drawn as tiles. */
+  tileSpan?: TileSpan;
   onClick: (listId: string) => void;
   onContextMenu?: (e: React.MouseEvent, list: List) => void;
   isDraggable?: boolean;
@@ -23,6 +27,7 @@ export const ListItem = memo(function ListItem({
   taskCount = 0,
   droppableId,
   isStalled = false,
+  tileSpan,
   onClick,
   onContextMenu,
   isDraggable = false,
@@ -52,13 +57,23 @@ export const ListItem = memo(function ListItem({
     }
   };
 
+  const shapeClass = tileSpan
+    ? `${styles.tile} ${styles[`tileSpan${tileSpan}`]} ${isActive ? styles.tileActive : ''}`
+    : `${styles.itemButton} ${isActive ? styles.itemActive : ''}`;
+
+  const stalledDot = isStalled && (
+    <span
+      className={styles.stalledDot}
+      title="Stalled project: no next action scheduled"
+      aria-label="Stalled project: no next action scheduled"
+    />
+  );
+
   return (
     <button
       ref={setNodeRef}
       type="button"
-      className={`${styles.itemButton} ${isActive ? styles.itemActive : ''} ${
-        isOver ? styles.dropTargetActive : ''
-      }`}
+      className={`${shapeClass} ${isOver ? styles.dropTargetActive : ''}`}
       onClick={handleClick}
       onContextMenu={handleContextMenu}
       draggable={isDraggable}
@@ -68,29 +83,36 @@ export const ListItem = memo(function ListItem({
         console.log('[DragDrop] Native drop on item:', { id: list.id, droppableId });
         onDrop?.(e, list.id);
       }}
+      title={tileSpan ? list.name : undefined}
       aria-selected={isActive}
       aria-label={`${list.name}${taskCount > 0 ? `, ${taskCount} items` : ''}`}
     >
-      {list.icon && <span className={styles.icon}>{list.icon}</span>}
-      {!list.icon && list.color && (
-        <span
-          className={styles.colorDot}
-          style={{ backgroundColor: list.color }}
-        />
-      )}
-      <span className={styles.label}>{list.name}</span>
-      {isStalled && (
-        <span
-          className={styles.stalledDot}
-          title="Stalled project: no next action scheduled"
-          aria-label="Stalled project: no next action scheduled"
-        />
-      )}
+      {tileSpan ? (
+        <>
+          <span className={styles.tileHeading}>
+            <span className={styles.tileLabel}>{list.name}</span>
+            {stalledDot}
+          </span>
+          {taskCount > 0 && <span className={styles.tileCount}>{taskCount}</span>}
+          <TileWatermark list={list} className={styles.tileWatermark} />
+        </>
+      ) : (
+        <>
+          {list.icon && <span className={styles.icon}>{list.icon}</span>}
+          {!list.icon && list.color && (
+            <span
+              className={styles.colorDot}
+              style={{ backgroundColor: list.color }}
+            />
+          )}
+          <span className={styles.label}>{list.name}</span>
+          {stalledDot}
 
-      {/* FEEL UI: Pending count badge only rendered when count > 0 */}
-      {taskCount > 0 && <span className={styles.badge}>{taskCount}</span>}
+          {/* FEEL UI: Pending count badge only rendered when count > 0 */}
+          {taskCount > 0 && <span className={styles.badge}>{taskCount}</span>}
+        </>
+      )}
     </button>
-
   );
 });
 

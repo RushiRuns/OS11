@@ -58,6 +58,127 @@
   text-overflow: ellipsis;
 }
 
+/* Tiles: the smart lists and pins at the top of the sidebar */
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-px);
+  min-width: 0;
+  height: var(--sidebar-tile-height);
+  padding: var(--sidebar-tile-padding-y) var(--sidebar-tile-padding-x);
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--sidebar-tile-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--sidebar-tile-radius);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.tile:hover {
+  border-color: var(--border-default);
+}
+
+.tileSpan5 {
+  grid-column: span 5;
+}
+
+.tileSpan7 {
+  grid-column: span 7;
+}
+
+.tileSpan12 {
+  grid-column: span 12;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--sidebar-tile-wide-gap);
+  height: var(--sidebar-tile-wide-height);
+}
+
+/* Below the default minimum for pairs, every tile takes a whole row, so that names still fit */
+@container (max-width: 203px) {
+  .tileSpan5,
+  .tileSpan7 {
+    grid-column: span 12;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--sidebar-tile-wide-gap);
+    height: var(--sidebar-tile-wide-height);
+  }
+
+  .tileSpan5 .tileWatermark,
+  .tileSpan7 .tileWatermark {
+    right: calc(-1 * var(--sidebar-watermark-wide-right));
+    bottom: calc(-1 * var(--sidebar-watermark-wide-bottom));
+  }
+}
+
+.tileHeading {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.tileLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--sidebar-tile-label-size);
+  font-weight: var(--sidebar-tile-label-weight);
+  line-height: var(--sidebar-tile-label-leading);
+}
+
+.tileCount {
+  position: relative;
+  z-index: 1;
+  color: var(--text-tertiary);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--sidebar-tile-count-leading);
+}
+
+.tileWatermark {
+  position: absolute;
+  right: calc(-1 * var(--sidebar-watermark-right));
+  bottom: calc(-1 * var(--sidebar-watermark-bottom));
+  width: var(--sidebar-watermark-size);
+  height: var(--sidebar-watermark-size);
+  opacity: 0.1;
+  pointer-events: none;
+}
+
+.tileSpan12 .tileWatermark {
+  right: calc(-1 * var(--sidebar-watermark-wide-right));
+  bottom: calc(-1 * var(--sidebar-watermark-wide-bottom));
+}
+
+.tileActive,
+.tileActive:hover {
+  background: var(--accent-active);
+  border-color: transparent;
+  color: var(--text-on-accent);
+}
+
+.tileActive .tileCount {
+  color: var(--text-on-accent);
+  opacity: 0.85;
+}
+
+.tileActive .tileWatermark {
+  opacity: 0.3;
+}
+
 /* FEEL UI: badge shown only when non-zero */
 .badge {
   display: inline-flex;
