@@ -70,7 +70,8 @@ export function ViewSearch({
   // Handle close action and restore focus to trigger button
   const handleClose = useCallback(() => {
     close();
-    triggerBtnRef.current?.focus();
+    // The button is drawn again only after this, so it takes the focus a frame later.
+    requestAnimationFrame(() => triggerBtnRef.current?.focus());
   }, [close]);
 
   const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -145,17 +146,17 @@ export function ViewSearch({
         <div className={`${styles.fieldContent} ${styles.fieldContentOpen}`}>
           <span className={styles.searchIconOpen} aria-hidden="true">
             <svg
-              width="16"
-              height="16"
+              width="15"
+              height="15"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2"
+              strokeWidth="1.9"
               strokeLinecap="round"
               strokeLinejoin="round"
             >
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20.5 20.5-4.4-4.4" />
             </svg>
           </span>
 

@@ -20,13 +20,13 @@
 .containerOpen {
   width: var(--search-field-width, 264px);
   min-width: var(--search-field-min-width);
+  border-radius: var(--search-field-radius);
   background: var(--surface-raised);
-  border-color: var(--border-default);
 }
 
-.containerOpen:focus-within {
-  border-color: var(--accent-border);
-  background: var(--surface-overlay);
+/* A button that follows the open field stands a little further off. */
+.containerOpen:not(:last-child) {
+  margin-right: var(--search-field-space);
 }
 
 /* Trigger button when closed */
@@ -35,7 +35,7 @@
   align-items: center;
   justify-content: center;
   width: var(--search-trigger-size, 32px);
-  height: var(--view-tool-height);
+  height: 100%;
   min-width: 32px;
   background: transparent;
   border: none;
@@ -52,14 +52,20 @@
   color: var(--text-primary);
 }
 
+/* The box around the button cuts off anything outside it, so the focus ring goes inside.
+   The class is named twice to win over the app-wide focus ring. */
+.triggerBtn.triggerBtn:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
 /* Field inner elements */
 .fieldContent {
   display: flex;
   align-items: center;
   width: 100%;
   height: 100%;
-  padding: 0 4px 0 8px;
-  gap: 6px;
+  padding: 0 var(--search-field-padding-end) 0 var(--search-field-padding-start);
+  gap: var(--space-2);
   opacity: 0;
   pointer-events: none;
   transition: opacity 120ms var(--ease-out);
@@ -72,10 +78,10 @@
 }
 
 .searchIconOpen {
-  color: var(--accent);
+  color: var(--text-tertiary);
   flex-shrink: 0;
-  width: 16px;
-  height: 16px;
+  width: var(--search-field-icon);
+  height: var(--search-field-icon);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -88,7 +94,7 @@
   border: none;
   outline: none;
   color: var(--text-primary);
-  font-size: var(--text-base);
+  font-size: var(--search-field-text);
   line-height: 1.4;
   padding: 0;
 }
@@ -100,7 +106,6 @@
 .endArea {
   display: flex;
   align-items: center;
-  gap: 6px;
   flex-shrink: 0;
 }
 
@@ -118,8 +123,8 @@
 }
 
 .matchCount {
-  font-size: var(--text-xs);
-  color: var(--text-secondary);
+  font-size: var(--search-count-text);
+  color: var(--text-tertiary);
   white-space: nowrap;
   user-select: none;
 }
@@ -133,8 +138,8 @@
   border-radius: var(--radius-full, 9999px);
   background: transparent;
   border: none;
-  color: var(--text-secondary);
-  font-size: 12px;
+  color: var(--text-tertiary);
+  font-size: var(--search-close-text);
   cursor: pointer;
   padding: 0;
   transition: background var(--motion-fast) var(--ease-out),

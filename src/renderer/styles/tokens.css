@@ -497,6 +497,15 @@
   --search-trigger-size: var(--view-tool-width);
   --search-field-width: 264px;
   --search-field-min-width: 180px; /* The open field narrows to this when a header runs out of room */
+  --search-field-list-width: 280px; /* On a task list, whose header can make room for it */
+  --search-field-radius: 9px;
+  --search-field-padding-start: 12px;
+  --search-field-padding-end: var(--space-1);
+  --search-field-space: 0px; /* Between the open field and a button after it; a task list adds some */
+  --search-field-icon: 15px;
+  --search-field-text: calc(var(--text-base) - 0.5px);
+  --search-count-text: calc(var(--text-base) - 2px);
+  --search-close-text: calc(var(--text-base) - 3px);
   --search-mark-bg: var(--accent-muted);
   --search-mark-line: var(--accent);
   --motion-search-open: 220ms;

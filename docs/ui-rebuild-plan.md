@@ -77,15 +77,17 @@ Update this after every step.
 | Stylesheet room, drag mark and sidebar drop bug | Done by Claude on 1 December 2026 at the owner's request: [rebuild/foundation-plan.md](rebuild/foundation-plan.md). Main stylesheet 33,380 bytes of 35,840; build, 1732 tests and throwaway-app checks pass. Committed 1 December 2026 |
 | Plan 07, the top of a task list (My Day, part 1) | [rebuild/plans/07-my-day-header.md](rebuild/plans/07-my-day-header.md): written and dry-run 1 December 2026; carried out by Antigravity the same day. Review: all eight files are identical to the plan, 199 files and 1737 tests pass, lint 9/59. It passed. The review found two faults in the plan itself. With the scheduler, "Group by" and search all open, the date broke onto two lines; Claude fixed it on the owner's request (`TaskListHeader.module.css`, `ViewSearch.module.css`, one new token) and checked it in a throwaway copy of the app. The plan also expected only the magnifier to change on the tag screen, but the shape before the tag name is random, and the report did not notice it had changed. Committed 1 December 2026 |
 | Plan 08, the "New task" bar (My Day, part 2) | [rebuild/plans/08-new-task-bar.md](rebuild/plans/08-new-task-bar.md): written and dry-run 1 December 2026 (200 files, 1743 tests, lint 9/59, main stylesheet 33,816 bytes), then checked in a throwaway copy of the app. It also removes a second undo message on Planned, whose extra listener made `Ctrl+Z` do nothing there. Carried out by Antigravity the same day. Review: all thirteen files are identical to the plan, 200 files and 1743 tests pass, lint 9/59. It passed. The review found two faults in the plan itself, fixed by Claude on the owner's request and checked in a throwaway copy of the app: in areas and project lists the bottom of the scrolling list, scrollbar included, ran under the bar; with the sidebar closed the bar started further left on some screens than on others. Committed 1 December 2026 |
+| Plan 09, the open search field (My Day, part 3) | [rebuild/plans/09-open-search.md](rebuild/plans/09-open-search.md): written and dry-run 1 December 2026 (201 files, 1749 tests, lint 9/59, main stylesheet 34,028 bytes), then measured in a throwaway copy of the app on every screen with search, at 1340, 900, 760 and 640px. Carried out by Antigravity the same day. Review: all five files are identical to the plan, 201 files and 1749 tests pass, lint 9/59. It passed; the report missed that the scheduler panel's text was drawn differently in its two pictures (chance, not the plan). The review found a fault in the plan: with "Group by" open, a task list's last buttons left the screen at several narrow widths, and on All Tasks the title broke onto two lines. Claude fixed it on the owner's request (`TaskListHeader.module.css`) and checked it in a throwaway copy of the app. Committed 2 December 2026 |
 
 ## My Day
 
-The screen is split into small plans. After plans 07 (header) and 08 ("New task" bar), in this order, each written just before it is needed:
+The screen is split into small plans: 07 (header), 08 ("New task" bar) and 09 (open search field) are written. Still to write, just before it is needed:
 
-1. The search field once it is open. In a window under about 800px wide it is tight beside the buttons, and at 640px the last buttons are pushed off the edge (they were before plan 07 too, by calculation).
-2. The scheduler and suggestions panels.
+1. The scheduler and suggestions panels.
 
 The schedule box is new behaviour and waits for the owner's go-ahead. Task details are their own screen. Left as it is: the app puts 4px between task rows, and the boards put none.
+
+Still tight in narrow windows after plan 09 and its review: Anytime, Someday, Waiting For, areas and projects run past the edge with search open (as before; their own plans). Task lists fit down to 640px.
 
 ## Faults in the saving code
 
@@ -93,6 +95,12 @@ Older than the rebuild (`buildCreatorPayload` in `InlineTaskCreator.tsx`), seen 
 
 - **Fixed the same day on the owner's request:** a task typed on Important disappeared from the screen, because it was saved without a star. It is now starred and filed in the Inbox (build, 1745 tests and a throwaway-app check pass; committed). Tasks typed there before the fix stay as they are: no star, under the built-in Important list.
 - **Open:** a task typed on Completed disappears from the screen, because it is not finished. Tasks typed on All Tasks or Completed are filed under those built-in lists, not the Inbox.
+
+## Faults in search
+
+Older than plan 09, seen 1 December 2026.
+
+- **Fixed the same day on the owner's request:** closing the search field left keyboard focus nowhere. `ViewSearch.tsx` now gives it to the search button a frame later, once the button is back. The button's focus ring was also cut off by the box around it, so it is now drawn inside the button (`ViewSearch.module.css`). Checked on ten screens in a throwaway copy of the app; the tests have no page to move focus on, so no automated test covers it. Committed 2 December 2026.
 
 ## How to hand a plan to Antigravity
 
