@@ -393,6 +393,14 @@
   --scheduler-now-height: 1.5px;
   --scheduler-dash-width: 1.5px;
 
+  /* Suggestions panel */
+  --panel-section-size: calc(var(--text-base) - 1.5px);
+  --panel-section-height: 30px;
+  --panel-row-height: 48px; /* With the 2px between rows, the design's 50px */
+  --panel-row-inset: 14px; /* Left and right of the rows */
+  --panel-row-gap: 10px;
+  --panel-add-size: 30px;
+
   /* Task row */
   --task-row-padding-y: 7px;
   --task-row-padding-x: 10px;

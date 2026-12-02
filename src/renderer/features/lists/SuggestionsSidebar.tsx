@@ -271,6 +271,11 @@ export function SuggestionsSidebar({ onClose }: SuggestionsSidebarProps): React.
     }
   };
 
+  const subtitle =
+    suggestions.length === 0
+      ? ''
+      : `${suggestions.length} ${suggestions.length === 1 ? 'task' : 'tasks'} you could add today`;
+
   return (
     <aside className={styles.panelContainer} aria-label="Suggestions Sidebar">
       {/* Polite live region for accessibility announcements */}
@@ -279,29 +284,34 @@ export function SuggestionsSidebar({ onClose }: SuggestionsSidebarProps): React.
       </div>
 
       <div className={styles.header}>
-        <span className={styles.headerTitle}>SUGGESTIONS</span>
-        <button
-          ref={closeButtonRef}
-          type="button"
-          className={styles.closeButton}
-          onClick={onClose}
-          aria-label="Close suggestions"
-          title="Close suggestions"
-        >
-          <svg
-            className={styles.closeIcon}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
+        <div className={styles.headerTitleRow}>
+          <div className={styles.headerLeft}>
+            <h2 className={styles.title}>Suggestions</h2>
+            <div className={styles.metaRow}>{subtitle}</div>
+          </div>
+          <button
+            ref={closeButtonRef}
+            type="button"
+            className={styles.closeButton}
+            onClick={onClose}
+            aria-label="Close suggestions"
+            title="Close suggestions"
           >
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </button>
+            <svg
+              className={styles.closeIcon}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
       </div>
 
       {totalVisibleCount === 0 ? (
@@ -320,7 +330,7 @@ export function SuggestionsSidebar({ onClose }: SuggestionsSidebarProps): React.
           >
             {displayedSections.map((section) => (
               <div key={section.id} className={styles.section}>
-                <div className={styles.sectionHeader}>{section.title}</div>
+                <div className={styles.sectionHeader}>{`${section.title} (${section.items.length})`}</div>
                 <div className={styles.sectionRows}>
                   {section.items.map(({ task, isLeaving, globalIndex }) => (
                     <div
@@ -388,7 +398,6 @@ export function SuggestionsSidebar({ onClose }: SuggestionsSidebarProps): React.
                                   <line x1="12" y1="5" x2="12" y2="19" />
                                   <line x1="5" y1="12" x2="19" y2="12" />
                                 </svg>
-                                <span>Add</span>
                               </>
                             )}
                           </button>

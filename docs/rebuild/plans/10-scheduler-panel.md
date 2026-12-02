@@ -25,7 +25,7 @@ Where the app must differ from the pictures:
 - The blocks start 8px nearer the hour labels than in the pictures, because the hour labels' width is also used by the dragging code. **Do not change it.**
 - The app has a small remove mark in the top right of a block while the pointer is on it, and handles to change its length. **Keep both.** The flag disappears while the remove mark shows.
 
-Not part of this plan: the suggestions panel (plan 11) and the task details panel. The suggestions panel gets the same white colour, because the two panels share one column; its contents stay as they are.
+Not part of this plan: the suggestions panel (plan 11) and the task details panel. The column behind the suggestions panel is made white too, but the panel has its own grey background that covers it, so the suggestions panel does not change until plan 11.
 
 ## Files you may edit
 
@@ -890,4 +890,4 @@ Expected: the same lines as step 1, ending `8 pictures in docs\rebuild\shots\scr
 | `npm run lint` | The command **ends with an error, and that is expected**: 9 errors and 59 warnings existed before this plan. The numbers must not be higher. Fix none of them |
 | Compare `my-day-scheduler-light.png` in `p10-after` with `p10-before` and with `scheduler-light.png` | A white panel. The header has a bigger bold "Today", a grey second line and a thin line under it. Hours are small and grey, with no dashed lines between them. Each block is flat grey without a coloured edge or border, and a small coloured flag at the right when the task has a priority. The blue line shows its time (10:30) at the left |
 | Open `my-day-scheduler-dark.png` in `p10-after` | The same, on dark grey: the blocks are a little lighter than the panel and all text can be read |
-| Compare `my-day-light.png`, `empty-my-day-light.png` and `my-day-suggestions-light.png` in `p10-after` with `p10-before` | The list and its header are unchanged. The suggestions panel is now white, and its contents are unchanged |
+| Compare `my-day-light.png`, `empty-my-day-light.png` and `my-day-suggestions-light.png` in `p10-after` with `p10-before` | The list and its header are unchanged. The suggestions panel looks the same as before |
