@@ -7,6 +7,7 @@ import { toISODate } from '@shared/utils/date.js';
 import { useTaskStore } from '../../../stores/taskStore.js';
 import { useSchedulerUiStore } from '../../../stores/schedulerUiStore.js';
 import { useUndoRedoStore } from '../../../hooks/useUndoRedo.js';
+import { CardGlyph } from '../../tasks/card-glyphs.js';
 import styles from './SchedulerPanel.module.css';
 
 export interface TimeBlockProps {
@@ -367,6 +368,12 @@ function TimeBlockComponent({
           </span>
         )}
       </div>
+
+      {task.priority > 0 && (
+        <span className={styles.timeBlockFlag} aria-hidden="true">
+          <CardGlyph name="flag" />
+        </span>
+      )}
 
       {/* Remove button */}
       <button

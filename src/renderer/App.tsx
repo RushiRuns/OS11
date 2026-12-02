@@ -997,7 +997,7 @@ export function App(): React.ReactElement {
             </main>
 
             {/* Column 3: Right Slot (Detail Panel / Suggestions / Scheduler) */}
-            <div className={layoutStyles.detailCol}>
+            <div className={layoutStyles.detailCol} data-slot={rightSlotActive}>
               <AnimatePresence mode="wait">
                 {activeListId === 'smart_my_day' && rightSlotActive === 'scheduler' ? (
                   <motion.div

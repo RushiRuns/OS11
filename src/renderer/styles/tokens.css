@@ -387,6 +387,12 @@
   --new-task-key-leading: 18px;
   --toast-bottom: calc(var(--new-task-bar-height) + var(--space-4)); /* A toast clears the bar */
 
+  /* Side panels */
+  --panel-title-size: calc(var(--text-base) + 6px);
+  --scheduler-label-size: calc(var(--text-base) - 2.5px);
+  --scheduler-now-height: 1.5px;
+  --scheduler-dash-width: 1.5px;
+
   /* Task row */
   --task-row-padding-y: 7px;
   --task-row-padding-x: 10px;

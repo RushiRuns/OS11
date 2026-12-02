@@ -111,6 +111,12 @@
   flex-direction: column;
 }
 
+/* The scheduler and the suggestions sit on the page's own colour; the task details stay grey. */
+.detailCol[data-slot='scheduler'],
+.detailCol[data-slot='suggestions'] {
+  background-color: var(--surface-base);
+}
+
 /* Skeleton UI for Suspense Fallback (PERFORMANCE.md §5 & DONE.md) */
 .skeletonLayout {
   display: flex;

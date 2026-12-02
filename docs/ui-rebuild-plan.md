@@ -78,14 +78,15 @@ Update this after every step.
 | Plan 07, the top of a task list (My Day, part 1) | [rebuild/plans/07-my-day-header.md](rebuild/plans/07-my-day-header.md): written and dry-run 1 December 2026; carried out by Antigravity the same day. Review: all eight files are identical to the plan, 199 files and 1737 tests pass, lint 9/59. It passed. The review found two faults in the plan itself. With the scheduler, "Group by" and search all open, the date broke onto two lines; Claude fixed it on the owner's request (`TaskListHeader.module.css`, `ViewSearch.module.css`, one new token) and checked it in a throwaway copy of the app. The plan also expected only the magnifier to change on the tag screen, but the shape before the tag name is random, and the report did not notice it had changed. Committed 1 December 2026 |
 | Plan 08, the "New task" bar (My Day, part 2) | [rebuild/plans/08-new-task-bar.md](rebuild/plans/08-new-task-bar.md): written and dry-run 1 December 2026 (200 files, 1743 tests, lint 9/59, main stylesheet 33,816 bytes), then checked in a throwaway copy of the app. It also removes a second undo message on Planned, whose extra listener made `Ctrl+Z` do nothing there. Carried out by Antigravity the same day. Review: all thirteen files are identical to the plan, 200 files and 1743 tests pass, lint 9/59. It passed. The review found two faults in the plan itself, fixed by Claude on the owner's request and checked in a throwaway copy of the app: in areas and project lists the bottom of the scrolling list, scrollbar included, ran under the bar; with the sidebar closed the bar started further left on some screens than on others. Committed 1 December 2026 |
 | Plan 09, the open search field (My Day, part 3) | [rebuild/plans/09-open-search.md](rebuild/plans/09-open-search.md): written and dry-run 1 December 2026 (201 files, 1749 tests, lint 9/59, main stylesheet 34,028 bytes), then measured in a throwaway copy of the app on every screen with search, at 1340, 900, 760 and 640px. Carried out by Antigravity the same day. Review: all five files are identical to the plan, 201 files and 1749 tests pass, lint 9/59. It passed; the report missed that the scheduler panel's text was drawn differently in its two pictures (chance, not the plan). The review found a fault in the plan: with "Group by" open, a task list's last buttons left the screen at several narrow widths, and on All Tasks the title broke onto two lines. Claude fixed it on the owner's request (`TaskListHeader.module.css`) and checked it in a throwaway copy of the app. Committed 2 December 2026 |
+| Plan 10, the scheduler panel (My Day, part 4) | [rebuild/plans/10-scheduler-panel.md](rebuild/plans/10-scheduler-panel.md): written and dry-run 2 December 2026 (202 files, 1756 tests, lint 9/59, main stylesheet 33,973 bytes). Checked in a throwaway copy of the app: dragging, resizing and removing blocks, the flag hiding while the remove mark shows, the "now" line's time, light and dark, and the task details panel staying grey. The suggestions panel turns white with it, since both share one column. Not yet carried out by Antigravity |
 
 ## My Day
 
-The screen is split into small plans: 07 (header), 08 ("New task" bar) and 09 (open search field) are written. Still to write, just before it is needed:
+The screen is split into small plans: 07 (header), 08 ("New task" bar), 09 (open search field) and 10 (scheduler panel) are written. Still to write, just before it is needed:
 
-1. The scheduler and suggestions panels.
+1. The suggestions panel (plan 11).
 
-The schedule box is new behaviour and waits for the owner's go-ahead. Task details are their own screen. Left as it is: the app puts 4px between task rows, and the boards put none.
+The schedule box, the "To place" bar and the tick mark on a block are new behaviour and wait for the owner's go-ahead. Task details are their own screen. Left as it is: the app puts 4px between task rows, and the boards put none.
 
 Still tight in narrow windows after plan 09 and its review: Anytime, Someday, Waiting For, areas and projects run past the edge with search open (as before; their own plans). Task lists fit down to 640px.
 
@@ -106,10 +107,12 @@ Older than plan 09, seen 1 December 2026.
 
 Open this folder in Antigravity on the branch `ui/rebuild`, set it to ask before running terminal commands, and send:
 
-No plan is waiting to be handed over. For the next one, the message has this form:
+Plan 10 is waiting:
 
 ```text
-Follow AGENTS.md. Carry out docs/rebuild/plans/<plan>.md.
+Follow AGENTS.md. Carry out docs/rebuild/plans/10-scheduler-panel.md.
 ```
+
+For later plans, the message has the same form with the plan's file name.
 
 Then bring its reply back to Claude for review before committing.

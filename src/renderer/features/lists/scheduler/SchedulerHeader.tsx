@@ -25,9 +25,9 @@ export function SchedulerHeader(): React.ReactElement {
         <div className={styles.headerLeft}>
           <h2 className={styles.title}>Today</h2>
           <div className={styles.metaRow}>
-            <span className={styles.plannedSummary}>{formatPlannedTime(plannedMinutes)}</span>
+            <span>{formatPlannedTime(plannedMinutes)}</span>
             {unplacedCount > 0 ? (
-              <span className={styles.unplacedCount}>• {unplacedCount} not placed</span>
+              <span>• {unplacedCount} not placed</span>
             ) : plannedMinutes > 0 ? (
               <span className={styles.allPlaced}>• All placed</span>
             ) : null}
