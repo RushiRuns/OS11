@@ -449,7 +449,19 @@
   --checkbox-size-sm: 16px;         /* subtask checkbox */
   --planned-calendar-width: 240px;
   --planned-header-height: 32px;
-  --planned-cell-size: 28px;
+  --calendar-width: 292px; /* Planned's calendar, with its line and the space beside it */
+  --calendar-head-height: 30px;
+  --calendar-title-size: calc(var(--text-base) - 1px);
+  --calendar-button-size: 28px;
+  --calendar-button-radius: 6px;
+  --calendar-week-height: 26px;
+  --calendar-row-gap: 3px;
+  --calendar-day-width: 34px;
+  --calendar-day-height: 36px;
+  --calendar-day-padding-bottom: 6px; /* Leaves the dots their place under the number */
+  --calendar-number-leading: 15px;
+  --calendar-dot-size: 4px;
+  --calendar-dot-bottom: 6px;
   --titlebar-height: 28px; /* Electron custom titlebar */
   --toolbar-height: 52px;
   --quick-add-height: 52px;

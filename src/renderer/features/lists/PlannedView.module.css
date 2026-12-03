@@ -57,6 +57,7 @@
   overflow: hidden;
   position: relative;
   padding-bottom: var(--new-task-bar-height);
+  container: planned / inline-size; /* The calendar steps aside when this gets narrow */
   --new-task-bar-left: 0px; /* This box already starts where the column's content does */
 }
 
