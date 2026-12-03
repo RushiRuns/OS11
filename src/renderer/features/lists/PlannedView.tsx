@@ -97,10 +97,12 @@ export function PlannedView({
           <div className={styles.titleArea}>
             <h2 className={styles.title}>Planned</h2>
             <span className={styles.countBadge} aria-label={`${totalPlannedCount} tasks`}>
-              {totalPlannedCount}
+              {`(${totalPlannedCount})`}
             </span>
           </div>
-          <ViewSearch searchState={search} onOpenDetail={handleOpenTaskDetail} />
+          <div className={styles.headerControls}>
+            <ViewSearch searchState={search} onOpenDetail={handleOpenTaskDetail} />
+          </div>
         </header>
 
         {/* Main Two-Panel Content Area */}
