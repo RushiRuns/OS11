@@ -204,7 +204,7 @@ export function PlannedTimeline({
     estimateSize: index => {
       const item = flattenedItems[index];
       if (!item) return 44;
-      if (item.type === 'header') return 32;
+      if (item.type === 'header') return 13;
       return computeTaskItemEstimate({
         task: item.task,
         hasSubtasks: false,
@@ -349,7 +349,11 @@ export function PlannedTimeline({
               }}
             >
               {item.type === 'header' ? (
-                <PlannedDateGroup group={item.group} taskCount={item.count} />
+                <PlannedDateGroup
+                  group={item.group}
+                  taskCount={item.count}
+                  isFirst={virtualItem.index === 0}
+                />
               ) : (
                 <PlannedTaskRow
                   task={item.task}

@@ -462,6 +462,17 @@
   --calendar-number-leading: 15px;
   --calendar-dot-size: 4px;
   --calendar-dot-bottom: 6px;
+  --planned-date-width: 96px; /* The date beside a group of tasks on Planned */
+  --planned-date-width-narrow: 64px;
+  --planned-gutter-width: 110px; /* From where the date starts to where the tasks start */
+  --planned-gutter-width-narrow: 74px;
+  --planned-group-space: 13px; /* Between two groups, with the line across the middle */
+  --planned-date-drop: 7px; /* From the top of the first task to the date */
+  --planned-day-size: calc(var(--text-base) + 10px);
+  --planned-day-leading: 28px;
+  --planned-range-size: calc(var(--text-base) + 4px);
+  --planned-word-size: calc(var(--text-base) - 2px);
+  --planned-word-leading: 16px;
   --titlebar-height: 28px; /* Electron custom titlebar */
   --toolbar-height: 52px;
   --quick-add-height: 52px;

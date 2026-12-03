@@ -6,8 +6,9 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  /* Checkboxes line up with the screen's title; the rows' own edges reach into this space */
+  /* The dates start where the screen's title starts */
   padding: 0 var(--view-padding-x);
+  scrollbar-gutter: stable; /* The scrollbar's room is always kept, so the lines never move */
   box-sizing: border-box;
 }
 
@@ -32,7 +33,7 @@
 }
 
 .taskRowDroppable {
-  width: 100%;
+  margin-left: var(--planned-gutter-width); /* The group's date stands to the left */
   border-radius: var(--radius-md);
   transition:
     background-color var(--transition-fast),
@@ -107,5 +108,11 @@
 .emptySearchSubtitle {
   font-size: var(--text-sm);
   color: var(--text-secondary);
+}
+
+@container planned (max-width: 860px) {
+  .taskRowDroppable {
+    margin-left: var(--planned-gutter-width-narrow);
+  }
 }
 
