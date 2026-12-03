@@ -200,14 +200,16 @@ export function WaitingForView({
         <header className={styles.header}>
           <div className={styles.titleArea}>
             <h1 className={styles.title}>Waiting For</h1>
-            <span className={styles.badge}>{tasks.length}</span>
+            <span className={styles.badge}>{`(${tasks.length})`}</span>
             {overdueTasks.length > 0 && (
               <span className={`${styles.badge} ${styles.badgeOverdue}`}>
-                {overdueTasks.length} Overdue
+                {`${overdueTasks.length} overdue`}
               </span>
             )}
           </div>
-          <ViewSearch searchState={search} onOpenDetail={handleOpenTaskDetail} />
+          <div className={styles.headerControls}>
+            <ViewSearch searchState={search} onOpenDetail={handleOpenTaskDetail} />
+          </div>
         </header>
 
         <div className={styles.scrollArea}>

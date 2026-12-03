@@ -79,7 +79,8 @@ Update this after every step.
 | Plan 08, the "New task" bar (My Day, part 2) | [rebuild/plans/08-new-task-bar.md](rebuild/plans/08-new-task-bar.md): written and dry-run 1 December 2026 (200 files, 1743 tests, lint 9/59, main stylesheet 33,816 bytes), then checked in a throwaway copy of the app. It also removes a second undo message on Planned, whose extra listener made `Ctrl+Z` do nothing there. Carried out by Antigravity the same day. Review: all thirteen files are identical to the plan, 200 files and 1743 tests pass, lint 9/59. It passed. The review found two faults in the plan itself, fixed by Claude on the owner's request and checked in a throwaway copy of the app: in areas and project lists the bottom of the scrolling list, scrollbar included, ran under the bar; with the sidebar closed the bar started further left on some screens than on others. Committed 1 December 2026 |
 | Plan 09, the open search field (My Day, part 3) | [rebuild/plans/09-open-search.md](rebuild/plans/09-open-search.md): written and dry-run 1 December 2026 (201 files, 1749 tests, lint 9/59, main stylesheet 34,028 bytes), then measured in a throwaway copy of the app on every screen with search, at 1340, 900, 760 and 640px. Carried out by Antigravity the same day. Review: all five files are identical to the plan, 201 files and 1749 tests pass, lint 9/59. It passed; the report missed that the scheduler panel's text was drawn differently in its two pictures (chance, not the plan). The review found a fault in the plan: with "Group by" open, a task list's last buttons left the screen at several narrow widths, and on All Tasks the title broke onto two lines. Claude fixed it on the owner's request (`TaskListHeader.module.css`) and checked it in a throwaway copy of the app. Committed 2 December 2026 |
 | Plan 10, the scheduler panel (My Day, part 4) | [rebuild/plans/10-scheduler-panel.md](rebuild/plans/10-scheduler-panel.md): written and dry-run 2 December 2026 (202 files, 1756 tests, lint 9/59, main stylesheet 33,973 bytes). Checked in a throwaway copy of the app: dragging, resizing and removing blocks, the flag hiding while the remove mark shows, the "now" line's time, light and dark, and the task details panel staying grey. The right column behind the suggestions panel turns white too, but that panel's own grey covers it until plan 11. Carried out by Antigravity on 2 December 2026: all eight files identical to the plan, 202 files and 1756 tests pass, lint 9/59. It passed. Review found one fault in the plan itself: the plan and the reports wrongly said the suggestions panel turns white. Committed 2 December 2026 (`b92a2ce`) |
-| Plan 11, the suggestions panel (My Day, part 5) | [rebuild/plans/11-suggestions-panel.md](rebuild/plans/11-suggestions-panel.md): written and dry-run 2 December 2026 (203 files, 1760 tests, lint 9/59, main stylesheet 34,184 bytes), then checked in a throwaway copy of the app: the panel's white colour, header, group counts, plus buttons, a two-line title, adding every task (header line stays put, empty state shows), focus after adding, `Esc`, light and dark. Left out as new behaviour: folding groups, the Someday group, the second line under a task. Not yet carried out by Antigravity |
+| Plan 11, the suggestions panel (My Day, part 5) | [rebuild/plans/11-suggestions-panel.md](rebuild/plans/11-suggestions-panel.md): written and dry-run 2 December 2026 (203 files, 1760 tests, lint 9/59, main stylesheet 34,184 bytes), then checked in a throwaway copy of the app: the panel's white colour, header, group counts, plus buttons, a two-line title, adding every task (header line stays put, empty state shows), focus after adding, `Esc`, light and dark. Left out as new behaviour: folding groups, the Someday group, the second line under a task. Carried out by Antigravity on 2 December 2026: all four files identical to the plan, 203 files and 1760 tests pass, lint 9/59. It passed. Committed 2 December 2026 (`a7f0816`) |
+| Plan 12, the top of Anytime, Someday and Waiting For | [rebuild/plans/12-gtd-headers.md](rebuild/plans/12-gtd-headers.md): written and dry-run 3 December 2026 (204 files, 1769 tests, lint 9/59, main stylesheet 34,181 bytes), then measured in a throwaway copy of the app: at 1340, 900, 760 and 640px, with search closed and open, nothing leaves the screen and the line under the title is level with Inbox; the Someday switch, the Group by menu and the overdue count work. Left out as new behaviour: the second line under the title, and the new Waiting For list. Also left for later: the board puts Someday's "Tasks / Projects" switch under the title. Carried out by Antigravity on 3 December 2026: all seven files identical to the plan, 204 files and 1769 tests pass, lint 9/59, and its before and after pictures show the change. It passed. Committed 3 December 2026 |
 
 ## My Day
 
@@ -89,7 +90,11 @@ The schedule box, the "To place" bar, the tick mark on a block, folding groups, 
 
 The font size is the user's setting: `--text-base` is 14px by default (set in `theme.ts`), not the 13px written in `tokens.css`. Work out sizes from 14px. Task details are their own screen. Left as it is: the app puts 4px between task rows, and the boards put none.
 
-Still tight in narrow windows after plan 09 and its review: Anytime, Someday, Waiting For, areas and projects run past the edge with search open (as before; their own plans). Task lists fit down to 640px.
+Still tight in narrow windows after plan 09 and its review: areas and projects run past the edge with search open (as before; their own plans). Task lists fit down to 640px, and Anytime, Someday and Waiting For will once plan 12 is carried out.
+
+## Other screens
+
+Plan 12 covers the top of Anytime, Someday and Waiting For. Still to write, one at a time and just before each is needed: Planned, the task details panel, areas, tags, projects, then the screens opened from the profile menu.
 
 ## Faults in the saving code
 
@@ -108,10 +113,10 @@ Older than plan 09, seen 1 December 2026.
 
 Open this folder in Antigravity on the branch `ui/rebuild`, set it to ask before running terminal commands, and send:
 
-Plan 11 is waiting:
+Plan 12 is waiting:
 
 ```text
-Follow AGENTS.md. Carry out docs/rebuild/plans/11-suggestions-panel.md.
+Follow AGENTS.md. Carry out docs/rebuild/plans/12-gtd-headers.md.
 ```
 
 For later plans, the message has the same form with the plan's file name.

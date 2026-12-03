@@ -97,7 +97,7 @@ export function SomedayView({
         <header className={styles.header}>
           <div className={styles.titleArea}>
             <h1 className={styles.title}>Someday / Maybe</h1>
-            <span className={styles.badge}>{totalCount}</span>
+            <span className={styles.badge}>{`(${totalCount})`}</span>
           </div>
 
           <div className={styles.headerControls}>

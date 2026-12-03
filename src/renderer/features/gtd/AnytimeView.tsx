@@ -203,7 +203,7 @@ export function AnytimeView({
         <header className={styles.header}>
           <div className={styles.titleArea}>
             <h1 className={styles.title}>Anytime</h1>
-            <span className={styles.badge}>{tasks.length}</span>
+            <span className={styles.badge}>{`(${tasks.length})`}</span>
           </div>
 
           <div className={styles.controls}>
