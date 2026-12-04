@@ -7,7 +7,6 @@ import { Titlebar } from './components/Titlebar/Titlebar.js';
 // Critical path — always in initial bundle (PERFORMANCE.md §5)
 import { Sidebar } from './features/sidebar/Sidebar.js';
 import { TaskList } from './features/tasks/TaskList.js';
-import { DetailPanel } from './features/tasks/DetailPanel.js';
 import { MyDayView } from './features/lists/MyDayView.js';
 import { PlannedView } from './features/lists/PlannedView.js';
 import { useUndoRedoStore } from './hooks/useUndoRedo.js';
@@ -65,6 +64,7 @@ import { IPC } from '@shared/ipc-channels.js';
 import type { Task } from '../shared/types/task.js';
 
 // Lazy views — loaded on-demand per PERFORMANCE.md §5 & vite.config.ts manualChunks
+const DetailPanel = lazy(() => import('./features/tasks/DetailPanel.js'));
 const Dashboard = lazy(() => import('./features/dashboard/Dashboard.js'));
 const Goals = lazy(() => import('./features/goals/GoalsView.js'));
 const Projects = lazy(() => import('./features/projects/Projects.js'));
@@ -433,6 +433,13 @@ export function App(): React.ReactElement {
       setTimeBlockPreview(() => module.TimeBlockDragOverlay)
     );
   }, [rightSlotActive]);
+
+  // Fetched once the window is up, so that opening a task's details for the first time has no wait.
+  // The small windows never show the panel.
+  useEffect(() => {
+    if (isOmnibar || isMiniTimer || isQuickAddModal) return;
+    void import('./features/tasks/DetailPanel.js');
+  }, [isOmnibar, isMiniTimer, isQuickAddModal]);
 
   if (isOmnibar) {
     return <OmnibarView />;
@@ -1032,10 +1039,12 @@ export function App(): React.ReactElement {
                     transition={{ duration: 0.15 }}
                     style={{ height: '100%', width: '100%' }}
                   >
-                    <DetailPanel
-                      task={liveSelectedTask}
-                      onClose={closeDetail}
-                    />
+                    <Suspense fallback={null}>
+                      <DetailPanel
+                        task={liveSelectedTask}
+                        onClose={closeDetail}
+                      />
+                    </Suspense>
                   </motion.div>
                 ) : null}
               </AnimatePresence>
