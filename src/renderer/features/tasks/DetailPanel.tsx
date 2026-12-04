@@ -720,6 +720,7 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
         <div className={`${styles.titleBlock} ${styles.block}`} style={{ '--i': 0 } as React.CSSProperties}>
           <div className={styles.checkboxWrapper}>
             <Checkbox
+              shape="circle"
               checked={currentTask.is_completed === 1}
               onChange={() => toggleComplete(currentTask.id)}
               ariaLabel="Complete task"
@@ -1453,6 +1454,8 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
           <button
             type="button"
             className={styles.deleteBtn}
+            aria-label="Delete task"
+            title="Delete task"
             onClick={async () => {
               if (confirm('Delete this task?')) {
                 await deleteTask(currentTask.id);
@@ -1460,7 +1463,7 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
               }
             }}
           >
-            Delete
+            <TrashIconSvg className={styles.deleteIcon} />
           </button>
         </div>
 

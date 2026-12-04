@@ -317,6 +317,15 @@
   --detail-label-width: 104px;      /* label column in property rows */
   --detail-row-height: var(--space-8);
   --detail-stagger-step: 24ms;      /* entrance stagger between blocks */
+  --detail-padding-x: 24px;
+  --detail-head-height: 121px;      /* the title's line is level with the line under My Day's date */
+  --detail-title-top: 51px;         /* from the top of the panel to the title */
+  --detail-title-size: calc(var(--text-base) + 4px);
+  --detail-title-leading: 26px;
+  --detail-close-top: 54px;
+  --detail-close-end: 16px;
+  --detail-foot-end: 18px;
+  --detail-foot-button: 30px;
   --lift-scale: 1.02;               /* drag ghost scale */
   --scheduler-gutter-width: 56px;   /* hour label gutter in scheduler */
   --stagger-max-rows: 7;            /* cap on row entrance stagger */

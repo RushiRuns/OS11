@@ -111,7 +111,8 @@
   flex-direction: column;
 }
 
-/* The scheduler and the suggestions sit on the page's own colour; the task details stay grey. */
+/* Every panel in the right column sits on the page's own colour. */
+.detailCol[data-slot='detail'],
 .detailCol[data-slot='scheduler'],
 .detailCol[data-slot='suggestions'] {
   background-color: var(--surface-base);

@@ -3,8 +3,7 @@
 .panelContainer {
   width: var(--detail-panel-width);
   height: 100%;
-  background: var(--surface-raised);
-  border-left: var(--space-px) solid var(--border-subtle);
+  background: var(--surface-base);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -19,7 +18,8 @@
   display: flex;
   flex-direction: column;
   min-height: 100%;
-  padding-inline: var(--space-5);
+  position: relative; /* Holds the close button */
+  padding-inline: var(--detail-padding-x);
   gap: var(--space-6);
   overflow-y: auto;
   overflow-x: hidden;
@@ -50,15 +50,12 @@
   animation: fadeIn var(--motion-fast) var(--ease-out);
 }
 
-/* Header & Close Icon */
+/* The close button sits on the title's own line, in the top corner */
 .headerRow {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  height: calc(var(--space-10) + var(--space-4));
-  padding-top: var(--space-4);
-  box-sizing: border-box;
-  flex-shrink: 0;
+  position: absolute;
+  top: var(--detail-close-top);
+  right: var(--detail-close-end);
+  z-index: 1;
 }
 
 .closeBtn {
@@ -102,11 +99,17 @@
 .titleBlock {
   display: flex;
   align-items: flex-start;
+  flex-shrink: 0;
   gap: var(--space-3);
+  box-sizing: border-box;
+  min-height: var(--detail-head-height);
+  padding: var(--detail-title-top) var(--space-8) var(--view-rule-space) 0;
+  margin-bottom: calc(-1 * var(--space-4)); /* The properties start close under the line */
+  border-bottom: var(--space-px) solid var(--border-subtle);
 }
 
 .checkboxWrapper {
-  margin-top: var(--space-0-5);
+  margin-top: var(--space-1);
   flex-shrink: 0;
 }
 
@@ -117,15 +120,15 @@
   border: none;
   background: transparent;
   font-family: inherit;
-  font-size: var(--text-xl);
-  font-weight: var(--weight-semibold);
+  font-size: var(--detail-title-size);
+  font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-tight);
-  line-height: var(--leading-snug);
+  line-height: var(--detail-title-leading);
   color: var(--text-primary);
   outline: none;
   box-sizing: border-box;
-  padding-inline: var(--space-2);
-  margin-inline: calc(-1 * var(--space-2));
+  margin: 0 calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
   border-radius: var(--radius-md);
   transition:
     background-color var(--transition-fast),
@@ -686,11 +689,17 @@
 }
 
 /* Quiet Footer */
+/* The bar across the bottom, level with the "New task" bar */
 .footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  height: var(--new-task-bar-height);
+  margin: auto calc(-1 * var(--detail-padding-x)) 0;
+  padding: 0 var(--detail-foot-end) 0 var(--detail-padding-x);
   border-top: var(--space-px) solid var(--border-subtle);
-  padding-top: var(--space-3);
-  padding-bottom: var(--space-4);
-  margin-top: auto;
+  background: var(--surface-base);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -725,22 +734,28 @@
 }
 
 .deleteBtn {
+  display: grid;
+  place-items: center;
+  width: var(--detail-foot-button);
+  height: var(--detail-foot-button);
+  padding: 0;
   background: transparent;
   border: none;
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
+  border-radius: var(--radius-md);
+  color: var(--color-danger);
   cursor: pointer;
-  border-radius: var(--radius-sm);
-  padding: var(--space-1) var(--space-2);
   transition:
-    color var(--transition-fast),
     background-color var(--transition-fast),
     transform var(--transition-fast);
 }
 
 .deleteBtn:hover {
-  color: var(--color-danger);
   background: var(--color-danger-muted);
+}
+
+.deleteIcon {
+  width: var(--size-icon);
+  height: var(--size-icon);
 }
 
 .deleteBtn:active {
