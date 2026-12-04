@@ -332,6 +332,13 @@
   --detail-chip-gap: 6px;
   --detail-chip-size: calc(var(--text-base) - 1px);
   --detail-hash-size: 12px;
+  --detail-note-size: calc(var(--text-base) + 1px);
+  --detail-note-leading: 25px;
+  --detail-sub-size: calc(var(--text-base) - 0.5px);
+  --detail-sub-height: 32px;
+  --detail-sub-gap: 10px;
+  --detail-sub-check: 15px;
+  --detail-subtasks-lift: -10px;    /* takes back part of the room between the panel's blocks */
   --lift-scale: 1.02;               /* drag ghost scale */
   --scheduler-gutter-width: 56px;   /* hour label gutter in scheduler */
   --stagger-max-rows: 7;            /* cap on row entrance stagger */

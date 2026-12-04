@@ -333,6 +333,7 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
   const editor = useEditor({
     extensions: [StarterKit],
     content: currentTask?.notes ?? '',
+    editorProps: { attributes: { role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Notes' } },
     onBlur: ({ editor: currentEditor }) => {
       if (!currentTask) return;
       const html = currentEditor.getHTML();
@@ -1342,18 +1343,16 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
           )}
         </div>
 
-        {/* Block 3: Subtasks */}
-        <div className={styles.block} style={{ '--i': 2 } as React.CSSProperties}>
-          <div className={styles.sectionHeader}>
-            <span className={styles.sectionLabel}>SUBTASKS</span>
-            {subtasks.length > 0 && (
-              <span className={styles.subtasksCounter}>
-                {subtasks.filter((s) => s.is_completed === 1).length} of {subtasks.length}
-              </span>
-            )}
+        {/* Block 3: Notes (TipTap Editor) */}
+        <div className={`${styles.notesBlock} ${styles.block}`} style={{ '--i': 2 } as React.CSSProperties}>
+          <div className={`${styles.notesEditorWrapper} ${editor?.isEmpty ? styles.notesEmpty : ''}`}>
+            <EditorContent editor={editor} />
           </div>
+        </div>
 
-          <div className={styles.subtasksList}>
+        {/* Block 4: Subtasks */}
+        <div className={`${styles.subtasksBlock} ${styles.block}`} style={{ '--i': 3 } as React.CSSProperties}>
+          <div className={styles.subtasksList} role="group" aria-label="Subtasks">
             {subtasks.map((sub) => (
               <div key={sub.id} className={styles.subtaskRow}>
                 <div className={styles.subtaskCheckbox}>
@@ -1362,7 +1361,7 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
                     onChange={() => toggleComplete(sub.id)}
                     ariaLabel="Toggle subtask completion"
                     shape="circle"
-                    size={16}
+                    size={15}
                   />
                 </div>
                 <span
@@ -1396,17 +1395,6 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
                 onKeyDown={handleAddSubtask}
               />
             </div>
-          </div>
-        </div>
-
-        {/* Block 4: Notes (TipTap Editor) */}
-        <div className={`${styles.notesBlock} ${styles.block}`} style={{ '--i': 3 } as React.CSSProperties}>
-          <div className={styles.sectionHeader}>
-            <span className={styles.sectionLabel}>NOTES</span>
-            <span className={styles.markdownHint}>Markdown enabled</span>
-          </div>
-          <div className={styles.notesEditorWrapper}>
-            <EditorContent editor={editor} />
           </div>
         </div>
 

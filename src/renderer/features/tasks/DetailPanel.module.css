@@ -598,23 +598,21 @@
   user-select: none;
 }
 
-.subtasksCounter {
-  font-size: var(--text-xs);
-  color: var(--text-secondary);
+.subtasksBlock {
+  margin-top: var(--detail-subtasks-lift); /* The subtasks follow close under the notes */
 }
 
 .subtasksList {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
 }
 
 .subtaskRow {
-  min-height: 32px;
+  min-height: var(--detail-sub-height);
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: 6px var(--space-2);
+  gap: var(--detail-sub-gap);
+  padding: 0 var(--space-2);
   margin-inline: calc(-1 * var(--space-2));
   border-radius: var(--radius-md);
   box-sizing: border-box;
@@ -627,8 +625,8 @@
 }
 
 .subtaskCheckbox {
-  width: 16px;
-  height: 16px;
+  width: var(--detail-sub-check);
+  height: var(--detail-sub-check);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -636,7 +634,7 @@
 }
 
 .subtaskTitle {
-  font-size: var(--text-sm);
+  font-size: var(--detail-sub-size);
   color: var(--text-primary);
   line-height: 18px;
   flex: 1;
@@ -653,7 +651,6 @@
 .subtaskTitleDone {
   color: var(--text-tertiary);
   text-decoration: line-through;
-  opacity: 0.65;
 }
 
 .subtaskDeleteBtn {
@@ -692,11 +689,11 @@
 }
 
 .subtaskAddRow {
-  min-height: 32px;
+  min-height: var(--detail-sub-height);
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: 6px var(--space-2);
+  gap: var(--detail-sub-gap);
+  padding: 0 var(--space-2);
   margin-inline: calc(-1 * var(--space-2));
   border-radius: var(--radius-md);
   transition: background-color var(--transition-fast);
@@ -707,8 +704,8 @@
 }
 
 .subtaskAddIcon {
-  width: 16px;
-  height: 16px;
+  width: var(--detail-sub-check);
+  height: var(--detail-sub-check);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -720,7 +717,7 @@
   border: none;
   background: transparent;
   font-family: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--detail-sub-size);
   color: var(--text-primary);
   flex: 1;
   min-width: 0;
@@ -728,28 +725,17 @@
 }
 
 .subtaskAddInput::placeholder {
-  color: var(--text-placeholder);
+  color: var(--text-tertiary);
 }
 
 /* Notes Section */
 .notesBlock {
   display: flex;
   flex-direction: column;
-}
-
-.markdownHint {
-  font-size: var(--text-xs);
-  color: var(--text-tertiary);
-  opacity: 0;
-  transition: opacity var(--transition-fast);
-}
-
-.notesBlock:focus-within .markdownHint {
-  opacity: 1;
+  margin-top: calc(-1 * var(--space-4)); /* The notes start close under the properties' line */
 }
 
 .notesEditorWrapper {
-  min-height: var(--space-16);
   border-radius: var(--radius-md);
   padding: var(--space-2);
   margin-inline: calc(-1 * var(--space-2));
@@ -764,15 +750,22 @@
 
 .notesEditorWrapper :global(.tiptap) {
   outline: none;
-  min-height: var(--space-16);
-  font-size: var(--text-base);
-  line-height: var(--leading-normal);
+  min-height: var(--detail-note-leading);
+  font-size: var(--detail-note-size);
+  line-height: var(--detail-note-leading);
   color: var(--text-primary);
 }
 
-.notesEditorWrapper :global(.tiptap p.is-editor-empty:first-child::before) {
-  color: var(--text-secondary);
-  content: attr(data-placeholder);
+/* A list keeps its marks inside the text's left edge */
+.notesEditorWrapper :global(.tiptap ul),
+.notesEditorWrapper :global(.tiptap ol) {
+  padding-left: var(--space-5);
+}
+
+/* With no notes yet, the empty line says what it is for */
+.notesEmpty :global(.tiptap p:first-child::before) {
+  color: var(--text-tertiary);
+  content: 'Add notes…';
   float: left;
   height: 0;
   pointer-events: none;
