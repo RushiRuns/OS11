@@ -326,6 +326,12 @@
   --detail-close-end: 16px;
   --detail-foot-end: 18px;
   --detail-foot-button: 30px;
+  --detail-chip-height: 28px;       /* one property in the row under the title */
+  --detail-chip-padding: 7px;
+  --detail-chip-radius: 6px;
+  --detail-chip-gap: 6px;
+  --detail-chip-size: calc(var(--text-base) - 1px);
+  --detail-hash-size: 12px;
   --lift-scale: 1.02;               /* drag ghost scale */
   --scheduler-gutter-width: 56px;   /* hour label gutter in scheduler */
   --stagger-max-rows: 7;            /* cap on row entrance stagger */

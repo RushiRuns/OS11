@@ -25,7 +25,6 @@ import { humanReadableRRule } from '../../../shared/utils/recurrence.js';
 import { ipc } from '../../services/ipc.js';
 import { IPC } from '@shared/ipc-channels.js';
 import type { Task, TaskHistoryRecord } from '@shared/types/index.js';
-import { getTagShapeClass } from '@shared/utils/tag-shape.js';
 import { capitalizeFirstLetter } from '@shared/utils/index.js';
 import {
   fieldsWithValue,
@@ -46,11 +45,11 @@ export interface DetailPanelProps {
 }
 
 const PRIORITY_CONFIG = [
-  { value: 0, label: 'None (P0)', color: 'var(--text-tertiary)' },
-  { value: 1, label: 'Low (P1)', color: 'var(--priority-low)' },
-  { value: 2, label: 'Medium (P2)', color: 'var(--priority-medium)' },
-  { value: 3, label: 'High (P3)', color: 'var(--priority-high)' },
-  { value: 4, label: 'Critical (P4)', color: 'var(--priority-critical)' },
+  { value: 0, label: 'None (P0)', short: 'Priority', color: 'var(--text-tertiary)' },
+  { value: 1, label: 'Low (P1)', short: 'Low', color: 'var(--priority-low)' },
+  { value: 2, label: 'Medium (P2)', short: 'Medium', color: 'var(--priority-medium)' },
+  { value: 3, label: 'High (P3)', short: 'High', color: 'var(--priority-high)' },
+  { value: 4, label: 'Critical (P4)', short: 'Critical', color: 'var(--priority-critical)' },
 ] as const;
 
 /* --- Line SVG Icons (var(--size-icon), single-colour line in currentColor) --- */
@@ -100,11 +99,14 @@ function BellIconSvg() {
   );
 }
 
-function TagIconSvg() {
+/** The "#" before a tag's name, in the tag's own colour. */
+function HashIconSvg({ color }: { color?: string | null }) {
   return (
-    <svg className={styles.labelIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
-      <line x1="7" y1="7" x2="7.01" y2="7" />
+    <svg className={styles.hashIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" color={color ?? undefined} strokeWidth="3" strokeLinecap="round" aria-hidden="true">
+      <line x1="5" y1="9" x2="20" y2="9" />
+      <line x1="4" y1="15" x2="19" y2="15" />
+      <line x1="10" y1="4" x2="8" y2="20" />
+      <line x1="16" y1="4" x2="14" y2="20" />
     </svg>
   );
 }
@@ -758,11 +760,52 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
 
         {/* Block 2: Properties Block */}
         <div className={`${styles.propertiesBlock} ${styles.block}`} style={{ '--i': 1 } as React.CSSProperties}>
+          {/* When Row (Always) */}
+          <div
+            className={`${styles.propertyRow} ${styles.propertyRowTrigger} ${
+              !currentTask.bucket && !dueDateInfo ? styles.unsetRow : ''
+            }`}
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              setDatePickerPos({ x: Math.max(10, rect.left), y: rect.bottom + 6 });
+              setIsDatePickerOpen(true);
+            }}
+            role="button"
+            tabIndex={0}
+            aria-label="When"
+          >
+            <div className={styles.propertyLabel}>
+              <CalendarIconSvg />
+              <span>When</span>
+            </div>
+            <div className={styles.propertyValue}>
+              {currentTask.bucket ? (
+                <span className={styles.propertyValue}>
+                  {currentTask.bucket === 'anytime' ? 'Anytime' : 'Someday'}
+                </span>
+              ) : dueDateInfo ? (
+                <span
+                  className={`${styles.propertyValue} ${
+                    dueDateInfo.isOverdue ? styles.valueOverdue : ''
+                  }`}
+                >
+                  {dueDateInfo.label}
+                </span>
+              ) : (
+                <span className={`${styles.propertyValue} ${styles.valueEmpty}`}>
+                  When
+                </span>
+              )}
+            </div>
+          </div>
+
           {/* Priority Row (Always) */}
           <RadixPopover.Root open={isPriorityPopoverOpen} onOpenChange={setIsPriorityPopoverOpen}>
             <RadixPopover.Trigger asChild>
               <div
-                className={`${styles.propertyRow} ${styles.propertyRowTrigger}`}
+                className={`${styles.propertyRow} ${styles.propertyRowTrigger} ${
+                  currentTask.priority === 0 ? styles.unsetRow : styles['priorityRow' + currentTask.priority]
+                }`}
                 role="button"
                 tabIndex={0}
                 aria-label="Priority"
@@ -772,12 +815,9 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
                   <span>Priority</span>
                 </div>
                 <div className={styles.propertyValue}>
-                  <span
-                    className={`${styles.priorityDot} ${styles['priorityDot' + currentTask.priority]} ${
-                      currentTask.priority === 4 ? styles.priorityCriticalPulse : ''
-                    }`}
-                  />
-                  <span>{currentPriorityConfig.label}</span>
+                  <span className={currentTask.priority === 0 ? styles.valueEmpty : undefined}>
+                    {currentPriorityConfig.short}
+                  </span>
                 </div>
               </div>
             </RadixPopover.Trigger>
@@ -812,45 +852,10 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
             </RadixPopover.Portal>
           </RadixPopover.Root>
 
-          {/* When Row (Always) */}
-          <div
-            className={`${styles.propertyRow} ${styles.propertyRowTrigger}`}
-            onClick={(e) => {
-              const rect = e.currentTarget.getBoundingClientRect();
-              setDatePickerPos({ x: Math.max(10, rect.left), y: rect.bottom + 6 });
-              setIsDatePickerOpen(true);
-            }}
-            role="button"
-            tabIndex={0}
-            aria-label="When"
-          >
-            <div className={styles.propertyLabel}>
-              <CalendarIconSvg />
-              <span>When</span>
-            </div>
-            <div className={styles.propertyValue}>
-              {currentTask.bucket ? (
-                <span className={styles.propertyValue}>
-                  {currentTask.bucket === 'anytime' ? 'Anytime' : 'Someday'}
-                </span>
-              ) : dueDateInfo ? (
-                <span
-                  className={`${styles.propertyValue} ${
-                    dueDateInfo.isOverdue ? styles.valueOverdue : ''
-                  }`}
-                >
-                  {dueDateInfo.label}
-                </span>
-              ) : (
-                <span className={`${styles.propertyValue} ${styles.valueEmpty}`}>
-                  Set date
-                </span>
-              )}
-            </div>
-          </div>
-
           {/* Reminders Row (Always) */}
-          <div className={styles.propertyRow}>
+          <div
+            className={`${styles.propertyRow} ${reminders.length === 0 ? styles.unsetRow : ''}`}
+          >
             <div className={styles.propertyLabel}>
               <BellIconSvg />
               <span>Reminders</span>
@@ -890,7 +895,7 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
                 <RadixPopover.Root open={isReminderPopoverOpen} onOpenChange={setIsReminderPopoverOpen}>
                   <RadixPopover.Trigger asChild>
                     <button type="button" className={styles.addChipBtn} aria-label="Add reminder">
-                      + Add
+                      {reminders.length === 0 ? 'Reminder' : '+'}
                     </button>
                   </RadixPopover.Trigger>
                   <RadixPopover.Portal container={portalContainer}>
@@ -973,41 +978,39 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
             </div>
           </div>
 
-          {/* Tags Row (Always) */}
-          <div className={styles.propertyRow}>
-            <div className={styles.propertyLabel}>
-              <TagIconSvg />
-              <span>Tags</span>
-            </div>
-            <div className={styles.propertyValue}>
-              <div className={styles.chipsContainer}>
-                {taskTags.map((tag) => (
-                  <span key={tag.id} className={`${styles.chip} ${styles.chipEnter}`}>
-                    <span
-                      className={`${getTagShapeClass(tag.id || tag.name)} ${styles.tagShapeDot}`}
-                      aria-hidden="true"
-                    />
-                    <span className={styles.chipText}>#{tag.name}</span>
-                    <button
-                      type="button"
-                      className={styles.chipRemoveBtn}
-                      onClick={() => removeTagFromTask(currentTask.id, tag.id)}
-                      aria-label={`Remove tag ${tag.name}`}
-                    >
-                      ×
-                    </button>
-                  </span>
-                ))}
+          {/* Tags Row (Always): each tag takes its own place among the properties */}
+          <div className={styles.tagsRow}>
+            {taskTags.map((tag) => (
+              <span key={tag.id} className={`${styles.chip} ${styles.chipEnter}`}>
+                <span className={styles.chipText}>
+                  <HashIconSvg color={tag.color} />
+                  {tag.name}
+                </span>
                 <button
                   type="button"
-                  className={styles.addChipBtn}
-                  onClick={() => setIsTagPickerOpen(true)}
-                  aria-label="Add tag"
+                  className={styles.chipRemoveBtn}
+                  onClick={() => removeTagFromTask(currentTask.id, tag.id)}
+                  aria-label={`Remove tag ${tag.name}`}
                 >
-                  + Tag
+                  ×
                 </button>
-              </div>
-            </div>
+              </span>
+            ))}
+            <button
+              type="button"
+              className={styles.addChipBtn}
+              onClick={() => setIsTagPickerOpen(true)}
+              aria-label="Add tag"
+            >
+              {taskTags.length === 0 ? (
+                <>
+                  <HashIconSvg />
+                  Tag
+                </>
+              ) : (
+                '+'
+              )}
+            </button>
           </div>
 
           {/* Custom Group Section Row (Shown on-demand when task is top-level and project has active custom group) */}
@@ -1015,7 +1018,7 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
             <RadixPopover.Root open={isSectionPopoverOpen} onOpenChange={setIsSectionPopoverOpen}>
               <RadixPopover.Trigger asChild>
                 <div
-                  className={`${styles.propertyRow} ${styles.propertyRowTrigger}`}
+                  className={`${styles.propertyRow} ${styles.propertyRowTrigger} ${styles.namedRow}`}
                   role="button"
                   tabIndex={0}
                   aria-label={activeCustomGroup.name}

@@ -145,22 +145,38 @@
   color: var(--text-secondary);
 }
 
-/* Properties Block */
+/* Properties: side by side under the title, over a line */
 .propertiesBlock {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-0-5);
+  margin: 0 calc(-1 * var(--detail-chip-padding));
+  padding: 0 0 var(--space-2);
+}
+
+/* The line starts and ends with the text, not with the room around each property */
+.propertiesBlock::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: var(--detail-chip-padding);
+  right: var(--detail-chip-padding);
+  border-bottom: var(--space-px) solid var(--border-subtle);
 }
 
 .propertyRow {
-  display: grid;
-  grid-template-columns: var(--detail-label-width) 1fr;
-  min-height: var(--detail-row-height);
+  position: relative;
+  display: inline-flex;
   align-items: center;
+  gap: var(--detail-chip-gap);
   box-sizing: border-box;
-  border-radius: var(--radius-md);
-  padding-inline: var(--space-2);
-  margin-inline: calc(-1 * var(--space-2));
+  max-width: 100%;
+  min-height: var(--detail-chip-height);
+  padding: 0 var(--detail-chip-padding);
+  border-radius: var(--detail-chip-radius);
   transition:
     background-color var(--transition-fast),
     transform var(--transition-fast);
@@ -170,12 +186,9 @@
   cursor: pointer;
 }
 
-.propertyRowTrigger:hover {
+.propertyRowTrigger:hover,
+.unsetRow:hover {
   background: var(--surface-hover);
-}
-
-.propertyRowTrigger:hover .labelIcon {
-  color: var(--text-secondary);
 }
 
 .propertyRowTrigger:active {
@@ -184,37 +197,153 @@
 
 .propertyLabel {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
+  gap: var(--detail-chip-gap);
+  font-size: var(--detail-chip-size);
   color: var(--text-secondary);
   white-space: nowrap;
   user-select: none;
 }
 
+/* The value says enough, so a property's name is left for screen readers only */
+.propertyLabel > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* A group of the person's own keeps its name, as its value alone would not say what it is */
+.namedRow .propertyLabel > span {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+}
+
 .labelIcon {
   width: var(--size-icon);
   height: var(--size-icon);
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   flex-shrink: 0;
-  transition: color var(--transition-fast);
+}
+
+.unsetRow .labelIcon {
+  color: var(--text-tertiary);
+}
+
+/* A set priority fills its flag with its colour */
+.priorityRow1 .labelIcon {
+  color: var(--priority-low);
+  fill: currentColor;
+}
+
+.priorityRow2 .labelIcon {
+  color: var(--priority-medium);
+  fill: currentColor;
+}
+
+.priorityRow3 .labelIcon {
+  color: var(--priority-high);
+  fill: currentColor;
+}
+
+.priorityRow4 .labelIcon {
+  color: var(--priority-critical);
+  fill: currentColor;
 }
 
 .propertyValue {
   display: flex;
   align-items: center;
   min-width: 0;
-  width: 100%;
-  font-size: var(--text-base);
+  font-size: var(--detail-chip-size);
   color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.propertyValue > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .valueEmpty {
-  color: var(--text-secondary);
+  color: var(--text-tertiary);
 }
 
 .valueOverdue {
   color: var(--card-overdue);
+}
+
+/* Each tag is a property of its own in the row */
+.tagsRow {
+  display: contents;
+}
+
+/* Reminders, tags and prerequisites read as plain text, with room kept for the remove mark */
+.propertiesBlock .chip {
+  position: relative;
+  min-height: var(--detail-chip-height);
+  padding: 0 var(--space-4) 0 var(--detail-chip-padding);
+  border-radius: var(--detail-chip-radius);
+  background: transparent;
+  font-size: var(--detail-chip-size);
+}
+
+.propertyRow .chip {
+  padding-left: 0;
+}
+
+.propertiesBlock .chip:hover {
+  background: var(--surface-hover);
+}
+
+.propertiesBlock .chipRemoveBtn {
+  position: absolute;
+  right: var(--space-1);
+  margin: 0;
+  opacity: 0;
+}
+
+.propertiesBlock .chip:hover .chipRemoveBtn,
+.propertiesBlock .chip:focus-within .chipRemoveBtn {
+  opacity: 1;
+}
+
+/* Adding is a quiet button; with nothing there yet it carries the property's name */
+.propertiesBlock .addChipBtn {
+  gap: var(--detail-chip-gap);
+  min-height: var(--detail-chip-height);
+  padding: 0 var(--detail-chip-padding);
+  border: none;
+  border-radius: var(--detail-chip-radius);
+  font-size: var(--detail-chip-size);
+  color: var(--text-tertiary);
+}
+
+.propertyRow .addChipBtn {
+  padding: 0 var(--space-1);
+}
+
+.propertyRow.unsetRow .addChipBtn {
+  padding: 0;
+  background: transparent;
+  transform: none; /* Shrinking as it is pressed would also shrink the area below to its own word */
+}
+
+/* With no reminder yet, the whole property is the button */
+.unsetRow .addChipBtn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.propertiesBlock .habitToggleBtn {
+  padding: 0;
+  background: transparent;
+  font-size: var(--detail-chip-size);
 }
 
 /* Priority Dot */
@@ -414,18 +543,17 @@
 .addPropertyRow {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  height: var(--detail-row-height);
-  border-radius: var(--radius-md);
-  padding-inline: var(--space-2);
-  margin-inline: calc(-1 * var(--space-2));
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
+  flex-basis: 100%;
+  gap: var(--detail-chip-gap);
+  height: var(--detail-chip-height);
+  border-radius: var(--detail-chip-radius);
+  padding: 0 var(--detail-chip-padding);
+  font-size: var(--detail-chip-size);
+  color: var(--text-tertiary);
   cursor: pointer;
   user-select: none;
   background: transparent;
   border: none;
-  width: 100%;
   text-align: left;
   transition:
     background-color var(--transition-fast),
@@ -927,12 +1055,11 @@
   background-color: var(--priority-critical);
 }
 
-.tagShapeDot {
-  width: var(--space-2);
-  height: var(--space-2);
-  border-radius: var(--radius-full);
-  display: inline-block;
-  background-color: var(--text-tertiary);
+.hashIcon {
+  width: var(--detail-hash-size);
+  height: var(--detail-hash-size);
+  margin-right: var(--space-px);
+  vertical-align: -1px;
 }
 
 .depSelect {
