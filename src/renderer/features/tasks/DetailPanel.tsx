@@ -20,6 +20,7 @@ import { AttachmentStrip, type AttachmentStripHandle } from '../attachments/Atta
 import { Checkbox } from '../../components/Checkbox/Checkbox.js';
 import { EmptyState } from '../../components/EmptyState/EmptyState.js';
 import { getRadixPortalContainer } from '../../components/primitives/portal.js';
+import { showPrompt } from '../../components/PromptDialog/PromptDialog.js';
 import { humanReadableRRule } from '../../../shared/utils/recurrence.js';
 import { ipc } from '../../services/ipc.js';
 import { IPC } from '@shared/ipc-channels.js';
@@ -626,6 +627,17 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
     }
   };
 
+  const askWaitingOn = async () => {
+    const person = await showPrompt({
+      title: 'Waiting For',
+      message: 'Waiting on whom or what?',
+      placeholder: 'e.g. Sarah for approval',
+    });
+    if (person && person.trim()) {
+      await setWaiting({ taskId: currentTask.id, waitingOn: person.trim() });
+    }
+  };
+
   const handleSelectOptionalField = (field: OptionalField) => {
     setSticky((prev) => new Set([...prev, field]));
     // Open the field's picker after grow transition
@@ -637,13 +649,9 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
         case 'key_result':
           setIsKeyResultPopoverOpen(true);
           break;
-        case 'waitingFor': {
-          const person = prompt('Waiting on whom or what?');
-          if (person && person.trim()) {
-            setWaiting({ taskId: currentTask.id, waitingOn: person.trim() });
-          }
+        case 'waitingFor':
+          askWaitingOn();
           break;
-        }
         case 'habit':
           updateTask({ id: currentTask.id, is_habit: 1 });
           break;
@@ -1161,10 +1169,7 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
                     await clearWaiting(currentTask.id);
                   }
                 } else {
-                  const person = prompt('Waiting on whom or what?');
-                  if (person && person.trim()) {
-                    await setWaiting({ taskId: currentTask.id, waitingOn: person.trim() });
-                  }
+                  await askWaitingOn();
                 }
               }}
               role="button"
