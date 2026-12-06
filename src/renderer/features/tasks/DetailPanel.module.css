@@ -460,42 +460,50 @@
 .reminderPopoverBody {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-2);
-  width: var(--width-profile-menu);
+  width: var(--detail-menu-wide);
+}
+
+.menuRule {
+  height: var(--space-px);
+  margin: var(--space-1-5) var(--detail-menu-inset);
+  background: var(--border-default);
 }
 
 .reminderInputsRow {
   display: flex;
-  gap: var(--space-1-5);
+  flex-direction: column;
+  gap: var(--detail-menu-padding);
+  padding: 0 var(--detail-menu-inset) var(--detail-menu-padding);
 }
 
 .reminderInput {
-  flex: 1;
-  min-width: 0;
-  height: var(--space-8);
-  border-radius: var(--radius-md);
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--detail-menu-field);
+  border-radius: var(--detail-chip-radius);
   border: var(--space-px) solid var(--border-subtle);
-  background: var(--surface-base);
+  background: transparent;
   color: var(--text-primary);
-  font-size: var(--text-sm);
-  padding-inline: var(--space-2);
-  outline: none;
+  font-family: inherit;
+  font-size: var(--detail-chip-size);
+  padding-inline: var(--detail-menu-item-padding);
+}
+
+.reminderInput:focus-visible {
+  border-color: var(--accent);
 }
 
 .reminderAddBtn {
+  height: var(--detail-menu-field);
+  margin: 0 var(--detail-menu-inset) var(--detail-menu-inset);
+  border: none;
+  border-radius: var(--detail-chip-radius);
   background: var(--accent);
   color: var(--text-on-accent);
-  border-radius: var(--radius-md);
-  height: var(--space-8);
-  padding-inline: var(--space-3);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  border: none;
+  font-family: inherit;
+  font-size: var(--detail-chip-size);
+  font-weight: var(--weight-semibold);
   cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   transition:
     opacity var(--transition-fast),
     transform var(--transition-fast);
@@ -927,29 +935,33 @@
   text-decoration: underline;
 }
 
-/* Radix Glass Popover and Menu styling */
+/* The panel's pop-ups and menus */
 .glassContent {
-  background: var(--surface-glass);
-  border: var(--space-px) solid var(--border-glass);
-  backdrop-filter: blur(var(--blur-glass));
-  -webkit-backdrop-filter: blur(var(--blur-glass));
+  background: var(--surface-overlay);
+  border: var(--space-px) solid var(--border-default);
   box-shadow: var(--shadow-popover-glass);
-  border-radius: var(--radius-md);
-  padding: var(--space-1);
+  border-radius: var(--detail-menu-radius);
+  padding: var(--detail-menu-padding);
   z-index: 100;
   outline: none;
   box-sizing: border-box;
 }
 
+/* A list of choices has one width; the small note on the close button does not */
+.glassContent:has(.glassItem) {
+  min-width: var(--detail-menu-width);
+}
+
 .glassItem {
-  height: var(--height-profile-menu-item);
-  border-radius: var(--radius-profile-menu-item);
+  height: var(--detail-menu-item);
+  border-radius: var(--detail-chip-radius);
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding-inline: var(--space-2);
-  font-size: var(--text-sm);
+  gap: var(--detail-menu-gap);
+  padding-inline: var(--detail-menu-item-padding);
+  font-size: var(--detail-sub-size);
   color: var(--text-primary);
+  white-space: nowrap;
   cursor: pointer;
   outline: none;
   user-select: none;
@@ -957,14 +969,23 @@
 }
 
 .glassItem:hover,
-.glassItem[data-highlighted] {
-  background: var(--surface-profile-menu-hover);
+.glassItem[data-highlighted],
+.glassItem[aria-selected='true'] {
+  background: var(--surface-hover);
+}
+
+.glassItem > span:first-child {
+  display: inline-flex;
 }
 
 .glassItemCheck {
   margin-left: auto;
-  color: var(--accent);
+  color: var(--text-secondary);
   animation: springPop var(--motion-default) var(--ease-spring);
+}
+
+.menuIcon {
+  color: var(--text-secondary);
 }
 
 /* CSS Keyframes */

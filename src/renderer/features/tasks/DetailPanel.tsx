@@ -90,6 +90,15 @@ function CalendarIconSvg() {
   );
 }
 
+function ClockIconSvg() {
+  return (
+    <svg className={styles.labelIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <polyline points="12 7 12 12 15 14" />
+    </svg>
+  );
+}
+
 function BellIconSvg() {
   return (
     <svg className={styles.labelIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -840,10 +849,10 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
                     role="option"
                     aria-selected={currentTask.priority === opt.value}
                   >
-                    <span
-                      className={`${styles.priorityDot} ${styles['priorityDot' + opt.value]}`}
-                    />
-                    <span>{opt.label}</span>
+                    <span className={opt.value === 0 ? styles.menuIcon : styles['priorityRow' + opt.value]}>
+                      <FlagIconSvg />
+                    </span>
+                    <span>{opt.value === 0 ? 'None' : opt.short}</span>
                     {currentTask.priority === opt.value && (
                       <span className={styles.glassItemCheck}>✓</span>
                     )}
@@ -905,6 +914,7 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
                       align="start"
                       side="bottom"
                       sideOffset={4}
+                      collisionPadding={8}
                     >
                       <div className={styles.reminderPopoverBody}>
                         {/* Presets */}
@@ -921,6 +931,7 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
                             setIsReminderPopoverOpen(false);
                           }}
                         >
+                          <ClockIconSvg />
                           <span>1 hour before</span>
                         </div>
                         <div
@@ -936,8 +947,11 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
                             setIsReminderPopoverOpen(false);
                           }}
                         >
+                          <ClockIconSvg />
                           <span>1 day before</span>
                         </div>
+
+                        <div className={styles.menuRule} role="separator" />
 
                         <div className={styles.reminderInputsRow}>
                           <input
@@ -969,7 +983,7 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
                             setIsReminderPopoverOpen(false);
                           }}
                         >
-                          Add
+                          Add reminder
                         </button>
                       </div>
                     </RadixPopover.Content>

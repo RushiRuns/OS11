@@ -339,6 +339,15 @@
   --detail-sub-gap: 10px;
   --detail-sub-check: 15px;
   --detail-subtasks-lift: -10px;    /* takes back part of the room between the panel's blocks */
+  --detail-menu-width: 196px;       /* the panel's lists of choices */
+  --detail-menu-wide: 218px;        /* inside the reminder pop-up */
+  --detail-menu-radius: 10px;
+  --detail-menu-padding: 6px;
+  --detail-menu-item: 34px;
+  --detail-menu-item-padding: 9px;
+  --detail-menu-gap: 10px;
+  --detail-menu-field: 32px;
+  --detail-menu-inset: 3px;
   --lift-scale: 1.02;               /* drag ghost scale */
   --scheduler-gutter-width: 56px;   /* hour label gutter in scheduler */
   --stagger-max-rows: 7;            /* cap on row entrance stagger */
