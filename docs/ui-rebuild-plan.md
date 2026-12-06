@@ -119,7 +119,7 @@ Older than the rebuild (`buildCreatorPayload` in `InlineTaskCreator.tsx`), seen 
 - **Fixed 4 December 2026 on the owner's request:** in the task details, "Waiting For" could not be set. Both places that ask for the name (`DetailPanel.tsx`) used the browser's `prompt()`, which the app does not support, so nothing happened. They now use the app's own dialog, and a test stops the browser's prompt coming back anywhere. Checked in a throwaway copy of the app: from "Add property" and from the property itself, `Esc`, Cancel, spaces only, Enter, Save and clearing; the task shows on the Waiting For screen. 210 files and 1792 tests pass, lint 9/59. Committed 4 December 2026.
 
 - **Open, seen 4 December 2026:** in the task details' reminder pop-up, "1 hour before" and "1 day before" set a reminder one hour or one day from now, whatever the task's due date is.
-- **Open, seen 4 December 2026:** with "Add property" open, the arrow keys move to the next task in the list instead of moving through the menu, and the menu closes. A second `Esc` then closes the details.
+- **Fixed 6 December 2026 on the owner's request:** with "Add property" open, the arrow keys moved to the next task in the list and closed the menu. While a menu, pop-up or dialog is open, the list's keys (arrows, Enter, Space, `S`, Delete) now leave the keyboard to it (`useKeyboardShortcuts.ts`). Tried in a throwaway copy of the app; 214 files and 1806 tests pass, lint 9/59. Committed 6 December 2026.
 
 ## Faults in search
 

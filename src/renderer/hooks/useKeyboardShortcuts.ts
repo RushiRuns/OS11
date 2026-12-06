@@ -20,6 +20,14 @@ interface UseKeyboardShortcutsOptions {
   onDeleteTask?: (taskId: string) => void;
 }
 
+const OPEN_CHOICE =
+  '[role="menu"][data-state="open"], [role="listbox"][data-state="open"], [role="dialog"][data-state="open"]';
+
+/** True while a menu, pop-up or dialog is open, so the list's own keys leave the keyboard to it. */
+export function isChoiceOpen(): boolean {
+  return document.querySelector(OPEN_CHOICE) !== null;
+}
+
 export function useKeyboardShortcuts({
   activeTasks,
   selectedTaskId,
@@ -136,8 +144,9 @@ export function useKeyboardShortcuts({
         return;
       }
 
-      // The remaining shortcuts ONLY execute when focus is NOT inside an editable input/textarea
-      if (isInput) return;
+      // The remaining shortcuts ONLY execute when focus is NOT inside an editable input/textarea,
+      // and while no menu, pop-up or dialog is open: its keys (arrows, Enter, Space) are its own
+      if (isInput || isChoiceOpen()) return;
 
       const currentIdx = activeTasks.findIndex((t) => t.id === selectedTaskId);
       const selectedTask = currentIdx >= 0 ? activeTasks[currentIdx] : null;
