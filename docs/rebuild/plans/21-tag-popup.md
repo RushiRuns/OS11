@@ -652,7 +652,7 @@ The pictures show the panel with no pop-up open, so they cannot show this plan's
 | `git status --short -uall -- src tests` | Exactly six lines: five files marked `M` and the new test marked `??` |
 | `git diff --numstat -- src` | `81  74` TagPicker.module.css, `30  19` TagPicker.tsx, `30  24` DetailPanel.tsx, `1  0` tokens.css. Other numbers mean a step was not copied exactly |
 | `npm run build` | Finishes without errors |
-| `npm test -- --exclude ".claude/**" --exclude "**/node_modules/**"` | All pass: 214 files and 1808 tests. If any test fails, run the command a second time and report the failing test's name and both results. Do not change a test |
+| `npm test -- --exclude ".claude/**" --exclude "**/node_modules/**"` | All pass: 215 files and 1810 tests. If any test fails, run the command a second time and report the failing test's name and both results. Do not change a test |
 | `npm run lint` | The command **ends with an error, and that is expected**: 9 errors and 59 warnings existed before this plan. The numbers must not be higher. Fix none of them |
 | The line of that test run that starts `[Bundle Size Test] Initial CSS bundle size` | Copy it into the report |
 | Compare `task-detail-light.png` and `task-detail-dark.png` in `p21-after` with `p21-before` | The same. The small shapes of tags elsewhere are picked at random on every run |
