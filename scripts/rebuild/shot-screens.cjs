@@ -322,7 +322,17 @@ async function run() {
     }
     await screen('project-menu', async () => {
       await sidebar().getByRole('button', { name: /^OS11/ }).first().click({ button: 'right' });
-      await win.getByText('Edit Project', { exact: true }).waitFor();
+      await win.getByText(/^Edit project$/i).waitFor();
+    });
+    await screen('project-actions', async () => {
+      await project('OS11', 'List');
+      await win.getByRole('button', { name: 'Project actions' }).click();
+      await win.getByText('Template', { exact: true }).waitFor();
+    });
+    await screen('project-views', async () => {
+      await project('OS11', 'List');
+      await win.getByRole('button', { name: /^View switcher: currently/ }).click({ button: 'right' });
+      await win.getByRole('menu', { name: 'Manage project views' }).waitFor();
     });
     await screen('profile-menu', async () => {
       await myDay();
