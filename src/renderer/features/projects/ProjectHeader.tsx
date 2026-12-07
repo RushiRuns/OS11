@@ -141,8 +141,10 @@ export function ProjectHeader({
       <div className={styles.topRow}>
         <div className={styles.titleArea}>
           <div className={styles.titleRow}>
-            <span className={styles.projectIcon}>{project.icon || '📁'}</span>
-            <h1 className={styles.titleHeading}>{project.name}</h1>
+            <h1 className={styles.titleHeading}>
+              <span className={styles.projectIcon}>{project.icon || '📁'}</span>
+              {project.name}
+            </h1>
             {project.status === 'archived' && (
               <span className={`${styles.statusBadge} ${styles.statusArchived}`}>Archived</span>
             )}
@@ -151,7 +153,7 @@ export function ProjectHeader({
             )}
             {project.is_someday === 1 && (
               <span className={styles.somedayBadge} title="Parked in Someday / Maybe">
-                📦 Someday / Maybe
+                Someday / Maybe
               </span>
             )}
             {stalled && (
@@ -159,7 +161,7 @@ export function ProjectHeader({
                 className={styles.stalledBadge}
                 title="No incomplete active tasks scheduled. Add a next action or park it in Someday."
               >
-                 ⚠️ Stalled: no next action
+                Stalled: no next action
               </span>
             )}
           </div>

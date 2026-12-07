@@ -1,6 +1,7 @@
 .switcherWrapper {
   position: relative;
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
 }
 
@@ -8,12 +9,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--view-tool-width);
+  height: var(--view-tool-height);
   padding: 0;
   background: transparent;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--view-tool-radius);
   color: var(--text-secondary);
   cursor: pointer;
   transition: background-color var(--transition-fast), color var(--transition-fast);

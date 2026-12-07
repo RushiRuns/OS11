@@ -410,6 +410,7 @@
   --view-tool-height: 34px;
   --view-tool-radius: 8px;
   --view-tools-drop: 7px; /* How far the header buttons hang below the date */
+  --view-title-min-width: 220px; /* A long description wraps down to this before the buttons drop */
 
   /* "New task" bar */
   --new-task-bar-height: 52px;
