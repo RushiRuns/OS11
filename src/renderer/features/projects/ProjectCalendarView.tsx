@@ -146,7 +146,7 @@ export function ProjectCalendarView({
   };
 
   const priorityDots = [
-    'transparent',
+    'var(--text-tertiary)',
     'var(--priority-low)',
     'var(--priority-medium)',
     'var(--priority-high)',
@@ -162,14 +162,50 @@ export function ProjectCalendarView({
         <h2 className={styles.monthTitle}>{monthName}</h2>
 
         <div className={styles.navControls}>
+          <button
+            type="button"
+            className={styles.navBtn}
+            onClick={handlePrevMonth}
+            title="Previous month"
+            aria-label="Previous month"
+          >
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
           <button type="button" className={styles.navBtn} onClick={handleToday}>
             Today
           </button>
-          <button type="button" className={styles.navBtn} onClick={handlePrevMonth} title="Previous month">
-            ◀
-          </button>
-          <button type="button" className={styles.navBtn} onClick={handleNextMonth} title="Next month">
-            ▶
+          <button
+            type="button"
+            className={styles.navBtn}
+            onClick={handleNextMonth}
+            title="Next month"
+            aria-label="Next month"
+          >
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
           </button>
         </div>
       </div>
@@ -193,8 +229,8 @@ export function ProjectCalendarView({
             <div
               key={cell.dateStr}
               className={`${styles.dayCell} ${!cell.isCurrentMonth ? styles.dayCellOtherMonth : ''} ${
-                cell.isToday ? styles.dayCellToday : ''
-              } ${isDragOver ? styles.dayCellDragOver : ''}`}
+                isDragOver ? styles.dayCellDragOver : ''
+              }`}
               onDragOver={(e) => handleDragOver(e, cell.dateStr)}
               onDragLeave={handleDragLeave}
               onDrop={(e) => handleDrop(e, cell.dateStr)}
@@ -205,11 +241,7 @@ export function ProjectCalendarView({
                 >
                   {cell.dayNumber}
                 </span>
-                {dayTasks.length > 0 && (
-                  <span style={{ fontSize: '10px', color: 'var(--text-tertiary)' }}>
-                    {dayTasks.length}
-                  </span>
-                )}
+                {dayTasks.length > 2 && <span className={styles.dayCount}>{dayTasks.length}</span>}
               </div>
 
               {/* Tasks plotted on this date */}
@@ -224,18 +256,16 @@ export function ProjectCalendarView({
                       draggable
                       onDragStart={(e) => handleDragStart(e, task.id)}
                       onClick={() => onSelectTask(task)}
-                      className={`${styles.taskPill} ${isDone ? styles.taskPillCompleted : ''}`}
-                      style={{
-                        borderColor: isSelected ? 'var(--accent)' : undefined,
-                        backgroundColor: isSelected ? 'var(--surface-selected)' : undefined,
-                      }}
+                      className={`${styles.taskPill} ${isDone ? styles.taskPillCompleted : ''} ${
+                        isSelected ? styles.taskPillSelected : ''
+                      }`}
                       title={`${capitalizeFirstLetter(task.title)} (Drag to change date)`}
                     >
                       <span
                         className={styles.priorityDot}
                         style={{ backgroundColor: priorityDots[task.priority] ?? 'transparent' }}
                       />
-                      <span>{capitalizeFirstLetter(task.title)}</span>
+                      <span className={styles.taskPillTitle}>{capitalizeFirstLetter(task.title)}</span>
                     </div>
                   );
                 })}
