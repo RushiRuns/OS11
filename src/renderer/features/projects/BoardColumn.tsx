@@ -141,20 +141,12 @@ export function BoardColumn({
     }
   };
 
-  // Metrics for Column Ring SVG
+  // How many cards there are, and how many a search matches
   const totalCount = tasks.length;
   const matchingCount = useMemo(
     () => (isSearchFiltering ? tasks.filter((t) => search?.isRowVisible(t.id)).length : totalCount),
     [isSearchFiltering, tasks, search?.query, search?.results, totalCount]
   );
-  const completedCount = useMemo(
-    () => tasks.filter((t) => t.is_completed === 1).length,
-    [tasks]
-  );
-  const colPercent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
-  const colRadius = 7.5;
-  const colCircumference = 2 * Math.PI * colRadius;
-  const colOffset = colCircumference - (colPercent / 100) * colCircumference;
 
   const taskIds = useMemo(() => tasks.map((t) => t.id), [tasks]);
 
@@ -167,22 +159,6 @@ export function BoardColumn({
       {/* Column Header */}
       <div className={styles.columnHeader}>
         <div className={styles.columnHeaderLeft}>
-          <svg className={styles.columnRingSvg} viewBox="0 0 20 20" aria-hidden="true">
-            <circle className={styles.columnRingBg} cx="10" cy="10" r={colRadius} />
-            <circle
-              className={`${styles.columnRingProg} ${
-                colPercent === 100 ? styles.columnRingProgComplete : ''
-              }`}
-              cx="10"
-              cy="10"
-              r={colRadius}
-              style={{
-                strokeDasharray: colCircumference,
-                strokeDashoffset: colOffset,
-              }}
-            />
-          </svg>
-
           {isRenaming ? (
             <input
               ref={renameInputRef}
@@ -269,7 +245,6 @@ export function BoardColumn({
                 }}
                 role="menuitem"
               >
-                <span>✏️</span>
                 <span>Rename Column</span>
               </button>
 
@@ -290,7 +265,6 @@ export function BoardColumn({
                 }}
                 role="menuitem"
               >
-                <span>🗑️</span>
                 <span>Delete Column</span>
               </button>
             </div>
@@ -335,15 +309,29 @@ export function BoardColumn({
 
       {/* Column Footer: Add Card Input */}
       <div className={styles.columnFooter}>
-        <input
-          type="text"
-          className={styles.addCardInput}
-          placeholder="+ Add a card..."
-          aria-label={`Add card to ${section.name}`}
-          value={addCardTitle}
-          onChange={(e) => setAddCardTitle(e.target.value)}
-          onKeyDown={handleAddCardKeyDown}
-        />
+        <label className={styles.addCard}>
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <input
+            type="text"
+            className={styles.addCardInput}
+            placeholder="Add a card"
+            aria-label={`Add card to ${section.name}`}
+            value={addCardTitle}
+            onChange={(e) => setAddCardTitle(e.target.value)}
+            onKeyDown={handleAddCardKeyDown}
+          />
+        </label>
       </div>
     </div>
   );

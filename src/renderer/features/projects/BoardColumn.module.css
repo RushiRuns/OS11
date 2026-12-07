@@ -1,80 +1,49 @@
 .column {
-  flex: 0 0 280px;
-  width: 280px;
-  background-color: var(--surface-raised);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
+  flex: 0 0 var(--board-column-width);
+  width: var(--board-column-width);
+  min-width: 0;
   display: flex;
   flex-direction: column;
   max-height: 100%;
-  box-shadow: var(--shadow-xs);
-  transition: border-color var(--transition-fast);
 }
 
 .columnHeader {
-  padding: var(--space-3) var(--space-4);
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--border-subtle);
-  background-color: var(--surface-base);
-  border-top-left-radius: var(--radius-lg);
-  border-top-right-radius: var(--radius-lg);
-  user-select: none;
   gap: var(--space-2);
+  height: var(--space-8);
+  border-bottom: 1px solid var(--border-subtle);
+  user-select: none;
 }
 
 .columnHeaderLeft {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--space-2);
   min-width: 0;
   flex: 1;
 }
 
-.columnRingSvg {
-  width: 20px;
-  height: 20px;
-  transform: rotate(-90deg);
-  flex-shrink: 0;
-}
-
-.columnRingBg {
-  fill: none;
-  stroke: var(--surface-hover);
-  stroke-width: 2.5;
-}
-
-.columnRingProg {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  transition: stroke-dashoffset 0.3s ease;
-}
-
-.columnRingProgComplete {
-  stroke: var(--color-success);
-}
-
 .columnTitle {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
+  min-width: 0;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
   color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 140px;
 }
 
 .columnTitleInput {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
   color: var(--text-primary);
   background-color: var(--surface-base);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-xs);
-  padding: 1px 4px;
+  padding: var(--space-px) var(--space-1);
   outline: none;
   box-shadow: none;
   width: 100%;
@@ -88,28 +57,25 @@
 }
 
 .columnCountBadge {
-  font-size: var(--text-xs);
-  color: var(--text-secondary);
-  background-color: var(--surface-hover);
-  padding: 1px 7px;
-  border-radius: var(--radius-full);
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--weight-medium);
   flex-shrink: 0;
+  font-size: var(--text-sm);
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
 }
 
 .headerActions {
   display: flex;
   align-items: center;
   gap: var(--space-1);
+  margin-right: calc(-1 * var(--space-1));
 }
 
 .columnMenuBtn {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: var(--space-6);
+  height: var(--space-6);
   background: transparent;
   border: none;
   border-radius: var(--radius-sm);
@@ -126,63 +92,85 @@
 
 /* Droppable Column Body */
 .columnBody {
-  padding: var(--space-3);
+  flex: 0 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  padding-top: var(--space-2);
   overflow-y: auto;
-  flex: 1;
-  min-height: 120px;
+  border-radius: var(--board-card-radius);
   transition: outline 0.15s ease, background-color 0.15s ease;
+}
+
+/* A margin, not a gap, so cards hidden by a search leave no holes */
+.columnBody > [data-collapsed='false'] {
+  margin-bottom: var(--space-2);
 }
 
 .columnBody[data-dragover='true'] {
   outline: 2px dashed var(--accent);
-  outline-offset: -3px;
+  outline-offset: -2px;
   background-color: var(--surface-selected);
-  border-radius: var(--radius-md);
 }
 
 /* Empty column placeholder */
 .emptyColumn {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 90px;
-  border: 1px dashed var(--border-subtle);
-  border-radius: var(--radius-md);
+  min-height: var(--space-20);
+  margin-bottom: var(--space-2);
+  border: 1px dashed var(--border-default);
+  border-radius: var(--board-card-radius);
   color: var(--text-tertiary);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   user-select: none;
 }
 
-/* Column Footer / Add Card Input */
+/* Column Footer / Add Card line */
 .columnFooter {
-  padding: var(--space-2) var(--space-3);
-  border-top: 1px solid var(--border-subtle);
-  background-color: var(--surface-raised);
-  border-bottom-left-radius: var(--radius-lg);
-  border-bottom-right-radius: var(--radius-lg);
+  flex-shrink: 0;
+}
+
+.addCard {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--view-tool-height);
+  padding: 0 var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--board-card-radius);
+  color: var(--text-tertiary);
+  cursor: text;
+}
+
+.addCard:hover {
+  background-color: var(--surface-hover);
+}
+
+.addCard:focus-within {
+  border-color: var(--accent);
+  background-color: var(--surface-base);
 }
 
 .addCardInput {
-  width: 100%;
-  background: var(--surface-base);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--text-xs);
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--text-base);
   color: var(--text-primary);
   outline: none;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
-  box-sizing: border-box;
 }
 
 .addCardInput:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-muted);
+  outline: none;
+  box-shadow: none;
 }
 
 .addCardInput::placeholder {
-  color: var(--text-placeholder);
+  color: var(--text-tertiary);
 }

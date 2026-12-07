@@ -7,6 +7,7 @@ import { useTagStore } from '../../stores/tagStore.js';
 import { useAttachmentStore } from '../../stores/attachmentStore.js';
 import { useTaskStore } from '../../stores/taskStore.js';
 import { CardGlyph } from '../tasks/card-glyphs.js';
+import { formatDueLabel } from '../tasks/due-label.js';
 import { useOptionalViewSearchContext } from '../search/ViewSearchContext.js';
 import { HighlightMark } from '../search/HighlightMark.js';
 import styles from './BoardCard.module.css';
@@ -21,20 +22,12 @@ export interface BoardCardProps {
   isOverlay?: boolean;
 }
 
-function formatCardDueDate(dueDate?: string | null, dueTime?: string | null): string | null {
-  if (!dueDate && !dueTime) return null;
-  if (!dueDate) return dueTime ?? null;
-
-  const parts = dueDate.split('T')[0].split('-');
-  if (parts.length === 3) {
-    const month = parseInt(parts[1], 10);
-    const day = parseInt(parts[2], 10);
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const monthName = months[month - 1] || parts[1];
-    return `${monthName} ${day}`;
-  }
-  return dueDate;
-}
+const PRIORITY_LABELS: Record<number, string> = {
+  1: 'Low priority',
+  2: 'Medium priority',
+  3: 'High priority',
+  4: 'Critical priority',
+};
 
 export const BoardCard = memo(function BoardCard({
   task,
@@ -83,50 +76,22 @@ export const BoardCard = memo(function BoardCard({
   const totalSubtasks = subtasks.length;
   const completedSubtasks = subtasks.filter((t) => t.is_completed === 1).length;
 
-  // Overdue check
   const isDone = task.is_completed === 1;
-  const isOverdue = useMemo(() => {
-    if (!task.due_date || isDone) return false;
-    if (task.due_time && task.all_day !== 1) {
-      const timePart = task.due_time.length === 5 ? `${task.due_time}:00` : task.due_time;
-      const datePart = task.due_date.split('T')[0];
-      const dueTimestamp = new Date(`${datePart}T${timePart}`).getTime();
-      if (!isNaN(dueTimestamp)) {
-        return dueTimestamp < Date.now();
-      }
-    }
-    const d = new Date(task.due_date.split('T')[0] + 'T00:00:00');
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return d.getTime() < today.getTime();
-  }, [task.due_date, task.due_time, task.all_day, isDone]);
+  const due = formatDueLabel(task.due_date, task.due_time, task.all_day);
+  const isOverdue = Boolean(due?.isOverdue) && !isDone;
+  const isToday = Boolean(due?.label.startsWith('Today')) && !isDone;
+  const priorityLabel = PRIORITY_LABELS[task.priority];
 
-  // Priority CSS class
-  const getPriorityClass = (priority: number) => {
-    switch (priority) {
-      case 1:
-        return styles.priorityAccent1;
-      case 2:
-        return styles.priorityAccent2;
-      case 3:
-        return styles.priorityAccent3;
-      case 4:
-        return styles.priorityAccent4;
-      default:
-        return '';
-    }
-  };
-
-  const formattedDue = useMemo(
-    () => formatCardDueDate(task.due_date, task.due_time),
-    [task.due_date, task.due_time]
-  );
+  const hasDetails =
+    due !== null ||
+    totalSubtasks > 0 ||
+    Boolean(task.estimated_minutes) ||
+    attachmentCount > 0 ||
+    taskTags.length > 0;
 
   const cardClassName = [
     styles.boardCard,
-    getPriorityClass(task.priority),
     isSelected ? styles.boardCardSelected : '',
-    isDone ? styles.boardCardCompleted : '',
     isOverlay ? styles.boardCardGhost : '',
   ]
     .filter(Boolean)
@@ -159,105 +124,90 @@ export const BoardCard = memo(function BoardCard({
         }
       }}
     >
-      {/* Top Row: Checkbox, Title, Star */}
-      <div className={styles.cardHeader}>
-        <div
-          className={styles.checkboxWrap}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <Checkbox
-            checked={isDone}
-            onChange={() => onToggleComplete?.(task.id)}
-          />
-        </div>
-
-        <div className={styles.titleArea}>
-          <span
-            className={`${styles.cardTitle} ${isDone ? styles.cardTitleCompleted : ''}`}
-          >
-            <HighlightMark text={capitalizeFirstLetter(task.title)} tokens={search?.tokens ?? []} />
-          </span>
-          {task.is_starred === 1 && (
-            <span className={styles.starBadge} title="Starred" aria-label="Starred">
-              ★
-            </span>
-          )}
-          <button
-            type="button"
-            className={styles.detailBtn}
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpenDetail?.(task);
-            }}
-            title="Open task details"
-            aria-label="Open task details"
-          >
-            <CardGlyph name="details" />
-          </button>
-        </div>
+      <div
+        className={styles.checkboxWrap}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <Checkbox
+          checked={isDone}
+          onChange={() => onToggleComplete?.(task.id)}
+          ariaLabel={`Mark "${task.title}" as ${isDone ? 'incomplete' : 'complete'}`}
+          shape="circle"
+          size={16}
+        />
       </div>
 
-      {/* Tags Row */}
-      {taskTags.length > 0 && (
-        <div className={styles.tagsRow}>
-          {taskTags.map((tag) => (
-            <span key={tag.id} className={styles.tagPill} title={tag.name}>
-              {tag.color && (
-                <span
-                  className={styles.tagColorDot}
-                  style={{ backgroundColor: tag.color }}
-                  aria-hidden="true"
-                />
-              )}
-              {tag.name}
-            </span>
-          ))}
-        </div>
-      )}
+      <div className={styles.cardText}>
+        <span className={`${styles.cardTitle} ${isDone ? styles.cardTitleCompleted : ''}`}>
+          <HighlightMark text={capitalizeFirstLetter(task.title)} tokens={search?.tokens ?? []} />
+        </span>
 
-      {/* Footer Chips (Due Date, Estimate, Attachments) */}
-      {(formattedDue || task.estimated_minutes || attachmentCount > 0) && (
-        <div className={styles.cardFooter}>
-          {formattedDue && (
-            <span
-              className={`${styles.chip} ${isOverdue ? styles.overdueChip : ''}`}
-              title={isOverdue ? 'Overdue' : 'Due date'}
-            >
-              📅 {formattedDue}
-            </span>
-          )}
-          {task.estimated_minutes ? (
-            <span className={styles.chip} title="Estimated time">
-              ⏱ {task.estimated_minutes}m
-            </span>
-          ) : null}
-          {attachmentCount > 0 && (
-            <span className={`${styles.chip} ${styles.attachmentChip}`} title={`${attachmentCount} attachment(s)`}>
-              📎 {attachmentCount}
-            </span>
-          )}
-        </div>
-      )}
-
-      {/* Subtask Mini Progress Bar */}
-      {totalSubtasks > 0 && (
-        <div className={styles.subtaskProgressWrap}>
-          <div className={styles.subtaskProgressBar}>
-            <div
-              className={`${styles.subtaskProgressFill} ${
-                completedSubtasks === totalSubtasks ? styles.subtaskProgressFillComplete : ''
-              }`}
-              style={{
-                width: `${Math.round((completedSubtasks / totalSubtasks) * 100)}%`,
-              }}
-            />
+        {hasDetails && (
+          <div className={styles.cardMeta}>
+            {due && (
+              <span
+                className={isOverdue ? styles.metaOverdue : isToday ? styles.metaToday : undefined}
+                title={isOverdue ? 'Overdue' : 'Due date'}
+              >
+                {due.label}
+              </span>
+            )}
+            {totalSubtasks > 0 && <span>{`${completedSubtasks}/${totalSubtasks} subtasks`}</span>}
+            {task.estimated_minutes ? (
+              <span title="Estimated time">{`${task.estimated_minutes} min`}</span>
+            ) : null}
+            {attachmentCount > 0 && (
+              <span className={styles.metaFiles} title={`${attachmentCount} attachment(s)`}>
+                <CardGlyph name="clip" />
+                {attachmentCount}
+              </span>
+            )}
+            {taskTags.map((tag) => (
+              <span key={tag.id} className={styles.metaTag} title={tag.name}>
+                {/* The colour is the tag's own, saved with it */}
+                <span className={styles.metaHash} style={{ color: tag.color ?? 'var(--tag-gray)' }}>
+                  #
+                </span>
+                {tag.name}
+              </span>
+            ))}
           </div>
-          <span className={styles.subtaskProgressText}>
-            {completedSubtasks}/{totalSubtasks}
-          </span>
+        )}
+      </div>
+
+      {/* Top right: star and flag, covered by the details button on hover */}
+      <div className={styles.cardEdge}>
+        <div className={styles.cardMarks}>
+          {task.is_starred === 1 && (
+            <span className={styles.starMark} role="img" title="Starred" aria-label="Starred">
+              <CardGlyph name="star" />
+            </span>
+          )}
+          {priorityLabel && (
+            <span
+              className={styles[`priorityFlag${task.priority}`]}
+              role="img"
+              title={priorityLabel}
+              aria-label={priorityLabel}
+            >
+              <CardGlyph name="flag" />
+            </span>
+          )}
         </div>
-      )}
+        <button
+          type="button"
+          className={styles.detailBtn}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenDetail?.(task);
+          }}
+          title="Open task details"
+          aria-label="Open task details"
+        >
+          <CardGlyph name="details" />
+        </button>
+      </div>
     </div>
   );
 });
