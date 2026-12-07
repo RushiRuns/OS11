@@ -1,151 +1,126 @@
+/* The list of key results, in the task details and in the New project dialog */
 .popoverContent {
-  width: var(--goal-picker-width);
-  max-height: 380px;
   display: flex;
   flex-direction: column;
-  padding: var(--space-2);
-  gap: var(--space-2);
-  overflow: hidden;
   box-sizing: border-box;
+  width: var(--kr-picker-width);
+  max-height: min(var(--kr-picker-height), 46vh);
+  padding: var(--detail-menu-padding);
+  overflow: hidden;
+  background: var(--surface-overlay);
+  border: var(--space-px) solid var(--border-default);
+  border-radius: var(--detail-menu-radius);
+  box-shadow: var(--shadow-popover-glass);
+  color: var(--text-primary);
+  /* Above the New project dialog, which it opens inside */
+  z-index: calc(var(--z-modal) + 2);
 }
 
 .searchWrapper {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: var(--space-2);
-  background: var(--surface-base);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: var(--space-1) var(--space-2);
+  height: var(--detail-menu-field);
+  margin-bottom: var(--space-1);
+  padding: 0 var(--detail-menu-item-padding);
+  border-radius: var(--detail-chip-radius);
+  background: var(--surface-hover);
+  color: var(--text-tertiary);
 }
 
 .searchIcon {
-  width: 14px;
-  height: 14px;
-  stroke: var(--text-tertiary);
+  width: var(--size-icon);
+  height: var(--size-icon);
   flex-shrink: 0;
 }
 
 .searchInput {
-  font-family: inherit;
-  border: none;
+  flex: 1;
+  min-width: 0;
   background: transparent;
-  color: var(--text-primary);
-  font-size: var(--text-sm);
-  width: 100%;
+  border: none;
   outline: none;
+  font-family: inherit;
+  font-size: var(--detail-chip-size);
+  color: var(--text-primary);
 }
 
 .searchInput::placeholder {
-  color: var(--text-placeholder);
+  color: var(--text-tertiary);
 }
 
 .listArea {
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding-right: var(--space-1);
-}
-
-.noneOption {
-  font-family: inherit;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  border: none;
-  color: var(--text-secondary);
-  font-size: var(--text-sm);
-  cursor: pointer;
-  text-align: left;
-  transition: background var(--motion-fast) var(--ease-out);
-}
-
-.noneOption:hover {
-  background: var(--surface-hover);
-  color: var(--text-primary);
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .group {
   display: flex;
   flex-direction: column;
-  gap: var(--space-0-5);
+  flex-shrink: 0;
 }
 
+/* The goal a key result belongs to */
 .groupHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--detail-menu-item-padding) var(--space-0-5);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  color: var(--text-tertiary);
 }
 
-.krOption {
-  font-family: inherit;
+.option {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
-  justify-content: space-between;
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
+  gap: var(--detail-menu-gap);
+  width: 100%;
+  height: var(--detail-menu-item);
+  padding: 0 var(--detail-menu-item-padding);
   background: transparent;
   border: none;
+  border-radius: var(--detail-chip-radius);
+  font-family: inherit;
+  font-size: var(--detail-sub-size);
   color: var(--text-primary);
-  font-size: var(--text-sm);
-  cursor: pointer;
   text-align: left;
-  transition: background var(--motion-fast) var(--ease-out);
+  cursor: pointer;
 }
 
-.krOption:hover {
+.option:hover {
   background: var(--surface-hover);
 }
 
-.selected {
-  background: var(--surface-selected);
-  color: var(--accent);
-}
-
-.selected:hover {
-  background: var(--surface-selected);
-}
-
-.krLeft {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  flex: 1;
+/* The tick, or the room it would take */
+.mark {
+  width: var(--size-icon);
+  height: var(--size-icon);
+  flex-shrink: 0;
+  color: var(--text-secondary);
 }
 
 .krTitle {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.kindBadge {
-  font-size: var(--text-xs);
+.kind {
+  flex-shrink: 0;
+  font-size: var(--text-sm);
   color: var(--text-tertiary);
-  flex-shrink: 0;
-}
-
-.checkIcon {
-  width: 14px;
-  height: 14px;
-  stroke: var(--accent);
-  flex-shrink: 0;
 }
 
 .emptyState {
   padding: var(--space-4);
   text-align: center;
-  color: var(--text-tertiary);
   font-size: var(--text-sm);
+  color: var(--text-tertiary);
 }

@@ -1165,6 +1165,8 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
                 onChange={async (krId) => {
                   await updateTask({ id: currentTask.id, key_result_id: krId });
                 }}
+                open={isKeyResultPopoverOpen}
+                onOpenChange={setIsKeyResultPopoverOpen}
                 trigger={
                   <div
                     className={`${styles.propertyRow} ${styles.propertyRowTrigger}`}

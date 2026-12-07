@@ -11,6 +11,7 @@ export interface PopoverProps {
   align?: 'start' | 'center' | 'end';
   side?: 'top' | 'right' | 'bottom' | 'left';
   sideOffset?: number;
+  collisionPadding?: number;
   variant?: 'default' | 'glass';
   showArrow?: boolean;
   className?: string;
@@ -24,6 +25,7 @@ export function Popover({
   align = 'center',
   side = 'bottom',
   sideOffset = 6,
+  collisionPadding,
   variant = 'default',
   showArrow,
   className,
@@ -43,6 +45,7 @@ export function Popover({
           align={align}
           side={side}
           sideOffset={sideOffset}
+          collisionPadding={collisionPadding}
         >
           {children}
           {shouldShowArrow && <RadixPopover.Arrow className={styles.arrow} />}

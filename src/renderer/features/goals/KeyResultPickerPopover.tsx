@@ -10,7 +10,31 @@ export interface KeyResultPickerPopoverProps {
   trigger: React.ReactNode;
   align?: 'start' | 'center' | 'end';
   side?: 'top' | 'right' | 'bottom' | 'left';
+  /** Give both to open and close it from outside */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
+
+const kindLabel = (keyResult: KeyResult): string => {
+  if (keyResult.kind === 'metric') return 'Number';
+  if (keyResult.kind === 'habit') return `${keyResult.target_value} a week`;
+  return 'Work';
+};
+
+const Mark: React.FC<{ chosen: boolean }> = ({ chosen }) => (
+  <svg
+    className={styles.mark}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    {chosen && <polyline points="20 6 9 17 4 12" />}
+  </svg>
+);
 
 export const KeyResultPickerPopover: React.FC<KeyResultPickerPopoverProps> = ({
   value,
@@ -18,8 +42,12 @@ export const KeyResultPickerPopover: React.FC<KeyResultPickerPopoverProps> = ({
   trigger,
   align = 'start',
   side = 'bottom',
+  open: openFromOutside,
+  onOpenChange,
 }) => {
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = openFromOutside ?? ownOpen;
+  const setOpen = onOpenChange ?? setOwnOpen;
   const [query, setQuery] = useState('');
 
   const loadAll = useOkrStore((s) => s.loadAll);
@@ -74,6 +102,7 @@ export const KeyResultPickerPopover: React.FC<KeyResultPickerPopoverProps> = ({
       align={align}
       side={side}
       variant="glass"
+      collisionPadding={8}
       className={styles.popoverContent}
     >
       <div className={styles.searchWrapper}>
@@ -81,17 +110,20 @@ export const KeyResultPickerPopover: React.FC<KeyResultPickerPopoverProps> = ({
           className={styles.searchIcon}
           viewBox="0 0 24 24"
           fill="none"
+          stroke="currentColor"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
+          aria-hidden="true"
         >
-          <circle cx="11" cy="11" r="8" />
-          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          <circle cx="11" cy="11" r="7" />
+          <line x1="20" y1="20" x2="16.5" y2="16.5" />
         </svg>
         <input
           type="text"
           className={styles.searchInput}
-          placeholder="Search key results..."
+          placeholder="Search key results"
+          aria-label="Search key results"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           autoFocus
@@ -101,22 +133,12 @@ export const KeyResultPickerPopover: React.FC<KeyResultPickerPopoverProps> = ({
       <div className={styles.listArea}>
         <button
           type="button"
-          className={`${styles.noneOption} ${!value ? styles.selected : ''}`}
+          className={styles.option}
+          aria-pressed={!value}
           onClick={() => handleSelect(null)}
         >
-          <span>None (Clear key result)</span>
-          {!value && (
-            <svg
-              className={styles.checkIcon}
-              viewBox="0 0 24 24"
-              fill="none"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
-          )}
+          <Mark chosen={!value} />
+          <span className={styles.krTitle}>None</span>
         </button>
 
         {grouped.length === 0 ? (
@@ -124,43 +146,20 @@ export const KeyResultPickerPopover: React.FC<KeyResultPickerPopoverProps> = ({
         ) : (
           grouped.map(({ objective, keyResults }) => (
             <div key={objective.id} className={styles.group}>
-              <div className={styles.groupHeader}>
-                <span>{objective.title}</span>
-              </div>
-              {keyResults.map((kr) => {
-                const isSelected = value === kr.id;
-                return (
-                  <button
-                    key={kr.id}
-                    type="button"
-                    className={`${styles.krOption} ${isSelected ? styles.selected : ''}`}
-                    onClick={() => handleSelect(kr.id)}
-                  >
-                    <div className={styles.krLeft}>
-                      <span className={styles.krTitle}>{kr.title}</span>
-                      <span className={styles.kindBadge}>
-                        {kr.kind === 'metric'
-                          ? 'Metric'
-                          : kr.kind === 'habit'
-                          ? `${kr.target_value}x/wk`
-                          : 'Work'}
-                      </span>
-                    </div>
-                    {isSelected && (
-                      <svg
-                        className={styles.checkIcon}
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                    )}
-                  </button>
-                );
-              })}
+              <div className={styles.groupHeader}>{objective.title}</div>
+              {keyResults.map((kr) => (
+                <button
+                  key={kr.id}
+                  type="button"
+                  className={styles.option}
+                  aria-pressed={value === kr.id}
+                  onClick={() => handleSelect(kr.id)}
+                >
+                  <Mark chosen={value === kr.id} />
+                  <span className={styles.krTitle}>{kr.title}</span>
+                  <span className={styles.kind}>{kindLabel(kr)}</span>
+                </button>
+              ))}
             </div>
           ))
         )}
