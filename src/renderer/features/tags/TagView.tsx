@@ -7,7 +7,7 @@ import { TaskContextMenu, type TaskContextMenuPosition } from '../tasks/TaskCont
 import { ipc } from '../../services/ipc.js';
 import { IPC } from '@shared/ipc-channels.js';
 import type { Task } from '@shared/types/task.js';
-import { getTagShapeClass } from '@shared/utils/tag-shape.js';
+import { EmptyState } from '../../components/EmptyState/EmptyState.js';
 import { useViewSearch } from '../../hooks/useViewSearch.js';
 import { ViewSearch } from '../search/ViewSearch.js';
 import { ViewSearchContext } from '../search/ViewSearchContext.js';
@@ -138,21 +138,19 @@ export function TagView({
     <ViewSearchContext.Provider value={search}>
       <div className={styles.tagViewContainer}>
         <header className={styles.header}>
-          <div className={styles.tagBadgeRow}>
-            <div className={styles.tagTitleGroup}>
-              <span
-                className={`${styles.colorDot} ${getTagShapeClass(currentTag?.id || currentTag?.name || '')}`}
-                style={{ background: currentTag?.color ?? 'var(--tag-gray)' }}
-                aria-hidden="true"
-              />
-              <h1 className={styles.tagName}>
-                #{currentTag?.name ?? 'Tag'}
-              </h1>
-              <span className={styles.taskCount}>
-                {activeTasks.length} {activeTasks.length === 1 ? 'task' : 'tasks'}
+          <div className={styles.titleArea}>
+            <h1 className={styles.title}>
+              {/* The colour is the tag's own, saved with it */}
+              <span className={styles.hash} style={{ color: currentTag?.color ?? 'var(--tag-gray)' }}>
+                #
               </span>
-            </div>
-
+              {currentTag?.name ?? 'Tag'}
+            </h1>
+            <span className={styles.subtitle}>
+              {`${activeTasks.length} ${activeTasks.length === 1 ? 'task' : 'tasks'}`}
+            </span>
+          </div>
+          <div className={styles.headerControls}>
             <ViewSearch searchState={search} onOpenDetail={handleOpenTaskDetail} />
           </div>
         </header>
@@ -164,10 +162,11 @@ export function TagView({
             </div>
           ) : activeTasks.length === 0 && completedTasks.length === 0 ? (
             <div className={styles.emptyState}>
-              <span className={styles.emptyIcon}>🏷️</span>
-              <span className={styles.emptyText}>
-                No tasks tagged with #{currentTag?.name ?? 'this tag'}
-              </span>
+              <EmptyState
+                icon="#"
+                title="No tasks yet"
+                description={`No tasks tagged with #${currentTag?.name ?? 'this tag'}`}
+              />
             </div>
           ) : search.isFiltering && search.matchCount === 0 ? (
             <div className={styles.emptySearchState}>
