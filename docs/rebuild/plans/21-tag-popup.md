@@ -649,7 +649,7 @@ The pictures show the panel with no pop-up open, so they cannot show this plan's
 
 | Check | Expected |
 |---|---|
-| `git status --short -uall -- src tests` | Exactly six lines: five files marked `M` and the new test marked `??` |
+| `git status --short -uall -- src tests` | Exactly five lines: four files marked `M` and the new test marked `??` |
 | `git diff --numstat -- src` | `81  74` TagPicker.module.css, `30  19` TagPicker.tsx, `30  24` DetailPanel.tsx, `1  0` tokens.css. Other numbers mean a step was not copied exactly |
 | `npm run build` | Finishes without errors |
 | `npm test -- --exclude ".claude/**" --exclude "**/node_modules/**"` | All pass: 215 files and 1810 tests. If any test fails, run the command a second time and report the failing test's name and both results. Do not change a test |

@@ -1011,21 +1011,36 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
                 </button>
               </span>
             ))}
-            <button
-              type="button"
-              className={styles.addChipBtn}
-              onClick={() => setIsTagPickerOpen(true)}
-              aria-label="Add tag"
-            >
-              {taskTags.length === 0 ? (
-                <>
-                  <HashIconSvg />
-                  Tag
-                </>
-              ) : (
-                '+'
-              )}
-            </button>
+            <RadixPopover.Root open={isTagPickerOpen} onOpenChange={setIsTagPickerOpen}>
+              <RadixPopover.Trigger asChild>
+                <button type="button" className={styles.addChipBtn} aria-label="Add tag">
+                  {taskTags.length === 0 ? (
+                    <>
+                      <HashIconSvg />
+                      Tag
+                    </>
+                  ) : (
+                    '+'
+                  )}
+                </button>
+              </RadixPopover.Trigger>
+              <RadixPopover.Portal container={portalContainer}>
+                <RadixPopover.Content
+                  className={styles.glassContent}
+                  align="start"
+                  side="bottom"
+                  sideOffset={4}
+                  collisionPadding={8}
+                >
+                  <TagPicker
+                    inline
+                    taskId={currentTask.id}
+                    selectedTagIds={taskTags.map((t) => t.id)}
+                    onClose={() => setIsTagPickerOpen(false)}
+                  />
+                </RadixPopover.Content>
+              </RadixPopover.Portal>
+            </RadixPopover.Root>
           </div>
 
           {/* Custom Group Section Row (Shown on-demand when task is top-level and project has active custom group) */}
@@ -1569,15 +1584,6 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
             onClose={() => setIsDatePickerOpen(false)}
           />
         </React.Suspense>
-      )}
-
-      {/* Tag Picker Modal */}
-      {isTagPickerOpen && (
-        <TagPicker
-          taskId={currentTask.id}
-          selectedTagIds={taskTags.map((t) => t.id)}
-          onClose={() => setIsTagPickerOpen(false)}
-        />
       )}
 
       {/* Recurrence Picker Modal */}

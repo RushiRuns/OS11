@@ -1,27 +1,47 @@
+/* The tag pop-up. On its own (opened from a task row) it stands in the middle of the window on a backdrop. */
 .overlay {
   position: fixed;
   inset: 0;
-  z-index: 9999;
-  background: rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(2px);
+  z-index: var(--z-modal);
+  background: var(--dialog-scrim);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
+/* Inside a pop-up that has its own place, there is no backdrop */
+.overlayInline {
+  position: static;
+  z-index: auto;
+  background: none;
+  display: block;
+}
+
 .popoverContainer {
   position: relative;
-  width: 320px;
+  box-sizing: border-box;
+  width: calc(var(--detail-menu-tag) + 2 * var(--detail-menu-padding) + 2 * var(--space-px));
   max-width: 90vw;
+  padding: var(--detail-menu-padding);
   background: var(--surface-overlay);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
+  border: var(--space-px) solid var(--border-default);
+  border-radius: var(--detail-menu-radius);
   box-shadow: var(--shadow-xl);
-  overflow: hidden;
   display: flex;
   flex-direction: column;
   color: var(--text-primary);
   animation: fadeInScale 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Inside a pop-up, the pop-up's own box is the one that shows */
+.containerInline {
+  width: var(--detail-menu-tag);
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  animation: none;
 }
 
 @keyframes fadeInScale {
@@ -36,24 +56,30 @@
 }
 
 .header {
-  padding: var(--space-3) var(--space-3) var(--space-2);
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  border-bottom: 1px solid var(--border-subtle);
+  gap: var(--detail-menu-gap);
+  height: var(--detail-menu-field);
+  margin-bottom: var(--space-1);
+  padding: 0 var(--detail-menu-item-padding);
+  border-radius: var(--detail-chip-radius);
+  background: var(--surface-hover);
 }
 
 .searchIcon {
+  width: var(--size-icon);
+  height: var(--size-icon);
+  flex-shrink: 0;
   color: var(--text-tertiary);
-  font-size: 13px;
 }
 
 .searchInput {
   flex: 1;
+  min-width: 0;
   background: transparent;
   border: none;
   color: var(--text-primary);
-  font-size: var(--text-sm);
+  font-size: var(--detail-chip-size);
   outline: none;
   font-family: inherit;
 }
@@ -62,65 +88,44 @@
   color: var(--text-tertiary);
 }
 
-.closeButton {
-  background: transparent;
-  border: none;
-  color: var(--text-tertiary);
-  cursor: pointer;
-  padding: 4px;
-  border-radius: var(--radius-sm);
-  font-size: 14px;
-  line-height: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.closeButton:hover {
-  color: var(--text-primary);
-  background: var(--surface-hover);
-}
-
 .tagList {
   max-height: 260px;
   overflow-y: auto;
-  padding: var(--space-2);
   display: flex;
   flex-direction: column;
-  gap: 2px;
 }
 
 .tagItem {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-2);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  background: transparent;
-  border: none;
+  flex-shrink: 0;
+  gap: var(--detail-menu-gap);
   width: 100%;
+  height: var(--detail-menu-item);
+  padding: 0 var(--detail-menu-item-padding);
+  border: none;
+  border-radius: var(--detail-chip-radius);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--detail-sub-size);
   text-align: left;
-  color: var(--text-secondary);
-  font-size: var(--text-base);
-  transition: background 0.12s ease, color 0.12s ease;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
 }
 
 .tagItem:hover,
 .tagItemActive {
   background: var(--surface-hover);
-  color: var(--text-primary);
 }
 
 .tagItemSelected {
-  color: var(--accent);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-regular);
 }
 
-.tagColorDot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
+.hashMark {
+  width: var(--size-icon);
+  height: var(--size-icon);
   flex-shrink: 0;
 }
 
@@ -132,41 +137,44 @@
 }
 
 .checkMark {
-  font-size: 13px;
-  color: var(--accent);
+  font-size: var(--detail-sub-size);
+  color: var(--text-secondary);
 }
 
 .createSection {
-  padding: var(--space-3);
-  border-top: 1px solid var(--border-subtle);
-  background: var(--surface-raised);
+  margin-top: var(--space-1);
+  padding: var(--space-2) var(--detail-menu-inset) var(--detail-menu-inset);
+  border-top: var(--space-px) solid var(--border-default);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
 .createLabel {
-  font-size: var(--text-xs, 12px);
-  color: var(--text-secondary, #94a3b8);
-  font-weight: var(--weight-medium, 500);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  font-weight: var(--weight-medium);
 }
 
+/* The colours stand in two even rows, so that none is left alone on a line */
 .colorPalette {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  padding: 4px 0;
+  display: grid;
+  grid-template-columns: repeat(7, auto);
+  justify-content: space-between;
+  gap: var(--space-1-5) 0;
+  padding: var(--space-1) 0;
 }
 
 .colorSwatch {
   width: 18px;
   height: 18px;
+  padding: 0;
   border-radius: 50%;
   border: 2px solid transparent;
   cursor: pointer;
-  transition: transform 0.12s ease, border-color 0.12s ease;
-  padding: 0;
+  transition:
+    transform var(--transition-fast),
+    border-color var(--transition-fast);
 }
 
 .colorSwatch:hover {
@@ -174,39 +182,39 @@
 }
 
 .colorSwatchSelected {
-  border-color: #ffffff;
+  border-color: var(--text-primary);
   transform: scale(1.2);
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
 }
 
 .createButtonRow {
   display: flex;
   justify-content: flex-end;
   gap: var(--space-2);
-  margin-top: 4px;
 }
 
 .confirmBtn {
-  background: var(--color-accent, #3b82f6);
-  color: #ffffff;
+  height: var(--detail-menu-field);
+  padding: 0 var(--space-3);
   border: none;
-  padding: 4px 12px;
-  border-radius: var(--radius-sm, 4px);
-  font-size: var(--text-xs, 12px);
-  font-weight: var(--weight-medium, 500);
+  border-radius: var(--detail-chip-radius);
+  background: var(--accent);
+  color: var(--text-on-accent);
+  font-family: inherit;
+  font-size: var(--detail-chip-size);
+  font-weight: var(--weight-semibold);
   cursor: pointer;
-  transition: opacity 0.12s ease;
+  transition: opacity var(--transition-fast);
 }
 
 .confirmBtn:hover {
-  opacity: 0.9;
+  opacity: 0.92;
 }
 
 .emptyNotice {
   padding: var(--space-4);
   text-align: center;
-  font-size: var(--text-xs, 12px);
-  color: var(--text-tertiary, #64748b);
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
 }
 
 .treeItem {

@@ -3,11 +3,35 @@ import { useTagStore, TAG_COLOR_PALETTE, buildTagTree, type TagTreeNode } from '
 import type { Tag } from '@shared/types/Tag.js';
 import styles from './TagPicker.module.css';
 
+/** The magnifier in the search line. */
+function SearchIcon() {
+  return (
+    <svg className={styles.searchIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" />
+      <line x1="20" y1="20" x2="16.5" y2="16.5" />
+    </svg>
+  );
+}
+
+/** The "#" before a tag's name, in the tag's own colour. */
+function HashMark({ color }: { color?: string | null }) {
+  return (
+    <svg className={styles.hashMark} viewBox="0 0 24 24" fill="none" stroke="currentColor" color={color ?? 'var(--tag-gray)'} strokeWidth="3" strokeLinecap="round" aria-hidden="true">
+      <line x1="5" y1="9" x2="20" y2="9" />
+      <line x1="4" y1="15" x2="19" y2="15" />
+      <line x1="10" y1="4" x2="8" y2="20" />
+      <line x1="16" y1="4" x2="14" y2="20" />
+    </svg>
+  );
+}
+
 export interface TagPickerProps {
   taskId?: string;
   selectedTagIds?: string[];
   onSelectTag?: (tag: Tag) => void;
   onClose: () => void;
+  /** Set when the picker sits inside a pop-up that has its own place: then it has no backdrop. */
+  inline?: boolean;
 }
 
 export function TagPicker({
@@ -15,6 +39,7 @@ export function TagPicker({
   selectedTagIds = [],
   onSelectTag,
   onClose,
+  inline = false,
 }: TagPickerProps): React.ReactElement {
   const { tagsById, loadTags, createTag, addTagToTask, removeTagFromTask } = useTagStore();
   const [searchQuery, setSearchQuery] = useState('');
@@ -124,10 +149,7 @@ export function TagPicker({
             {Array.from({ length: depth }).map((_, i) => (
               <span key={i} className={styles.treeIndent} />
             ))}
-            <span
-              className={styles.tagColorDot}
-              style={{ background: node.tag?.color ?? 'var(--tag-gray)' }}
-            />
+            <HashMark color={node.tag?.color} />
             <span className={styles.tagName}>{node.name}</span>
             {isSelected && <span className={styles.checkMark}>✓</span>}
           </button>
@@ -139,19 +161,19 @@ export function TagPicker({
 
   return (
     <div
-      className={styles.overlay}
+      className={`${styles.overlay} ${inline ? styles.overlayInline : ''}`}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
         ref={containerRef}
-        className={styles.popoverContainer}
+        className={`${styles.popoverContainer} ${inline ? styles.containerInline : ''}`}
         role="dialog"
         aria-label="Tag Picker"
       >
         <div className={styles.header}>
-          <span className={styles.searchIcon}>🏷️</span>
+          <SearchIcon />
           <input
             ref={inputRef}
             type="text"
@@ -163,14 +185,6 @@ export function TagPicker({
               setHighlightIndex(0);
             }}
           />
-          <button
-            type="button"
-            className={styles.closeButton}
-            onClick={onClose}
-            aria-label="Close Tag Picker"
-          >
-            ✕
-          </button>
         </div>
 
         <div className={styles.tagList}>
@@ -189,10 +203,7 @@ export function TagPicker({
                     }`}
                     onClick={() => handleTagClick(tag)}
                   >
-                    <span
-                      className={styles.tagColorDot}
-                      style={{ background: tag.color ?? 'var(--tag-gray)' }}
-                    />
+                    <HashMark color={tag.color} />
                     <span className={styles.tagName}>{tag.name}</span>
                     {isSelected && <span className={styles.checkMark}>✓</span>}
                   </button>

@@ -348,6 +348,7 @@
   --detail-menu-gap: 10px;
   --detail-menu-field: 32px;
   --detail-menu-inset: 3px;
+  --detail-menu-tag: 210px;         /* inside the tag pop-up */
   --lift-scale: 1.02;               /* drag ghost scale */
   --scheduler-gutter-width: 56px;   /* hour label gutter in scheduler */
   --stagger-max-rows: 7;            /* cap on row entrance stagger */
