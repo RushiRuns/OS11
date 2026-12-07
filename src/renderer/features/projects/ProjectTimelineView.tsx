@@ -10,6 +10,10 @@ import styles from './ProjectTimelineView.module.css';
 
 type ZoomLevel = 'day' | 'week' | 'month' | 'quarter';
 
+// Keep these equal to --timeline-row-height and --timeline-names-width in tokens.css
+const ROW_HEIGHT = 38;
+const NAMES_WIDTH = 262;
+
 interface ProjectTimelineViewProps {
   project: Project;
   tasks: Task[];
@@ -75,13 +79,17 @@ export function ProjectTimelineView({
 
   // Generate date tick columns
   const dateTicks = useMemo(() => {
-    const ticks: { dateStr: string; label: string; isToday: boolean; left: number }[] = [];
+    const ticks: { dateStr: string; month: string; label: string; isToday: boolean; left: number }[] = [];
     const curr = new Date(startDate);
 
     for (let i = 0; i < totalDays; i++) {
       const dateStr = toISODateOnly(curr);
       const isToday = dateStr === today;
-      let label = `${curr.getMonth() + 1}/${curr.getDate()}`;
+      let label = `${curr.getDate()}`;
+      let month = '';
+      if ((zoom === 'day' || zoom === 'week') && (i === 0 || curr.getDate() === 1)) {
+        month = curr.toLocaleDateString('default', { month: 'short' });
+      }
 
       if (zoom === 'month') {
         if (curr.getDate() === 1) {
@@ -99,6 +107,7 @@ export function ProjectTimelineView({
 
       ticks.push({
         dateStr,
+        month,
         label,
         isToday,
         left: i * dayWidth,
@@ -126,8 +135,8 @@ export function ProjectTimelineView({
       const offsetDays = getDayOffset(taskDate);
       const spanDays = Math.max(1, Math.ceil((task.estimated_minutes || 60) / 480)); // 8h workday
       const left = Math.max(0, offsetDays * dayWidth);
-      const width = Math.max(40, spanDays * dayWidth);
-      const top = idx * 44;
+      const width = Math.max(12, spanDays * dayWidth);
+      const top = idx * ROW_HEIGHT;
 
       return {
         task,
@@ -155,9 +164,9 @@ export function ProjectTimelineView({
         // Curve from end of source task to start of target task
         lines.push({
           x1: source.left + source.width,
-          y1: source.top + 22,
+          y1: source.top + ROW_HEIGHT / 2,
           x2: target.left,
-          y2: target.top + 22,
+          y2: target.top + ROW_HEIGHT / 2,
         });
       }
     }
@@ -193,25 +202,16 @@ export function ProjectTimelineView({
     <div className={styles.timelineContainer}>
       {/* Zoom controls toolbar */}
       <div className={styles.toolbar}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'bold', color: 'var(--text-secondary)' }}>
-            Gantt Timeline
-          </span>
-          <span style={{ fontSize: '11px', color: 'var(--text-tertiary)' }}>
-            (Drag task bars horizontally to reschedule due dates)
-          </span>
-        </div>
+        <span>Drag a bar to change its due date</span>
 
-        <div className={styles.zoomButtons}>
-          <span style={{ fontSize: '11px', color: 'var(--text-tertiary)', marginRight: '4px' }}>
-            Zoom:
-          </span>
+        <div className={styles.zoomButtons} role="group" aria-label="Zoom">
           {(['day', 'week', 'month', 'quarter'] as ZoomLevel[]).map((level) => (
             <button
               key={level}
               type="button"
               className={`${styles.zoomBtn} ${zoom === level ? styles.zoomBtnActive : ''}`}
               onClick={() => setZoom(level)}
+              aria-pressed={zoom === level}
             >
               {level.charAt(0).toUpperCase() + level.slice(1)}
             </button>
@@ -222,7 +222,7 @@ export function ProjectTimelineView({
       {/* Main Scrollable Canvas */}
       <div className={styles.scrollCanvas}>
         {/* Header with Date Ticks */}
-        <div className={styles.headerRow} style={{ width: canvasWidth + 200 }}>
+        <div className={styles.headerRow} style={{ width: canvasWidth + NAMES_WIDTH }}>
           <div className={styles.leftGutterHeader}>Task</div>
           <div className={styles.dateTicksHeader} style={{ width: canvasWidth }}>
             {dateTicks.map((tick, i) => (
@@ -231,6 +231,7 @@ export function ProjectTimelineView({
                 className={`${styles.dateTick} ${tick.isToday ? styles.dateTickToday : ''}`}
                 style={{ width: dayWidth, left: tick.left }}
               >
+                {tick.month && <span className={styles.tickMonth}>{tick.month}</span>}
                 {tick.label}
               </div>
             ))}
@@ -239,13 +240,8 @@ export function ProjectTimelineView({
 
         {/* Milestones Row */}
         {milestones.length > 0 && (
-          <div className={styles.milestoneRow} style={{ width: canvasWidth + 200 }}>
-            <div
-              className={styles.leftGutterHeader}
-              style={{ height: '100%', display: 'flex', alignItems: 'center' }}
-            >
-              Milestones (◆)
-            </div>
+          <div className={styles.milestoneRow} style={{ width: canvasWidth + NAMES_WIDTH }}>
+            <div className={styles.milestoneLabel}>Milestones</div>
             <div style={{ position: 'relative', width: canvasWidth, height: '100%' }}>
               {milestones.map((m) => {
                 const offset = getDayOffset(m.due_date);
@@ -272,19 +268,16 @@ export function ProjectTimelineView({
         )}
 
         {/* Task Rows & Timeline Body */}
-        <div className={styles.chartBody} style={{ width: canvasWidth + 200 }}>
+        <div className={styles.chartBody} style={{ width: canvasWidth + NAMES_WIDTH }}>
           {/* Left Gutter: Task Names */}
           <div className={styles.leftGutterColumn}>
             {tasks.map((task) => (
               <div
                 key={task.id}
-                className={styles.taskLabelCell}
+                className={`${styles.taskLabelCell} ${task.is_completed === 1 ? styles.taskLabelDone : ''} ${
+                  selectedTaskId === task.id ? styles.taskLabelSelected : ''
+                }`}
                 onClick={() => onSelectTask(task)}
-                style={{
-                  cursor: 'pointer',
-                  backgroundColor:
-                    selectedTaskId === task.id ? 'var(--surface-selected)' : undefined,
-                }}
                 title={capitalizeFirstLetter(task.title)}
               >
                 {capitalizeFirstLetter(task.title)}
@@ -298,7 +291,7 @@ export function ProjectTimelineView({
             {todayLeft !== null && <div className={styles.todayLine} style={{ left: todayLeft }} />}
 
             {/* SVG Dependency Overlay */}
-            <svg className={styles.dependencySvgOverlay} style={{ width: canvasWidth, height: tasks.length * 44 }}>
+            <svg className={styles.dependencySvgOverlay} style={{ width: canvasWidth, height: tasks.length * ROW_HEIGHT }}>
               {dependencyLines.map((line, i) => (
                 <path
                   key={i}
@@ -318,7 +311,7 @@ export function ProjectTimelineView({
                   <div
                     className={`${styles.taskBar} ${isDone ? styles.taskBarCompleted : ''} ${
                       isOverdue ? styles.taskBarOverdue : ''
-                    }`}
+                    } ${task.due_date ? '' : styles.taskBarUndated}`}
                     style={{
                       left,
                       width,
@@ -327,9 +320,7 @@ export function ProjectTimelineView({
                     onMouseDown={(e) => handleBarMouseDown(e, task)}
                     onClick={() => onSelectTask(task)}
                     title={`${capitalizeFirstLetter(task.title)} (Due: ${task.due_date || 'None'})`}
-                  >
-                    <span>{capitalizeFirstLetter(task.title)}</span>
-                  </div>
+                  />
                 </div>
               );
             })}

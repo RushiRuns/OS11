@@ -64,7 +64,7 @@ describe('Project timeline', () => {
 
   const todayTicks = (tree: unknown) => withClass(tree, timelineStyles.dateTickToday).map(textOf);
 
-  /** Where the column labelled "month/day" starts. */
+  /** Where the column labelled with this day of the month starts. */
   const tickLeft = (tree: unknown, label: string): number =>
     withClass(tree, timelineStyles.dateTick).find((el) => textOf(el) === label)!.props.style.left;
 
@@ -79,7 +79,7 @@ describe('Project timeline', () => {
   it('highlights the column for today', () => {
     useIndiaTime(MID_MORNING);
 
-    expect(todayTicks(render([]).tree)).toEqual(['11/25']);
+    expect(todayTicks(render([]).tree)).toEqual(['25']);
   });
 
   it('draws the today line in the column for today just after midnight', () => {
@@ -87,17 +87,17 @@ describe('Project timeline', () => {
     const view = render([]);
 
     const [line] = withClass(view.tree, timelineStyles.todayLine);
-    expect(line!.props.style.left).toBe(tickLeft(view.tree, '11/25') + 16);
+    expect(line!.props.style.left).toBe(tickLeft(view.tree, '25') + 16);
   });
 
   it('moves the highlight when midnight passes while it is open', () => {
     useIndiaTime('2026-11-25T18:29:00.000Z', { timers: true }); // 23:59 on the 25th
     const view = render([]);
-    expect(todayTicks(view.tree)).toEqual(['11/25']);
+    expect(todayTicks(view.tree)).toEqual(['25']);
 
     vi.advanceTimersByTime(2 * 60 * 1000);
 
-    expect(todayTicks(view.tree)).toEqual(['11/26']);
+    expect(todayTicks(view.tree)).toEqual(['26']);
     view.unmount();
   });
 
@@ -129,7 +129,7 @@ describe('Project timeline', () => {
     process.env.TZ = 'America/New_York';
     const view = render([task({ due_date: '2026-11-28' })]);
 
-    expect(barFor(view.tree).props.style.left).toBe(tickLeft(view.tree, '11/28'));
+    expect(barFor(view.tree).props.style.left).toBe(tickLeft(view.tree, '28'));
   });
 });
 

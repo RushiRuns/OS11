@@ -414,6 +414,8 @@
   --board-column-width: 244px; /* Four columns fill a 1340px window */
   --board-card-padding: 10px;
   --board-card-radius: 10px;
+  --timeline-row-height: 38px; /* ProjectTimelineView.tsx uses the same two numbers */
+  --timeline-names-width: 262px;
 
   /* "New task" bar */
   --new-task-bar-height: 52px;
