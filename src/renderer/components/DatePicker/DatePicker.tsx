@@ -182,14 +182,16 @@ export function DatePicker({
     'July', 'August', 'September', 'October', 'November', 'December',
   ];
 
+  // The pop-up is moved up or left as far as it needs to stay inside the window
+  const cardHeight = onSelectBucket ? 450 : 385;
   const cardStyle: React.CSSProperties = position
     ? {
-        top: Math.min(position.y, window.innerHeight - 380),
-        left: Math.min(position.x, window.innerWidth - 300),
+        top: Math.max(8, Math.min(position.y, window.innerHeight - cardHeight)),
+        left: Math.min(position.x, window.innerWidth - 272),
       }
     : {
-        top: '20%',
-        left: 'calc(50% - 140px)',
+        top: '15%',
+        left: 'calc(50% - 132px)',
       };
 
   return (
@@ -204,24 +206,17 @@ export function DatePicker({
       >
         {/* NLP Input Bar */}
         <div className={styles.nlpInputRow}>
-          <span className={styles.nlpIcon}>📅</span>
           <input
             type="text"
             className={styles.nlpInput}
-            placeholder="Type 'tomorrow', 'next Friday'..."
+            placeholder="Type a date, like “next Friday”"
+            aria-label="Type a date"
             value={nlpInput}
             onChange={handleNlpChange}
             onKeyDown={handleNlpKeyDown}
             autoFocus
           />
         </div>
-
-        {/* Bucket Chips */}
-        {onSelectBucket && (
-          <div style={{ marginBottom: 'var(--space-2, 8px)' }}>
-            <BucketChips currentBucket={initialBucket} onSelectBucket={handleBucketSelect} />
-          </div>
-        )}
 
         {/* Quick Options */}
         <div className={styles.quickOptions}>
@@ -232,24 +227,27 @@ export function DatePicker({
             Tomorrow
           </button>
           <button type="button" className={styles.quickBtn} onClick={handleNextWeek}>
-            Next Week
-          </button>
-          <button type="button" className={styles.quickBtn} onClick={handleNoDate}>
-            No Date
+            Next week
           </button>
         </div>
 
         {/* Month Navigation */}
         <div className={styles.calendarNav}>
-          <button type="button" className={styles.navArrow} onClick={prevMonth} aria-label="Previous month">
-            ◀
-          </button>
           <span className={styles.monthLabel}>
             {monthNames[viewMonth]} {viewYear}
           </span>
-          <button type="button" className={styles.navArrow} onClick={nextMonth} aria-label="Next month">
-            ▶
-          </button>
+          <span className={styles.arrows}>
+            <button type="button" className={styles.navArrow} onClick={prevMonth} aria-label="Previous month">
+              <svg className={styles.arrowIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+            </button>
+            <button type="button" className={styles.navArrow} onClick={nextMonth} aria-label="Next month">
+              <svg className={styles.arrowIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </button>
+          </span>
         </div>
 
         {/* Weekdays */}
@@ -274,6 +272,7 @@ export function DatePicker({
                 } ${isSelected ? styles.dayCellSelected : ''} ${
                   isToday ? styles.dayCellToday : ''
                 }`}
+                aria-pressed={isSelected}
                 onClick={() => handleSelectDate(cell.dateStr)}
               >
                 {cell.day}
@@ -293,6 +292,8 @@ export function DatePicker({
             <span>Time</span>
           </label>
 
+          {allDay && <span className={styles.allDay}>All day</span>}
+
           {!allDay && (
             <select
               className={styles.timeSelect}
@@ -307,6 +308,20 @@ export function DatePicker({
               <option value="20:00:00">8:00 PM</option>
             </select>
           )}
+        </div>
+
+        {/* Without a day: the two buckets, then no date at all */}
+        <div className={styles.lines}>
+          {onSelectBucket && (
+            <BucketChips currentBucket={initialBucket} onSelectBucket={handleBucketSelect} />
+          )}
+          <button type="button" className={styles.line} onClick={handleNoDate}>
+            <svg className={styles.lineIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="2" />
+              <path d="M16 2v4M8 2v4M3 10h18M10 14l4 4M14 14l-4 4" />
+            </svg>
+            <span>No date</span>
+          </button>
         </div>
       </div>
     </div>

@@ -349,6 +349,9 @@
   --detail-menu-field: 32px;
   --detail-menu-inset: 3px;
   --detail-menu-tag: 210px;         /* inside the tag pop-up */
+  --date-picker-width: 262px;
+  --date-picker-row: 28px;          /* a quick button, an arrow and a day */
+  --date-picker-day-width: 30px;
   --lift-scale: 1.02;               /* drag ghost scale */
   --scheduler-gutter-width: 56px;   /* hour label gutter in scheduler */
   --stagger-max-rows: 7;            /* cap on row entrance stagger */

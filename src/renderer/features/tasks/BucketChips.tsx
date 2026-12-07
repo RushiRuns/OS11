@@ -8,16 +8,23 @@ interface BucketChipsProps {
   className?: string;
 }
 
+const ICONS = {
+  anytime: <path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 18l9 5 9-5" />,
+  someday: <path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4" />,
+};
+
+const NAMES = { anytime: 'Anytime', someday: 'Someday' };
+
+/** "Anytime" and "Someday" as lines of a menu. Choosing the one a task is in takes it out again. */
 export function BucketChips({
   currentBucket,
   onSelectBucket,
   className,
 }: BucketChipsProps): React.ReactElement | null {
   const isEnabled = useModuleStore((s) => s.isEnabled);
-  const anytimeEnabled = isEnabled('anytime');
-  const somedayEnabled = isEnabled('someday');
+  const buckets = (['anytime', 'someday'] as const).filter((bucket) => isEnabled(bucket));
 
-  if (!anytimeEnabled && !somedayEnabled) {
+  if (buckets.length === 0) {
     return null;
   }
 
@@ -27,54 +34,24 @@ export function BucketChips({
       role="group"
       aria-label="Bucket selection"
     >
-      {anytimeEnabled && (
+      {buckets.map((bucket) => (
         <button
+          key={bucket}
           type="button"
-          className={`${styles.chip} ${
-            currentBucket === 'anytime' ? styles.chipActiveAnytime : ''
-          }`}
+          className={styles.chip}
           onClick={(e) => {
             e.stopPropagation();
-            onSelectBucket(currentBucket === 'anytime' ? null : 'anytime');
+            onSelectBucket(currentBucket === bucket ? null : bucket);
           }}
-          aria-pressed={currentBucket === 'anytime'}
+          aria-pressed={currentBucket === bucket}
         >
-          <span>⚡</span>
-          <span>Anytime</span>
+          <svg className={styles.icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            {ICONS[bucket]}
+          </svg>
+          <span>{NAMES[bucket]}</span>
+          {currentBucket === bucket && <span className={styles.check}>✓</span>}
         </button>
-      )}
-
-      {somedayEnabled && (
-        <button
-          type="button"
-          className={`${styles.chip} ${
-            currentBucket === 'someday' ? styles.chipActiveSomeday : ''
-          }`}
-          onClick={(e) => {
-            e.stopPropagation();
-            onSelectBucket(currentBucket === 'someday' ? null : 'someday');
-          }}
-          aria-pressed={currentBucket === 'someday'}
-        >
-          <span>💡</span>
-          <span>Someday</span>
-        </button>
-      )}
-
-      {currentBucket && (
-        <button
-          type="button"
-          className={`${styles.chip} ${styles.clearChip}`}
-          onClick={(e) => {
-            e.stopPropagation();
-            onSelectBucket(null);
-          }}
-          aria-label="Clear bucket"
-          title="Clear bucket"
-        >
-          ✕ Clear
-        </button>
-      )}
+      ))}
     </div>
   );
 }
