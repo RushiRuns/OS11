@@ -417,6 +417,7 @@
   --timeline-row-height: 38px; /* ProjectTimelineView.tsx uses the same two numbers */
   --timeline-names-width: 262px;
   --calendar-outside-height: 164px; /* What is above and below a project's month */
+  --table-min-width: 860px; /* A project's table scrolls sideways below this */
 
   /* "New task" bar */
   --new-task-bar-height: 52px;

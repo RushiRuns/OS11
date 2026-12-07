@@ -183,7 +183,9 @@ export function Projects(): React.ReactElement {
 
           {/* Crossfade Animated View Container (< 200ms per Phase 10 spec) */}
           <div
-            className={`${styles.viewWrapper} ${currentView === 'list' ? styles.viewWrapperAboveBar : ''}`}
+            className={`${styles.viewWrapper} ${
+              currentView === 'list' || currentView === 'table' ? styles.viewWrapperAboveBar : ''
+            }`}
           >
             <AnimatePresence mode="wait">
               <motion.div

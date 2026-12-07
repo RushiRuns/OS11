@@ -8,6 +8,9 @@ import { useTagStore } from '../../stores/tagStore.js';
 import { Checkbox } from '../../components/Checkbox/Checkbox.js';
 import { TaskContextMenu, type TaskContextMenuPosition } from '../tasks/TaskContextMenu.js';
 import { EmptyState } from '../../components/EmptyState/EmptyState.js';
+import { InlineTaskCreator } from '../tasks/InlineTaskCreator.js';
+import { CardGlyph } from '../tasks/card-glyphs.js';
+import { formatDueLabel } from '../tasks/due-label.js';
 import styles from './ProjectTableView.module.css';
 import menuStyles from '../lists/ListContextMenu.module.css';
 
@@ -38,34 +41,20 @@ interface ColumnDef {
 const ALL_COLUMNS: ColumnDef[] = [
   { key: 'status', label: 'Status', defaultWidth: 60 },
   { key: 'title', label: 'Title', defaultWidth: 230 },
-  { key: 'due_date', label: 'Due Date', defaultWidth: 145 },
+  { key: 'due_date', label: 'Due date', defaultWidth: 145 },
   { key: 'priority', label: 'Priority', defaultWidth: 110 },
   { key: 'tags', label: 'Tags', defaultWidth: 150 },
-  { key: 'estimated_minutes', label: 'Est. Time', defaultWidth: 90 },
+  { key: 'estimated_minutes', label: 'Est. time', defaultWidth: 90 },
   { key: 'section', label: 'Section', defaultWidth: 130 },
   { key: 'assignee', label: 'Assignee', defaultWidth: 110 },
 ];
 
-function formatDueDate(dueDate?: string | null): string | null {
-  if (!dueDate) return null;
-  const parts = dueDate.split('T')[0].split('-');
-  if (parts.length === 3) {
-    const month = parseInt(parts[1], 10);
-    const day = parseInt(parts[2], 10);
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const monthName = months[month - 1] || parts[1];
-    return `${monthName} ${day}`;
-  }
-  return dueDate;
-}
-
-function isDateOverdue(dueDate?: string | null, isCompleted?: number): boolean {
-  if (!dueDate || isCompleted === 1) return false;
-  const d = new Date(dueDate.split('T')[0] + 'T00:00:00');
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return d.getTime() < today.getTime();
-}
+const PRIORITY_NAMES: Record<number, string> = {
+  1: 'Low',
+  2: 'Medium',
+  3: 'High',
+  4: 'Critical',
+};
 
 export function ProjectTableView({
   project,
@@ -75,7 +64,6 @@ export function ProjectTableView({
   selectedTaskId,
 }: ProjectTableViewProps): React.ReactElement {
   const {
-    createTask,
     updateTask,
     toggleComplete,
     toggleStar,
@@ -97,14 +85,14 @@ export function ProjectTableView({
   });
 
   const [columnWidths, setColumnWidths] = useState<Record<ColumnKey, number>>({
-    status: 60,
-    title: 230,
-    due_date: 145,
-    priority: 110,
-    tags: 150,
-    estimated_minutes: 90,
-    section: 130,
-    assignee: 110,
+    status: 34,
+    title: 0,
+    due_date: 132,
+    priority: 104,
+    tags: 128,
+    estimated_minutes: 82,
+    section: 108,
+    assignee: 80,
   });
 
   const [sortKey, setSortKey] = useState<ColumnKey | null>(null);
@@ -113,10 +101,13 @@ export function ProjectTableView({
   const [pickerPos, setPickerPos] = useState<{ x: number; y: number } | null>(null);
   const [activeResizingKey, setActiveResizingKey] = useState<ColumnKey | null>(null);
 
-  // Quick add row state
-  const [newRowTitle, setNewRowTitle] = useState('');
-  const addRowInputRef = useRef<HTMLInputElement>(null);
   const pickerBtnRef = useRef<HTMLButtonElement>(null);
+
+  // "Columns" goes in the project header, which is on screen by the time this is
+  const [toolSlot, setToolSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setToolSlot(document.getElementById('project-view-tools'));
+  }, []);
   const pickerDropdownRef = useRef<HTMLDivElement>(null);
 
   // Context menu state
@@ -184,7 +175,7 @@ export function ProjectTableView({
     e.preventDefault();
     setActiveResizingKey(key);
     const startX = e.clientX;
-    const startWidth = columnWidths[key];
+    const startWidth = e.currentTarget.parentElement?.offsetWidth || columnWidths[key];
 
     const handleMouseMove = (moveEvent: MouseEvent) => {
       const delta = moveEvent.clientX - startX;
@@ -245,75 +236,38 @@ export function ProjectTableView({
     });
   }, [tasks, sortKey, sortOrder, sectionMap]);
 
-  // Handle fast row creation
-  const handleNewRowKeyDown = async (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      const title = newRowTitle.trim();
-      if (!title) return;
-
-      await createTask({
-        title,
-        project_id: project.id,
-        list_id: 'smart_all',
-        section_id: sections[0]?.id ?? null,
-      });
-      setNewRowTitle('');
-    } else if (e.key === 'Escape') {
-      setNewRowTitle('');
-      (e.target as HTMLInputElement).blur();
-    }
-  };
-
-  // Visible column count for colSpan
-  const visibleColCount = useMemo(
-    () => ALL_COLUMNS.filter((c) => visibleColumns[c.key]).length,
-    [visibleColumns]
-  );
-
-  const completedCount = useMemo(
-    () => tasks.filter((t) => t.is_completed === 1 && t.is_trashed === 0).length,
-    [tasks]
-  );
-
   return (
     <div className={styles.tableContainer}>
-      {/* Table Toolbar */}
-      <div className={styles.tableToolbar}>
-        <div className={styles.toolbarLeft}>
-          <div className={styles.metricsBadge} aria-label="Task summary metrics">
-            <span className={styles.metricsDot} />
-            <span>
-              {sortedTasks.length} {sortedTasks.length === 1 ? 'task' : 'tasks'}
-            </span>
-            <span>•</span>
-            <span>{completedCount} completed</span>
-          </div>
-        </div>
+      <InlineTaskCreator defaultProjectId={project.id} />
 
-        <div className={styles.toolbarActions}>
+      {/* "Columns", shown in the project header */}
+      {toolSlot &&
+        ReactDOM.createPortal(
           <button
             ref={pickerBtnRef}
             type="button"
-            className={styles.toolbarBtn}
+            className={styles.columnsBtn}
             onClick={handleToggleColumnPicker}
             aria-label="Customize columns"
+            title="Columns"
           >
-            <span>⚙</span>
-            <span>Columns ({visibleColCount})</span>
-          </button>
-
-          <button
-            type="button"
-            className={styles.toolbarBtn}
-            onClick={() => addRowInputRef.current?.focus()}
-            aria-label="Add new task row"
-          >
-            <span>＋</span>
-            <span>Add Task</span>
-          </button>
-        </div>
-      </div>
+            <svg
+              width="19"
+              height="19"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <path d="M9 4v16M15 4v16" />
+            </svg>
+          </button>,
+          toolSlot
+        )}
 
       {/* Column Picker Portal */}
       {isColumnPickerOpen &&
@@ -367,18 +321,31 @@ export function ProjectTableView({
                   <th
                     key={col.key}
                     className={styles.th}
-                    style={{ width: columnWidths[col.key] }}
+                    style={{ width: columnWidths[col.key] || undefined }}
                   >
                     <div
                       className={styles.thContent}
                       onClick={() => handleSort(col.key)}
                       title={`Sort by ${col.label}`}
                     >
-                      <span>{col.label}</span>
+                      <span className={col.key === 'status' ? styles.hiddenLabel : undefined}>
+                        {col.label}
+                      </span>
                       {isSorted && (
-                        <span className={styles.sortArrow}>
-                          {sortOrder === 'asc' ? '▲' : '▼'}
-                        </span>
+                        <svg
+                          className={styles.sortArrow}
+                          width="11"
+                          height="11"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.4"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <polyline points={sortOrder === 'asc' ? '6 15 12 9 18 15' : '6 9 12 15 18 9'} />
+                        </svg>
                       )}
                     </div>
                     <div
@@ -398,7 +365,9 @@ export function ProjectTableView({
               const isSelected = selectedTaskId === task.id;
               const isCompleted = task.is_completed === 1;
               const tags = getTagsForTask(task.id);
-              const overdue = isDateOverdue(task.due_date, task.is_completed);
+              const due = formatDueLabel(task.due_date, task.due_time, task.all_day);
+              const overdue = Boolean(due?.isOverdue) && !isCompleted;
+              const sectionName = task.section_id ? sectionMap.get(task.section_id) : undefined;
 
               return (
                 <tr
@@ -420,13 +389,16 @@ export function ProjectTableView({
                   {/* Status Checkbox */}
                   {visibleColumns.status && (
                     <td
-                      className={styles.tdCenter}
+                      className={styles.tdCheck}
                       onClick={(e) => e.stopPropagation()}
                     >
                       <div className={styles.checkboxWrap}>
                         <Checkbox
                           checked={isCompleted}
                           onChange={() => toggleComplete(task.id)}
+                          ariaLabel={`Mark "${task.title}" as ${isCompleted ? 'incomplete' : 'complete'}`}
+                          shape="circle"
+                          size={16}
                         />
                       </div>
                     </td>
@@ -458,48 +430,56 @@ export function ProjectTableView({
                   {/* Due Date */}
                   {visibleColumns.due_date && (
                     <td className={styles.td} onClick={(e) => e.stopPropagation()}>
-                      <input
-                        type="date"
-                        className={`${styles.datePickerInput} ${
-                          overdue ? styles.overdueChip : ''
-                        }`}
-                        value={task.due_date ?? ''}
-                        onChange={(e) =>
-                          updateTask({ id: task.id, due_date: e.target.value || null })
-                        }
-                        title={
-                          overdue
-                            ? `Overdue (${formatDueDate(task.due_date)})`
-                            : formatDueDate(task.due_date) || 'Set due date'
-                        }
-                      />
+                      <div className={styles.field}>
+                        <input
+                          type="date"
+                          className={styles.fieldInput}
+                          value={task.due_date ?? ''}
+                          onChange={(e) =>
+                            updateTask({ id: task.id, due_date: e.target.value || null })
+                          }
+                          onClick={(e) => e.currentTarget.showPicker?.()}
+                          aria-label="Due date"
+                          title={overdue ? 'Overdue' : 'Set due date'}
+                        />
+                        <span className={`${styles.fieldText} ${overdue ? styles.overdue : ''}`}>
+                          {due ? due.label : <span className={styles.none}>—</span>}
+                        </span>
+                      </div>
                     </td>
                   )}
 
                   {/* Priority Pill Select */}
                   {visibleColumns.priority && (
                     <td className={styles.td} onClick={(e) => e.stopPropagation()}>
-                      <div
-                        className={`${styles.priorityPill} ${
-                          task.priority > 0 ? styles[`priorityPill${task.priority}`] : ''
-                        }`}
-                        title="Change priority"
-                      >
-                        {task.priority > 0 && <span className={styles.priorityDot} />}
+                      <div className={styles.field}>
                         <select
-                          className={styles.prioritySelect}
+                          className={styles.fieldInput}
                           value={task.priority}
                           onChange={(e) =>
                             updateTask({ id: task.id, priority: Number(e.target.value) })
                           }
                           aria-label="Task priority"
+                          title="Change priority"
                         >
-                          <option value="0">— None</option>
+                          <option value="0">None</option>
                           <option value="1">Low</option>
-                          <option value="2">Med</option>
+                          <option value="2">Medium</option>
                           <option value="3">High</option>
                           <option value="4">Critical</option>
                         </select>
+                        <span className={styles.fieldText}>
+                          {task.priority > 0 ? (
+                            <span className={styles.priority}>
+                              <span className={styles[`priorityFlag${task.priority}`]}>
+                                <CardGlyph name="flag" />
+                              </span>
+                              {PRIORITY_NAMES[task.priority]}
+                            </span>
+                          ) : (
+                            <span className={styles.none}>—</span>
+                          )}
+                        </span>
                       </div>
                     </td>
                   )}
@@ -510,18 +490,16 @@ export function ProjectTableView({
                       <div className={styles.tagsWrap}>
                         {tags.length > 0 ? (
                           tags.map((tg) => (
-                            <span key={tg.id} className={styles.tagPill} title={tg.name}>
-                              {tg.color && (
-                                <span
-                                  className={styles.tagDot}
-                                  style={{ backgroundColor: tg.color }}
-                                />
-                              )}
-                              #{tg.name}
+                            <span key={tg.id} className={styles.tag} title={tg.name}>
+                              {/* The colour is the tag's own, saved with it */}
+                              <span className={styles.tagHash} style={{ color: tg.color ?? 'var(--tag-gray)' }}>
+                                #
+                              </span>
+                              {tg.name}
                             </span>
                           ))
                         ) : (
-                          <span className={styles.emptyPill}>—</span>
+                          <span className={styles.none}>—</span>
                         )}
                       </div>
                     </td>
@@ -530,51 +508,65 @@ export function ProjectTableView({
                   {/* Estimated Minutes */}
                   {visibleColumns.estimated_minutes && (
                     <td className={styles.td} onClick={(e) => e.stopPropagation()}>
-                      <input
-                        type="number"
-                        min="0"
-                        className={styles.numberInput}
-                        defaultValue={task.estimated_minutes ?? ''}
-                        placeholder="—"
-                        title="Estimated minutes"
-                        onBlur={(e) => {
-                          const val = e.target.value ? Number(e.target.value) : null;
-                          if (val !== task.estimated_minutes) {
-                            updateTask({ id: task.id, estimated_minutes: val });
-                          }
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-                        }}
-                      />
+                      <div className={styles.field}>
+                        <input
+                          type="number"
+                          min="0"
+                          className={styles.fieldInput}
+                          defaultValue={task.estimated_minutes ?? ''}
+                          title="Estimated minutes"
+                          aria-label="Estimated minutes"
+                          onBlur={(e) => {
+                            const val = e.target.value ? Number(e.target.value) : null;
+                            if (val !== task.estimated_minutes) {
+                              updateTask({ id: task.id, estimated_minutes: val });
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                          }}
+                        />
+                        <span className={styles.fieldText}>
+                          {task.estimated_minutes ? (
+                            `${task.estimated_minutes} min`
+                          ) : (
+                            <span className={styles.none}>—</span>
+                          )}
+                        </span>
+                      </div>
                     </td>
                   )}
 
                   {/* Section */}
                   {visibleColumns.section && (
                     <td className={styles.td} onClick={(e) => e.stopPropagation()}>
-                      <select
-                        className={styles.sectionSelect}
-                        value={task.section_id ?? ''}
-                        onChange={(e) =>
-                          updateTask({ id: task.id, section_id: e.target.value || null })
-                        }
-                        aria-label="Task section"
-                      >
-                        <option value="">(None)</option>
-                        {sections.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name}
-                          </option>
-                        ))}
-                      </select>
+                      <div className={styles.field}>
+                        <select
+                          className={styles.fieldInput}
+                          value={task.section_id ?? ''}
+                          onChange={(e) =>
+                            updateTask({ id: task.id, section_id: e.target.value || null })
+                          }
+                          aria-label="Task section"
+                        >
+                          <option value="">None</option>
+                          {sections.map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {s.name}
+                            </option>
+                          ))}
+                        </select>
+                        <span className={styles.fieldText}>
+                          {sectionName ?? <span className={styles.none}>—</span>}
+                        </span>
+                      </div>
                     </td>
                   )}
 
                   {/* Assignee */}
                   {visibleColumns.assignee && (
                     <td className={styles.td}>
-                      <span style={{ color: 'var(--text-tertiary)', fontSize: '11px' }}>
+                      <span>
                         {task.assignee_device_id ? `Device ${task.assignee_device_id}` : 'Local'}
                       </span>
                     </td>
@@ -582,27 +574,6 @@ export function ProjectTableView({
                 </tr>
               );
             })}
-
-            {/* Persistent Inline Add Row */}
-            <tr className={styles.addRow}>
-              <td className={styles.tdCenter}>
-                <span className={styles.addIcon} aria-hidden="true">
-                  ＋
-                </span>
-              </td>
-              <td colSpan={Math.max(1, visibleColCount - 1)}>
-                <input
-                  ref={addRowInputRef}
-                  type="text"
-                  className={styles.addRowInput}
-                  placeholder="＋ New task... (Press Enter to save)"
-                  aria-label="Create new task in table"
-                  value={newRowTitle}
-                  onChange={(e) => setNewRowTitle(e.target.value)}
-                  onKeyDown={handleNewRowKeyDown}
-                />
-              </td>
-            </tr>
           </tbody>
         </table>
 
@@ -611,7 +582,7 @@ export function ProjectTableView({
           <div className={styles.emptyStateContainer}>
             <EmptyState
               title="No tasks in this table yet"
-              description="Type a task name in the row above and press Enter to quickly add your first task."
+              description="Use New task below to add the first one."
             />
           </div>
         )}

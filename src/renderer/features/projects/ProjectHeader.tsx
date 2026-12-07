@@ -165,7 +165,14 @@ export function ProjectHeader({
               </span>
             )}
           </div>
-          {project.description && <p className={styles.description}>{project.description}</p>}
+          {currentView === 'table' ? (
+            <p className={styles.description}>
+              {tasks.length} {tasks.length === 1 ? 'task' : 'tasks'} ·{' '}
+              {tasks.filter((task) => task.is_completed === 1).length} completed
+            </p>
+          ) : (
+            project.description && <p className={styles.description}>{project.description}</p>
+          )}
         </div>
 
         {/* Header Controls: View Cycle Button to the left of the Three-Dot Menu */}
@@ -244,6 +251,8 @@ export function ProjectHeader({
             onViewChange={onViewChange}
             onUpdateViews={onUpdateViews}
           />
+
+          {currentView === 'table' && <span id="project-view-tools" className={styles.viewToolSlot} />}
 
           <button
             ref={menuTriggerRef}

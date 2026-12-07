@@ -1,95 +1,281 @@
 .tableContainer {
+  flex: 1;
+  min-height: 0;
+  margin-top: var(--space-3);
   display: flex;
   flex-direction: column;
-  background-color: var(--surface-base);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  overflow: hidden;
-  height: calc(100vh - 220px);
-  min-height: 500px;
 }
 
-/* Toolbar */
-.tableToolbar {
-  padding: var(--space-2) var(--space-4);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--border-subtle);
-  background-color: var(--surface-raised);
-  gap: var(--space-3);
+.scrollWrap {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.table {
+  width: 100%;
+  min-width: var(--table-min-width);
+  border-collapse: separate; /* So the line under the names stays when rows scroll */
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: var(--text-base);
+  text-align: left;
+}
+
+/* Column names */
+.th {
+  box-sizing: border-box;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 0 var(--space-2);
+  border-bottom: 1px solid var(--border-default);
+  background-color: var(--surface-base);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text-tertiary);
+  white-space: nowrap;
   user-select: none;
 }
 
-.toolbarLeft {
+.th:first-child {
+  padding-left: 0;
+}
+
+.thContent {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
+  height: var(--space-8);
+  overflow: hidden;
+  cursor: pointer;
 }
 
-.metricsBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 8px;
-  background-color: var(--surface-hover);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-full);
-  font-size: var(--text-xs);
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--weight-medium);
+.thContent:hover {
+  color: var(--text-primary);
 }
 
-.metricsDot {
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-full);
+.hiddenLabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.sortArrow {
+  flex-shrink: 0;
+}
+
+.resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  width: var(--space-1);
+  cursor: col-resize;
+  user-select: none;
+}
+
+.resizer:hover,
+.resizerActive {
   background-color: var(--accent);
 }
 
-.toolbarActions {
+/* Rows and cells */
+.tr {
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.tr:hover {
+  background-color: var(--surface-hover);
+}
+
+.tr.trSelected {
+  background-color: var(--surface-selected);
+}
+
+.td,
+.tdCheck {
+  box-sizing: border-box;
+  height: var(--space-10);
+  padding: 0 var(--space-2);
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+.tdCheck {
+  padding-left: 0;
+}
+
+.trCompleted .td {
+  color: var(--text-tertiary);
+}
+
+.checkboxWrap {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  position: relative;
 }
 
-.toolbarBtn {
+/* The name, editable where it stands */
+.inlineInput {
+  box-sizing: border-box;
+  width: calc(100% + 2 * var(--space-1));
+  margin: 0 calc(-1 * var(--space-1));
+  padding: var(--space-0-5) var(--space-1);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: var(--text-base);
+  color: var(--text-primary);
+  text-overflow: ellipsis;
+  outline: none;
+}
+
+.inlineInput:focus {
+  background-color: var(--surface-base);
+  border-color: var(--accent);
+}
+
+.titleCompleted {
+  color: var(--text-tertiary);
+  text-decoration: line-through;
+}
+
+/* A value shown as words. Its box lies on top, unseen until the keyboard or a click needs it */
+.field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--space-7);
+}
+
+.fieldInput {
+  box-sizing: border-box;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0 var(--space-0-5);
+  background-color: var(--surface-base);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: var(--text-base);
+  color: var(--text-primary);
+  cursor: pointer;
+  outline: none;
+  opacity: 0;
+}
+
+.fieldInput:focus-visible {
+  opacity: 1;
+}
+
+.fieldInput:focus-visible + .fieldText {
+  visibility: hidden;
+}
+
+.fieldText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.none {
+  color: var(--text-tertiary);
+}
+
+.overdue {
+  color: var(--card-overdue);
+  font-weight: var(--weight-medium);
+}
+
+.priority {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  background-color: var(--surface-base);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+  gap: var(--space-1);
 }
 
-.toolbarBtn:hover {
-  color: var(--text-primary);
+.priorityFlag1,
+.priorityFlag2,
+.priorityFlag3,
+.priorityFlag4 {
+  display: inline-flex;
+}
+
+.priorityFlag1 {
+  color: var(--priority-low);
+}
+
+.priorityFlag2 {
+  color: var(--priority-medium);
+}
+
+.priorityFlag3 {
+  color: var(--priority-high);
+}
+
+.priorityFlag4 {
+  color: var(--priority-critical);
+}
+
+.tagsWrap {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tag {
+  margin-right: var(--space-2);
+}
+
+.tagHash {
+  margin-right: var(--space-px);
+  font-weight: var(--weight-semibold);
+}
+
+/* "Columns" in the project header, and its list */
+.columnsBtn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--view-tool-width);
+  height: var(--view-tool-height);
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: var(--view-tool-radius);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.columnsBtn:hover {
   background-color: var(--surface-hover);
-  border-color: var(--border-strong, rgba(0, 0, 0, 0.15));
+  color: var(--text-primary);
 }
 
 .columnPickerPopover {
   position: fixed;
   z-index: 1000;
-  background-color: var(--surface-overlay, #ffffff);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
-  padding: var(--space-2);
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-0-5);
   min-width: 170px;
-  animation: fadeIn 100ms var(--ease-out, ease-out);
+  padding: var(--space-1);
+  background-color: var(--surface-overlay);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  animation: fadeIn 100ms var(--ease-out);
 }
 
 @keyframes fadeIn {
@@ -107,12 +293,11 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: var(--text-xs);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-base);
   color: var(--text-primary);
   cursor: pointer;
-  padding: 4px 8px;
-  border-radius: var(--radius-sm);
-  transition: background-color var(--transition-fast);
   user-select: none;
 }
 
@@ -120,385 +305,13 @@
   background-color: var(--surface-hover);
 }
 
-/* Scroll Wrapper & Table */
-.scrollWrap {
-  flex: 1;
-  overflow: auto;
+.columnPickerItem input {
+  accent-color: var(--accent);
 }
 
-.table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--text-xs);
-  text-align: left;
-  table-layout: fixed;
-}
-
-/* Header */
-.th {
-  background-color: var(--surface-raised);
-  color: var(--text-secondary);
-  font-weight: var(--weight-semibold);
-  font-size: 11px;
-  letter-spacing: 0.02em;
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--border-subtle);
-  border-right: 1px solid var(--border-subtle);
-  user-select: none;
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  white-space: nowrap;
-  box-sizing: border-box;
-}
-
-.thContent {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  cursor: pointer;
-  gap: 4px;
-}
-
-.thContent:hover {
-  color: var(--text-primary);
-}
-
-.sortArrow {
-  font-size: 10px;
-  color: var(--accent);
-}
-
-.resizer {
-  position: absolute;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  width: 5px;
-  cursor: col-resize;
-  user-select: none;
-  z-index: 6;
-}
-
-.resizer:hover,
-.resizerActive {
-  background-color: var(--accent);
-}
-
-/* Rows & Cells */
-.tr {
-  border-bottom: 1px solid var(--border-subtle);
-  height: 38px;
-  transition: background-color var(--transition-fast), opacity var(--transition-fast);
-  cursor: pointer;
-}
-
-.tr:hover {
-  background-color: var(--surface-hover);
-}
-
-.trSelected {
-  background-color: var(--surface-selected) !important;
-}
-
-.trCompleted {
-  opacity: 0.6;
-}
-
-.td {
-  padding: 4px var(--space-3);
-  border-right: 1px solid var(--border-subtle);
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  vertical-align: middle;
-  box-sizing: border-box;
-}
-
-.tdCenter {
-  composes: td;
-  text-align: center;
-  padding: 4px 6px;
-  width: 44px;
-}
-
-/* Checkbox inside table */
-.checkboxWrap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* Inline Title input */
-.inlineInput {
-  width: 100%;
-  background: transparent;
-  border: 1px solid transparent;
-  padding: 4px 6px;
-  border-radius: var(--radius-sm);
-  color: var(--text-primary);
-  font-size: var(--text-xs);
-  outline: none;
-  font-family: inherit;
-  box-sizing: border-box;
-  transition: border-color var(--transition-fast), background-color var(--transition-fast);
-}
-
-.inlineInput:hover {
-  border-color: var(--border-subtle);
-}
-
-.inlineInput:focus {
-  background-color: var(--surface-base);
-  border-color: var(--accent);
-}
-
-.titleCompleted {
-  text-decoration: line-through;
-  color: var(--text-tertiary);
-}
-
-/* Priority Cell */
-.priorityPill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 7px;
-  border-radius: var(--radius-full);
-  font-size: 11px;
-  font-weight: var(--weight-medium);
-  border: 1px solid var(--border-subtle);
-  background-color: var(--surface-hover);
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast);
-  user-select: none;
-}
-
-.priorityPill:hover {
-  border-color: var(--border-strong, rgba(0, 0, 0, 0.2));
-}
-
-.priorityDot {
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-full);
-  flex-shrink: 0;
-}
-
-.priorityPill1 .priorityDot {
-  background-color: var(--priority-low);
-}
-
-.priorityPill2 .priorityDot {
-  background-color: var(--priority-medium);
-}
-
-.priorityPill3 .priorityDot {
-  background-color: var(--priority-high);
-}
-
-.priorityPill4 .priorityDot {
-  background-color: var(--priority-critical);
-}
-
-.prioritySelect {
-  background: transparent;
-  border: none;
-  font-size: 11px;
-  font-weight: var(--weight-medium);
-  color: inherit;
-  cursor: pointer;
-  outline: none;
-  padding: 0;
-}
-
-.prioritySelect option {
-  background-color: var(--surface-base);
-  color: var(--text-primary);
-}
-
-/* Due Date Cell */
-.dueChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 6px;
-  border-radius: var(--radius-xs);
-  background-color: var(--surface-hover);
-  color: var(--text-secondary);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  border: 1px solid transparent;
-  transition: border-color var(--transition-fast);
-}
-
-.dueChip:hover {
-  border-color: var(--border-subtle);
-}
-
-.overdueChip {
-  background-color: var(--color-danger-muted);
-  color: var(--color-danger);
-  font-weight: var(--weight-medium);
-}
-
-.datePickerInput {
-  background: transparent;
-  border: 1px solid transparent;
-  padding: 2px 4px;
-  border-radius: var(--radius-xs);
-  font-size: 11px;
-  color: var(--text-secondary);
-  cursor: pointer;
-  outline: none;
-  font-family: inherit;
-}
-
-.datePickerInput:hover {
-  background-color: var(--surface-hover);
-  border-color: var(--border-subtle);
-}
-
-.datePickerInput:focus {
-  border-color: var(--accent);
-  background-color: var(--surface-base);
-  color: var(--text-primary);
-}
-
-/* Tags Cell */
-.tagsWrap {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  flex-wrap: nowrap;
-  overflow: hidden;
-}
-
-.tagPill {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 10px;
-  padding: 1px 5px;
-  border-radius: var(--radius-xs);
-  background-color: var(--surface-hover);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-  max-width: 90px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.tagDot {
-  width: 5px;
-  height: 5px;
-  border-radius: var(--radius-full);
-  flex-shrink: 0;
-}
-
-.emptyPill {
-  color: var(--text-tertiary);
-  font-size: 11px;
-}
-
-/* Section Cell */
-.sectionSelect {
-  background: transparent;
-  border: 1px solid transparent;
-  padding: 2px 6px;
-  border-radius: var(--radius-xs);
-  color: var(--text-secondary);
-  font-size: 11px;
-  cursor: pointer;
-  outline: none;
-  font-family: inherit;
-  max-width: 100%;
-  transition: border-color var(--transition-fast), background-color var(--transition-fast);
-}
-
-.sectionSelect:hover {
-  background-color: var(--surface-hover);
-  border-color: var(--border-subtle);
-  color: var(--text-primary);
-}
-
-.sectionSelect:focus {
-  background-color: var(--surface-base);
-  border-color: var(--accent);
-  color: var(--text-primary);
-}
-
-.sectionSelect option {
-  background-color: var(--surface-base);
-  color: var(--text-primary);
-}
-
-/* Numeric / Estimate Input */
-.numberInput {
-  width: 60px;
-  background: transparent;
-  border: 1px solid transparent;
-  padding: 2px 4px;
-  border-radius: var(--radius-xs);
-  font-size: 11px;
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-  outline: none;
-  font-family: inherit;
-  box-sizing: border-box;
-}
-
-.numberInput:hover {
-  border-color: var(--border-subtle);
-  background-color: var(--surface-hover);
-}
-
-.numberInput:focus {
-  background-color: var(--surface-base);
-  border-color: var(--accent);
-  color: var(--text-primary);
-}
-
-/* Persistent Add Row */
-.addRow {
-  height: 38px;
-  border-bottom: 1px solid var(--border-subtle);
-  background-color: var(--surface-base);
-}
-
-.addRow:hover {
-  background-color: var(--surface-hover);
-}
-
-.addIcon {
-  font-size: 14px;
-  color: var(--text-tertiary);
-  line-height: 1;
-}
-
-.addRowInput {
-  width: 100%;
-  background: transparent;
-  border: none;
-  padding: 6px 8px;
-  font-size: var(--text-xs);
-  color: var(--text-primary);
-  outline: none;
-  font-family: inherit;
-}
-
-.addRowInput::placeholder {
-  color: var(--text-tertiary);
-}
-
-/* Empty State */
 .emptyStateContainer {
-  padding: var(--space-8) var(--space-4);
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: var(--space-8) var(--space-4);
 }

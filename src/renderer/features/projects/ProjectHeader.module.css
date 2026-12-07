@@ -90,6 +90,11 @@
   justify-content: flex-end;
 }
 
+/* Where a view puts a button of its own */
+.viewToolSlot {
+  display: contents;
+}
+
 /* In the narrowest windows the open search field gives way, so the dots stay beside it */
 @media (max-width: 720px) {
   .headerControls:has(.groupByControl) {
