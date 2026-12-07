@@ -306,13 +306,13 @@ export function AreaView({
         {/* Header */}
         <div className={styles.header}>
           <div className={styles.titleArea}>
-            <span className={styles.icon}>{area.icon || '📁'}</span>
             <h1 className={styles.title}>
+              <span className={styles.icon}>{area.icon || '📁'}</span>
               {area.name}
-              <span className={styles.badge}>
-                {activeLooseTasks.length} {activeLooseTasks.length === 1 ? 'task' : 'tasks'} · {projects.length} {projects.length === 1 ? 'project' : 'projects'}
-              </span>
             </h1>
+            <span className={styles.subtitle}>
+              {`${projects.length} ${projects.length === 1 ? 'project' : 'projects'} · ${activeLooseTasks.length} ${activeLooseTasks.length === 1 ? 'task' : 'tasks'} of its own`}
+            </span>
           </div>
           <div className={styles.headerControls}>
             <ViewSearch
@@ -323,7 +323,7 @@ export function AreaView({
               }}
             />
             <Button
-              variant="primary"
+              variant="ghost"
               size="sm"
               className={styles.newProjectHeaderBtn}
               onClick={() => setIsCreateProjectOpen(true)}

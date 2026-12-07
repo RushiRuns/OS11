@@ -3,87 +3,75 @@
   flex-direction: column;
   height: calc(100% - var(--new-task-bar-height)); /* Ends above the "New task" bar */
   overflow-y: auto;
-  padding: var(--space-6) var(--space-8);
+  padding: 0 var(--view-padding-x) var(--space-6);
   box-sizing: border-box;
   background: transparent;
 }
 
 .header {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: flex-end;
   justify-content: space-between;
-  margin-bottom: var(--space-6);
+  gap: var(--space-2) var(--space-4);
+  margin: var(--view-header-padding-top) 0 var(--view-header-padding-bottom);
+  padding-bottom: var(--view-rule-space);
+  border-bottom: 1px solid var(--border-subtle);
   flex-shrink: 0;
 }
 
 .headerControls {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 100%;
+  margin: 0 calc(-1 * var(--space-2)) calc(-1 * var(--view-tools-drop)) auto;
 }
 
 button.newProjectHeaderBtn {
-  height: 28px;
-  padding: 0 var(--space-3);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  border-radius: var(--radius-md);
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-  transition:
-    background-color var(--transition-fast),
-    box-shadow var(--transition-fast),
-    transform var(--transition-fast);
+  height: var(--view-tool-height);
+  padding: 0 var(--space-2);
+  border-radius: var(--view-tool-radius);
+  font-size: var(--view-sub-size);
+  color: var(--text-secondary);
 }
 
 button.newProjectHeaderBtn:hover:not(:disabled) {
-  background-color: var(--accent-hover);
-  box-shadow: 0 2px 6px var(--accent-muted, rgba(27, 136, 255, 0.25));
-}
-
-button.newProjectHeaderBtn:active:not(:disabled) {
-  background-color: var(--accent-active);
-  transform: scale(0.97);
+  border-color: transparent;
+  color: var(--text-primary);
 }
 
 .titleArea {
   display: flex;
-  align-items: center;
-  gap: var(--space-3);
+  flex-direction: column;
+  gap: var(--view-title-gap);
+  min-width: 0;
 }
 
 .icon {
+  flex-shrink: 0;
   font-size: var(--text-2xl);
-  line-height: 1;
+  font-weight: var(--weight-regular);
 }
 
 .title {
-  margin: 0;
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-bold);
-  color: var(--text-primary);
-  letter-spacing: -0.02em;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--view-title-size);
+  line-height: var(--view-title-leading);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
 }
 
-.badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-full);
-  background-color: var(--surface-raised);
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  margin-left: var(--space-3);
-  letter-spacing: normal;
+.subtitle {
+  font-size: var(--view-sub-size);
+  line-height: var(--view-sub-leading);
+  color: var(--text-tertiary);
 }
 
 /* Tasks section (rendered directly, without "Loose Tasks" header) */
@@ -98,7 +86,6 @@ button.newProjectHeaderBtn:active:not(:disabled) {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin-top: var(--space-3);
 }
 
 /* Projects section */

@@ -195,7 +195,7 @@ describe('AreaView Design System & Component Integration', () => {
     );
     expect(html).toContain('💼');
     expect(html).toContain('Work');
-    expect(html).toContain('1 task · 1 project');
+    expect(html).toContain('1 project · 1 task of its own');
   });
 
   it('does NOT render a section heading named "Loose Tasks" or "Loose tasks"', () => {
