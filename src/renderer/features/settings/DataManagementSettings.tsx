@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Button } from '../../components/Button/Button.js';
+import { format as formatDate } from 'date-fns';
 import { invoke, on } from '../../services/ipc.js';
 import { IPC } from '@shared/ipc-channels.js';
 import type {
@@ -14,6 +14,27 @@ import type {
 import { SettingSwitch } from './SettingSwitch.js';
 import baseStyles from './SettingsView.module.css';
 import styles from './DataManagementSettings.module.css';
+
+/** A deep folder is shown from its last four names; the full folder is in the tooltip. */
+function shortFolder(folder: string): string {
+  const names = folder.split(/[\\/]/).filter(Boolean);
+  return names.length > 5 ? `...\\${names.slice(-4).join('\\')}` : folder;
+}
+
+const EXPORTS: { format: ExportFormat; label: string }[] = [
+  { format: 'json', label: 'JSON (full)' },
+  { format: 'csv', label: 'CSV' },
+  { format: 'markdown', label: 'Markdown' },
+  { format: 'attachments_zip', label: 'Attachments (ZIP)' },
+  { format: 'print_pdf', label: 'Print / PDF' },
+];
+
+/** The export and backup messages say "failed" or "error" when something went wrong. */
+function messageClass(message: string): string {
+  return /^(Export error|Backup failed|Restore failed)/.test(message)
+    ? baseStyles.errorMessage
+    : baseStyles.doneMessage;
+}
 
 export function DataManagementSettings(): React.ReactElement {
   // Export states
@@ -251,60 +272,22 @@ export function DataManagementSettings(): React.ReactElement {
       {/* 1. EXPORT SECTION */}
       <section className={baseStyles.settingGroup}>
         <div className={baseStyles.groupTitle}>Export</div>
-        <div className={baseStyles.settingRow}>
-          <div className={baseStyles.settingInfo}>
-            <span className={baseStyles.settingLabel}>Save a copy</span>
-            <span className={baseStyles.settingDescription}>
-              Everything in OS11, or lists for other apps
-            </span>
-          </div>
-        </div>
-
-        <div className={styles.exportActions}>
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={exportLoading}
-            onClick={() => handleExport('json')}
-          >
-            Export JSON (Full)
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={exportLoading}
-            onClick={() => handleExport('csv')}
-          >
-            Export CSV
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={exportLoading}
-            onClick={() => handleExport('markdown')}
-          >
-            Export Markdown
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={exportLoading}
-            onClick={() => handleExport('attachments_zip')}
-          >
-            Export Attachments (ZIP)
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={exportLoading}
-            onClick={() => handleExport('print_pdf')}
-          >
-            Print / PDF View
-          </Button>
+        <div className={styles.buttonRow}>
+          {EXPORTS.map(({ format, label }) => (
+            <button
+              key={format}
+              type="button"
+              className={baseStyles.rowButton}
+              disabled={exportLoading}
+              onClick={() => handleExport(format)}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
         {exportStatus && (
-          <div className={styles.resultMessageSuccess}>{exportStatus}</div>
+          <div className={messageClass(exportStatus)}>{exportStatus}</div>
         )}
       </section>
 
@@ -320,6 +303,7 @@ export function DataManagementSettings(): React.ReactElement {
           </div>
           <select
             className={baseStyles.selectInput}
+            aria-label="Import from"
             value={importFormat}
             onChange={(e) => {
               setImportFormat(e.target.value as ImportFormat);
@@ -327,23 +311,24 @@ export function DataManagementSettings(): React.ReactElement {
               setImportResult(null);
             }}
           >
-            <option value="os11_json">OS11 JSON Export</option>
+            <option value="os11_json">OS11 JSON export</option>
             <option value="todoist_json">Todoist JSON</option>
             <option value="ms_todo_csv">Microsoft To Do (CSV)</option>
-            <option value="notion_csv">Notion Database (CSV)</option>
+            <option value="notion_csv">Notion database (CSV)</option>
           </select>
         </div>
 
         {importFormat !== 'os11_json' && (
           <div className={baseStyles.settingRow}>
             <div className={baseStyles.settingInfo}>
-              <span className={baseStyles.settingLabel}>Target List</span>
+              <span className={baseStyles.settingLabel}>Target list</span>
               <span className={baseStyles.settingDescription}>
-                Assign newly imported tasks to this list.
+                Imported tasks go to this list
               </span>
             </div>
             <select
               className={baseStyles.selectInput}
+              aria-label="Target list"
               value={targetListId}
               onChange={(e) => setTargetListId(e.target.value)}
             >
@@ -363,22 +348,22 @@ export function DataManagementSettings(): React.ReactElement {
               {selectedFile ? selectedFile.fileName : 'No file selected'}
             </span>
             <span className={styles.fileMeta}>
-              {selectedFile ? `${Math.round(selectedFile.content.length / 1024)} KB` : 'Choose a file to begin ingestion'}
+              {selectedFile ? `${Math.round(selectedFile.content.length / 1024)} KB` : 'Choose a file to import'}
             </span>
           </div>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <Button size="sm" variant="ghost" onClick={handlePickImportFile}>
-              Select File...
-            </Button>
+          <div className={styles.buttonRow}>
+            <button type="button" className={baseStyles.rowButton} onClick={handlePickImportFile}>
+              Select file
+            </button>
             {selectedFile && (
-              <Button
-                size="sm"
-                variant="primary"
+              <button
+                type="button"
+                className={styles.solidButton}
                 disabled={importing}
                 onClick={handleExecuteImport}
               >
-                {importing ? 'Importing...' : 'Start Import'}
-              </Button>
+                {importing ? 'Importing...' : 'Start import'}
+              </button>
             )}
           </div>
         </div>
@@ -400,11 +385,7 @@ export function DataManagementSettings(): React.ReactElement {
         )}
 
         {importResult && (
-          <div
-            className={
-              importResult.success ? styles.resultMessageSuccess : styles.resultMessageError
-            }
-          >
+          <div className={importResult.success ? baseStyles.doneMessage : baseStyles.errorMessage}>
             {importResult.success
               ? `Imported: ${importResult.importedTasks} tasks, ${importResult.importedLists} lists, ${importResult.importedProjects} projects, ${importResult.importedTags} tags.${importResult.skippedCount ? ` (${importResult.skippedCount} duplicates skipped)` : ''}`
               : `Import failed: ${importResult.error}`}
@@ -442,6 +423,7 @@ export function DataManagementSettings(): React.ReactElement {
             min="1"
             max="365"
             className={`${baseStyles.textInput} ${baseStyles.countInput}`}
+            aria-label="Backups to keep"
             value={backupSettings.retentionCount}
             onChange={handleChangeRetention}
           />
@@ -450,36 +432,41 @@ export function DataManagementSettings(): React.ReactElement {
         <div className={baseStyles.settingRow}>
           <div className={baseStyles.settingInfo}>
             <span className={baseStyles.settingLabel}>Backup folder</span>
-            <span className={baseStyles.settingDescription}>
-              {backupSettings.backupFolder || 'Default system directory'}
+            <span
+              className={baseStyles.settingDescription}
+              title={backupSettings.backupFolder || undefined}
+            >
+              {backupSettings.backupFolder
+                ? shortFolder(backupSettings.backupFolder)
+                : 'Default system directory'}
             </span>
           </div>
-          <Button size="sm" variant="ghost" onClick={handleSelectBackupFolder}>
-            Change Folder...
-          </Button>
+          <button type="button" className={baseStyles.rowButton} onClick={handleSelectBackupFolder}>
+            Change
+          </button>
         </div>
 
-        <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
-          <Button
-            size="sm"
-            variant="primary"
+        <div className={`${styles.buttonRow} ${styles.backupActions}`}>
+          <button
+            type="button"
+            className={styles.solidButton}
             disabled={backupLoading}
             onClick={handleCreateManualBackup}
           >
-            {backupLoading ? 'Backing up...' : 'Backup Now'}
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
+            {backupLoading ? 'Backing up...' : 'Back up now'}
+          </button>
+          <button
+            type="button"
+            className={baseStyles.rowButton}
             disabled={backupLoading}
             onClick={() => handleRestoreBackup()}
           >
-            Restore from File...
-          </Button>
+            Restore from file
+          </button>
         </div>
 
         {backupStatus && (
-          <div className={styles.resultMessageSuccess}>{backupStatus}</div>
+          <div className={messageClass(backupStatus)}>{backupStatus}</div>
         )}
 
         {/* Recent backups table */}
@@ -487,27 +474,30 @@ export function DataManagementSettings(): React.ReactElement {
           <table className={styles.backupTable}>
             <thead>
               <tr>
-                <th>Backup File</th>
-                <th>Date</th>
-                <th>Size</th>
-                <th style={{ textAlign: 'right' }}>Action</th>
+                <th>Backup</th>
+                <th className={styles.dateColumn}>Date</th>
+                <th className={styles.sizeColumn}>Size</th>
+                <th className={styles.actionColumn} aria-label="Restore" />
               </tr>
             </thead>
             <tbody>
               {backups.map((b) => (
                 <tr key={b.fileName}>
-                  <td>{b.fileName}</td>
-                  <td>{new Date(b.createdAt).toLocaleString()}</td>
-                  <td>{Math.round(b.sizeBytes / 1024)} KB</td>
-                  <td style={{ textAlign: 'right' }}>
-                    <Button
-                      size="sm"
-                      variant="ghost"
+                  <td title={b.fileName}>{b.fileName}</td>
+                  <td className={styles.quiet}>
+                    {formatDate(new Date(b.createdAt), 'd MMM yyyy, h:mm a')}
+                  </td>
+                  <td className={styles.quiet}>{Math.round(b.sizeBytes / 1024)} KB</td>
+                  <td className={styles.actionColumn}>
+                    <button
+                      type="button"
+                      className={baseStyles.linkButton}
+                      aria-label={`Restore ${b.fileName}`}
                       disabled={backupLoading}
                       onClick={() => handleRestoreBackup(b.filePath)}
                     >
                       Restore
-                    </Button>
+                    </button>
                   </td>
                 </tr>
               ))}

@@ -629,6 +629,10 @@
   --settings-pin-width: 140px;
   --settings-count-width: 72px;
   --settings-info-width: 200px;
+  --backup-row-height: 35px;
+  --backup-date-width: 172px;
+  --backup-size-width: 72px;
+  --backup-action-width: 72px;
   --theme-mini-width: 132px;
   --theme-mini-height: 80px;
   --theme-mini-line: 5px;
