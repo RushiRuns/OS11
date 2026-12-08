@@ -131,9 +131,9 @@ describe('Waiting For view', () => {
 
 describe('Waiting details window', () => {
   it.each([
-    ['+2 Days', '2026-11-27'],
-    ['+1 Week', '2026-12-02'],
-    ['+2 Weeks', '2026-12-09'],
+    ['2 days', '2026-11-27'],
+    ['1 week', '2026-12-02'],
+    ['2 weeks', '2026-12-09'],
   ])('"%s" counts from the local date', (label, expected) => {
     const view = mount(WaitingPopover, { onSave: vi.fn(), onCancel: vi.fn() });
 

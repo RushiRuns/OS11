@@ -72,6 +72,14 @@
   color: var(--color-danger);
 }
 
+.heading {
+  padding: var(--space-1) var(--menu-item-padding);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--text-tertiary);
+  user-select: none;
+}
+
 .separator {
   height: 1px;
   background-color: var(--border-subtle);

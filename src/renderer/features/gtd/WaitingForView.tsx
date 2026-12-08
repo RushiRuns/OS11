@@ -13,11 +13,54 @@ import { ViewSearch } from '../search/ViewSearch.js';
 import { ViewSearchContext } from '../search/ViewSearchContext.js';
 import { SearchCollapse } from '../search/SearchCollapse.js';
 import { HighlightMark } from '../search/HighlightMark.js';
+import { formatDueLabel } from '../tasks/due-label.js';
 import styles from './WaitingForView.module.css';
 
 interface WaitingForViewProps {
   onSelectTask?: (task: Task | null) => void;
   selectedTaskId?: string | null;
+}
+
+/** How wide the edit box is, to line it up with its row (--waiting-box-width) */
+const EDIT_BOX_WIDTH = 285;
+
+/** "Follow up yesterday", "Follow up in 2 days" or "Follow up 24 Nov", from the local day `today` */
+export function followUpText(date: string, today: string): string {
+  const day = (iso: string) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  };
+  const days = Math.round((day(date).getTime() - day(today).getTime()) / 86_400_000);
+  if (days >= 2 && days <= 5) return `Follow up in ${days} days`;
+  const label = formatDueLabel(date, null, 1, day(today))?.label ?? date;
+  return `Follow up ${Math.abs(days) <= 1 ? label.toLowerCase() : label}`;
+}
+
+const ICONS = {
+  check: <path d="m5 12 5 5 9-10" />,
+  clock: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2" />,
+  calendar: <path d="M4 6h16v14H4zM16 3v5M8 3v5M4 11h16" />,
+  hourglass: <path d="M6 3h12M6 21h12M8 3v4l4 5-4 5v4M16 3v4l-4 5 4 5v4" />,
+  calendarOff: <path d="M4 6h16v14H4zM16 3v5M8 3v5M4 11h16M10 14l4 4M14 14l-4 4" />,
+  dots: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" />,
+};
+
+function RowIcon({ name }: { name: keyof typeof ICONS }): React.ReactElement {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {ICONS[name]}
+    </svg>
+  );
 }
 
 export function WaitingForView({
@@ -38,32 +81,25 @@ export function WaitingForView({
     }
   };
 
+  // One list by follow-up date, with the tasks that have none at the end
+  const orderedTasks = useMemo(
+    () =>
+      [...tasks].sort((a, b) =>
+        (a.follow_up_date ?? '9999').localeCompare(b.follow_up_date ?? '9999')
+      ),
+    [tasks]
+  );
+
   const search = useViewSearch({
-    tasks,
+    tasks: orderedTasks,
     viewKey: 'smart_waiting_for',
     viewName: 'Waiting For',
     onOpenTaskDetail: handleOpenTaskDetail,
   });
 
   const todayStr = useToday();
-
-  const { overdueTasks, upcomingTasks, unscheduledTasks } = useMemo(() => {
-    const overdue: Task[] = [];
-    const upcoming: Task[] = [];
-    const unscheduled: Task[] = [];
-
-    for (const t of tasks) {
-      if (!t.follow_up_date) {
-        unscheduled.push(t);
-      } else if (t.follow_up_date < todayStr) {
-        overdue.push(t);
-      } else {
-        upcoming.push(t);
-      }
-    }
-
-    return { overdueTasks: overdue, upcomingTasks: upcoming, unscheduledTasks: unscheduled };
-  }, [tasks, todayStr]);
+  const isOverdue = (task: Task) => Boolean(task.follow_up_date && task.follow_up_date < todayStr);
+  const overdueCount = orderedTasks.filter(isOverdue).length;
 
   const handleSnooze = async (task: Task, days: number) => {
     const d = new Date();
@@ -82,8 +118,10 @@ export function WaitingForView({
     setToastMessage(`Marked "${task.title}" as followed up`);
   };
 
-  const handleEditClick = (task: Task, pos?: { x: number; y: number }) => {
-    setPopoverPos(pos ?? { x: window.innerWidth / 2 - 140, y: window.innerHeight / 3 });
+  // The edit box opens under the row, lined up with its right edge
+  const handleEditClick = (task: Task) => {
+    const row = document.querySelector(`[data-waiting-row="${task.id}"]`)?.getBoundingClientRect();
+    setPopoverPos(row ? { x: row.right - EDIT_BOX_WIDTH - 11, y: row.bottom + 3 } : undefined);
     setEditingTask(task);
   };
 
@@ -99,27 +137,32 @@ export function WaitingForView({
     }
   };
 
-  const renderCard = (task: Task, isOverdue = false) => {
+  const renderCard = (task: Task) => {
     const menuItems: (DropdownMenuItemConfig | 'separator')[] = [
+      { id: 'follow-up-heading', label: 'Follow up', heading: true },
       {
         id: 'snooze-2d',
-        label: '+2 Days',
+        label: 'In 2 days',
+        icon: <RowIcon name="clock" />,
         onClick: () => handleSnooze(task, 2),
       },
       {
         id: 'snooze-7d',
-        label: '+1 Week',
+        label: 'In 1 week',
+        icon: <RowIcon name="calendar" />,
         onClick: () => handleSnooze(task, 7),
       },
       'separator',
       {
         id: 'edit-waiting',
-        label: 'Edit Follow-up...',
+        label: 'Edit follow-up...',
+        icon: <RowIcon name="hourglass" />,
         onClick: () => handleEditClick(task),
       },
       {
         id: 'clear-waiting',
-        label: 'Clear Waiting State',
+        label: 'Clear waiting state',
+        icon: <RowIcon name="calendarOff" />,
         danger: true,
         onClick: () => clearWaiting(task.id),
       },
@@ -128,37 +171,35 @@ export function WaitingForView({
     return (
       <SearchCollapse key={task.id} collapsed={!search.isRowVisible(task.id)}>
         <div
-          className={`${styles.feelCard} ${isOverdue ? styles.feelCardOverdue : ''} ${
+          className={`${styles.feelCard} ${isOverdue(task) ? styles.feelCardOverdue : ''} ${
             task.id === selectedTaskId ? styles.feelCardSelected : ''
           }`}
+          data-waiting-row={task.id}
           onClick={() => onSelectTask?.(task)}
         >
-          <div className={styles.feelLeft}>
-            <div onClick={(e) => e.stopPropagation()}>
-              <Checkbox
-                checked={false}
-                onChange={() => toggleComplete(task.id)}
-                ariaLabel={`Complete task: ${task.title}`}
-              />
-            </div>
+          <div className={styles.checkboxWrap} onClick={(e) => e.stopPropagation()}>
+            <Checkbox
+              checked={false}
+              onChange={() => toggleComplete(task.id)}
+              ariaLabel={`Complete task: ${task.title}`}
+              shape="circle"
+              size={18}
+            />
+          </div>
+
+          <div className={styles.feelText}>
             <span className={styles.feelTitle} title={task.title}>
               <HighlightMark text={task.title} tokens={search.tokens} />
             </span>
-          </div>
-
-          <div className={styles.feelMeta}>
-            {task.waiting_on && (
-              <span className={styles.waitingChip} title={`Waiting on: ${task.waiting_on}`}>
-                <span className={styles.waitingChipPrefix}>@</span>
-                {task.waiting_on}
-              </span>
-            )}
-            {task.follow_up_date && (
-              <span
-                className={`${styles.followUpBadge} ${isOverdue ? styles.followUpOverdue : ''}`}
-                title={`Follow-up date: ${task.follow_up_date}`}
-              >
-                {isOverdue ? `Overdue (${task.follow_up_date})` : task.follow_up_date}
+            {(task.waiting_on || task.follow_up_date) && (
+              <span className={styles.feelMeta}>
+                {task.waiting_on && <span className={styles.waitingOn}>{task.waiting_on}</span>}
+                {task.waiting_on && task.follow_up_date && <span aria-hidden="true">·</span>}
+                {task.follow_up_date && (
+                  <span className={styles.followUp}>
+                    {followUpText(task.follow_up_date, todayStr)}
+                  </span>
+                )}
               </span>
             )}
           </div>
@@ -168,10 +209,10 @@ export function WaitingForView({
               type="button"
               className={styles.followUpBtn}
               onClick={() => handleFollowedUp(task)}
-              title="Received response — clear waiting state"
-              aria-label="✓ Followed Up"
+              title="Received response: clear waiting state"
             >
-              ✓ Followed Up
+              <RowIcon name="check" />
+              Followed up
             </button>
 
             <DropdownMenu
@@ -182,11 +223,22 @@ export function WaitingForView({
                   aria-label="More actions"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  •••
+                  <RowIcon name="dots" />
                 </button>
               }
               items={menuItems}
               align="end"
+              className={styles.rowMenu}
+              onCloseAutoFocus={(event) => {
+                // After "Edit follow-up..." the cursor goes to the box, not back to the dots
+                const field = document.querySelector<HTMLInputElement>(
+                  '[aria-label="Edit follow-up"] input'
+                );
+                if (field) {
+                  event.preventDefault();
+                  field.focus();
+                }
+              }}
             />
           </div>
         </div>
@@ -200,10 +252,9 @@ export function WaitingForView({
         <header className={styles.header}>
           <div className={styles.titleArea}>
             <h1 className={styles.title}>Waiting For</h1>
-            <span className={styles.badge}>{`(${tasks.length})`}</span>
-            {overdueTasks.length > 0 && (
-              <span className={`${styles.badge} ${styles.badgeOverdue}`}>
-                {`${overdueTasks.length} overdue`}
+            {overdueCount > 0 && (
+              <span className={styles.subtitle}>
+                {`${overdueCount} ${overdueCount === 1 ? 'follow-up' : 'follow-ups'} overdue`}
               </span>
             )}
           </div>
@@ -244,69 +295,13 @@ export function WaitingForView({
               description="When you delegate a task or wait for a reply, mark it Waiting For to track follow-ups."
             />
           ) : (
-            <>
-              {/* Overdue Section */}
-              {overdueTasks.length > 0 &&
-                (!search.isFiltering || overdueTasks.some((t) => search.isRowVisible(t.id))) && (
-                  <section className={styles.groupSection}>
-                    <div className={`${styles.groupHeader} ${styles.groupHeaderOverdue}`}>
-                      <span>
-                        ⚠️ Overdue Follow-ups (
-                        {search.isFiltering
-                          ? overdueTasks.filter((t) => search.isRowVisible(t.id)).length
-                          : overdueTasks.length}
-                        )
-                      </span>
-                    </div>
-                    <div className={styles.cardList}>
-                      {overdueTasks.map((task) => renderCard(task, true))}
-                    </div>
-                  </section>
-                )}
-
-              {/* Upcoming Section */}
-              {upcomingTasks.length > 0 &&
-                (!search.isFiltering || upcomingTasks.some((t) => search.isRowVisible(t.id))) && (
-                  <section className={styles.groupSection}>
-                    <div className={styles.groupHeader}>
-                      <span>
-                        Upcoming Follow-ups (
-                        {search.isFiltering
-                          ? upcomingTasks.filter((t) => search.isRowVisible(t.id)).length
-                          : upcomingTasks.length}
-                        )
-                      </span>
-                    </div>
-                    <div className={styles.cardList}>
-                      {upcomingTasks.map((task) => renderCard(task, false))}
-                    </div>
-                  </section>
-                )}
-
-              {/* Unscheduled Section */}
-              {unscheduledTasks.length > 0 &&
-                (!search.isFiltering || unscheduledTasks.some((t) => search.isRowVisible(t.id))) && (
-                  <section className={styles.groupSection}>
-                    <div className={styles.groupHeader}>
-                      <span>
-                        No Follow-up Date (
-                        {search.isFiltering
-                          ? unscheduledTasks.filter((t) => search.isRowVisible(t.id)).length
-                          : unscheduledTasks.length}
-                        )
-                      </span>
-                    </div>
-                    <div className={styles.cardList}>
-                      {unscheduledTasks.map((task) => renderCard(task, false))}
-                    </div>
-                  </section>
-                )}
-            </>
+            <div className={styles.cardList}>{orderedTasks.map(renderCard)}</div>
           )}
         </div>
 
         {editingTask && (
           <WaitingPopover
+            key={editingTask.id}
             initialWaitingOn={editingTask.waiting_on}
             initialFollowUpDate={editingTask.follow_up_date}
             position={popoverPos}

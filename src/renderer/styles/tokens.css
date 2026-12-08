@@ -655,6 +655,11 @@
   --tag-head-indent: 30px; /* A row's checkbox and the space after it */
   --tag-place-width: 140px;
   --tag-due-width: 110px;
+  --waiting-title-leading: 20px;
+  --waiting-action-size: 28px; /* The buttons on a Waiting For row and in its edit box */
+  --waiting-menu-width: 213px;
+  --waiting-box-width: 285px;
+  --waiting-field-height: 31px;
   --theme-mini-width: 132px;
   --theme-mini-height: 80px;
   --theme-mini-line: 5px;

@@ -36,22 +36,20 @@ export function WaitingPopover({
   return (
     <div
       className={styles.popover}
+      role="dialog"
+      aria-label="Edit follow-up"
       style={
         position
           ? {
-              top: `${Math.min(position.y, window.innerHeight - 300)}px`,
-              left: `${Math.min(position.x, window.innerWidth - 340)}px`,
+              top: `${Math.min(position.y, window.innerHeight - 240)}px`,
+              left: `${Math.max(8, Math.min(position.x, window.innerWidth - 293))}px`,
             }
           : undefined
       }
       onClick={(e) => e.stopPropagation()}
     >
-      <h3 className={styles.title}>
-        <span>⏳</span> Waiting Details
-      </h3>
-
-      <div className={styles.formGroup}>
-        <label className={styles.label}>Waiting on whom or what?</label>
+      <label className={styles.formGroup}>
+        <span className={styles.label}>Waiting on</span>
         <input
           type="text"
           className={styles.input}
@@ -61,37 +59,39 @@ export function WaitingPopover({
           maxLength={120}
           autoFocus
         />
-      </div>
+      </label>
 
       <div className={styles.formGroup}>
-        <label className={styles.label}>Follow-up Date</label>
-        <input
-          type="date"
-          className={styles.input}
-          value={followUpDate}
-          onChange={(e) => setFollowUpDate(e.target.value)}
-        />
+        <label className={styles.formGroup}>
+          <span className={styles.label}>Follow-up date</span>
+          <input
+            type="date"
+            className={styles.input}
+            value={followUpDate}
+            onChange={(e) => setFollowUpDate(e.target.value)}
+          />
+        </label>
         <div className={styles.presetsRow}>
           <button
             type="button"
             className={styles.presetBtn}
             onClick={() => handlePresetDate(2)}
           >
-            +2 Days
+            2 days
           </button>
           <button
             type="button"
             className={styles.presetBtn}
             onClick={() => handlePresetDate(7)}
           >
-            +1 Week
+            1 week
           </button>
           <button
             type="button"
             className={styles.presetBtn}
             onClick={() => handlePresetDate(14)}
           >
-            +2 Weeks
+            2 weeks
           </button>
           {followUpDate && (
             <button

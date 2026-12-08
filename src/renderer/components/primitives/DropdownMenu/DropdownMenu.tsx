@@ -11,6 +11,8 @@ export interface DropdownMenuItemConfig {
   note?: React.ReactNode;
   danger?: boolean;
   disabled?: boolean;
+  /** A small title over the rows that follow; it cannot be chosen */
+  heading?: boolean;
   onClick?: () => void;
 }
 
@@ -23,6 +25,8 @@ interface DropdownMenuProps {
   side?: 'top' | 'right' | 'bottom' | 'left';
   compact?: boolean;
   className?: string;
+  /** Called when the closed menu is about to put the focus back on its button */
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
 export function DropdownMenu({
@@ -34,6 +38,7 @@ export function DropdownMenu({
   side = 'bottom',
   compact = false,
   className,
+  onCloseAutoFocus,
 }: DropdownMenuProps): React.ReactElement {
   const portalContainer = getRadixPortalContainer();
 
@@ -46,6 +51,7 @@ export function DropdownMenu({
           align={align}
           side={side}
           sideOffset={4}
+          onCloseAutoFocus={onCloseAutoFocus}
         >
           {items.map((item, index) => {
             if (item === 'separator') {
@@ -54,6 +60,13 @@ export function DropdownMenu({
                   key={`sep-${index}`}
                   className={styles.separator}
                 />
+              );
+            }
+            if (item.heading) {
+              return (
+                <RadixDropdownMenu.Label key={item.id} className={styles.heading}>
+                  {item.label}
+                </RadixDropdownMenu.Label>
               );
             }
             return (

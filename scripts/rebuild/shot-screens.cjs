@@ -231,6 +231,19 @@ async function run() {
       await open('#work');
       await main().getByRole('tab', { name: /^Completed/ }).click();
     });
+    // A Waiting For row's menu, and its edit box
+    for (const [name, item] of [
+      ['waiting-for-menu', null],
+      ['waiting-for-edit', 'Edit follow-up...'],
+    ]) {
+      await screen(name, async () => {
+        await open('Waiting For');
+        const first = main().locator('[data-waiting-row]').first();
+        await first.hover();
+        await first.getByRole('button', { name: 'More actions' }).click();
+        if (item) await win.getByRole('menuitem', { name: item }).click();
+      });
+    }
     // Finished tasks sit in a closed "Completed (n)" section.
     await screen('completed', async () => {
       await open('Completed');

@@ -12,7 +12,6 @@ const rule = (css: string, selector: string): string => {
 
 describe.each(['AnytimeView', 'SomedayView', 'WaitingForView'])('The top of %s', (name) => {
   const css = read(`${name}.module.css`);
-  const tsx = read(`${name}.tsx`);
 
   it('has the list header\'s title size and the line under it', () => {
     expect(rule(css, '.title')).toContain('var(--view-title-size)');
@@ -20,12 +19,15 @@ describe.each(['AnytimeView', 'SomedayView', 'WaitingForView'])('The top of %s',
     expect(rule(css, '.header')).toContain('var(--view-padding-x)');
   });
 
-  it('shows the count in brackets, not in a pill', () => {
-    expect(tsx).toMatch(/className=\{styles\.badge\}>\{`\(\$\{[^}]+\}\)`\}</);
-    expect(rule(css, '.badge')).not.toContain('border-radius');
-  });
-
   it('starts the list where the title starts', () => {
     expect(rule(css, '.scrollArea')).toContain('var(--view-padding-x)');
+  });
+});
+
+// Waiting For has a line under its title in place of the number
+describe.each(['AnytimeView', 'SomedayView'])('The count at the top of %s', (name) => {
+  it('is in brackets, not in a pill', () => {
+    expect(read(`${name}.tsx`)).toMatch(/className=\{styles\.badge\}>\{`\(\$\{[^}]+\}\)`\}</);
+    expect(rule(read(`${name}.module.css`), '.badge')).not.toContain('border-radius');
   });
 });
