@@ -96,8 +96,11 @@ export function registerPomodoroHandlers(service = new PomodoroService()): void 
       action: 'pause' | 'resume' | 'skip' | 'reset' | 'complete' | { action: 'start'; minutes: number; taskId?: string; taskTitle?: string }
     ) => {
       try {
-        if (action === 'complete') {
+        // Close and Done both take the mini timer off the screen
+        if (action === 'complete' || action === 'reset') {
           service.hideMiniWindow();
+        }
+        if (action === 'complete') {
           showMainWindow();
         }
         const mainWin = getMainWindow();

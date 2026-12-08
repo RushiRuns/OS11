@@ -833,7 +833,16 @@ async function run() {
     ]) {
       if (!wanted(name)) continue;
       try {
-        if (hash === 'mini-timer') await call(win, 'pomodoro:show-mini-window');
+        // The mini timer grows when the pointer is over it: give it a pointer of its own
+        const point = (at) =>
+          app.evaluate(({ screen }, p) => {
+            screen.getCursorScreenPoint = () => p;
+          }, at);
+        if (hash === 'mini-timer') {
+          await point({ x: -9999, y: -9999 });
+          await call(win, 'pomodoro:action', { action: 'start', minutes: 25 });
+          await call(win, 'pomodoro:show-mini-window');
+        }
         let page;
         for (let i = 0; i < 20 && !page; i++) {
           page = app.windows().find((w) => w.url().endsWith(`#${hash}`));
@@ -865,6 +874,34 @@ async function run() {
             await picture(page, `window-omnibar-${state}`);
           }
           await page.getByRole('combobox').fill('');
+        }
+        if (name === 'quick-add') {
+          const title = page.getByRole('textbox', { name: 'Task title' });
+          await title.fill('Book the dentist');
+          for (const [state, button] of [
+            ['date', /^Due date/],
+            ['tags', /^Tags/],
+            ['priority', /^Priority/],
+          ]) {
+            await page.getByRole('button', { name: button }).click();
+            await page.waitForTimeout(400);
+            await picture(page, `window-quick-add-${state}`);
+            await page.keyboard.press('Escape');
+          }
+          await title.fill('');
+        }
+        if (name === 'mini-timer') {
+          const middle = await app.evaluate(({ BrowserWindow }) => {
+            const box = BrowserWindow.getAllWindows()
+              .find((w) => w.webContents.getURL().endsWith('#mini-timer'))
+              .getBounds();
+            return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+          });
+          await point(middle);
+          await page.waitForTimeout(800);
+          await picture(page, 'window-mini-timer-pointer');
+          await point({ x: -9999, y: -9999 });
+          await call(win, 'pomodoro:action', 'reset');
         }
         await show(false);
         console.log(`saved window-${name}`);

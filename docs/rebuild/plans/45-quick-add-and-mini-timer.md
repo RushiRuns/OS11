@@ -1,6 +1,6 @@
 # Plan 45: Quick add and the mini timer
 
-Waiting for the owner's approval. Claude does the coding. Built after plan 44, which makes new tasks appear on the open screen at once.
+Approved and built by Claude, 8 December 2026. Built after plan 44, which makes new tasks appear on the open screen at once.
 
 ## Design
 

@@ -636,6 +636,17 @@
   --quickbar-input-height: 62px;
   --quickbar-input-size: 18px;
   --quickbar-row-height: 40px;
+  --quickadd-width: 560px;
+  --quickadd-circle-size: 18px;
+  --quickadd-button-size: 32px;
+  --quickadd-menu-width: 232px;
+  --quickadd-menu-height: 190px;
+  --quickadd-session-height: 110px;
+  --mini-mark-size: 24px;
+  --mini-time-size: 18px;
+  --mini-play-size: 30px;
+  --mini-button-size: 24px;
+  --mini-icon-size: 14px;
   --theme-mini-width: 132px;
   --theme-mini-height: 80px;
   --theme-mini-line: 5px;

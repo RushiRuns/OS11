@@ -211,6 +211,7 @@ export const IPC = {
     SYNC_STATE: 'pomodoro:sync-state',
     SHOW_MINI_WINDOW: 'pomodoro:show-mini-window',
     HIDE_MINI_WINDOW: 'pomodoro:hide-mini-window',
+    MINI_HOVER: 'pomodoro:mini-hover',
     ACTION: 'pomodoro:action',
   },
   GOALS: {

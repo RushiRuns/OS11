@@ -1,9 +1,79 @@
 import { BrowserWindow, screen } from 'electron';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { IPC } from '@shared/ipc-channels.js';
+
+/** The mini timer is a small pill, and a card with the task and its buttons while pointed at. */
+const PILL = { width: 168, height: 48 };
+const CARD = { width: 220, height: 84 };
 
 let timerWindow: BrowserWindow | null = null;
 let savedBounds: { x?: number; y?: number } = {};
+let pointerWatch: ReturnType<typeof setInterval> | null = null;
+/** Where the pill was and where the card was put, while the card is open. */
+let opened: { pill: { x: number; y: number }; card: { x: number; y: number } } | null = null;
+
+/** Where the pill goes back to: where it was, moved by however far the card was dragged. */
+function pillPosition(): { x: number; y: number } {
+  const now = timerWindow!.getBounds();
+  if (!opened) return { x: now.x, y: now.y };
+  // A scaled screen can report a pixel or two off what was asked for
+  const moved = (value: number) => (Math.abs(value) > 2 ? value : 0);
+  return {
+    x: opened.pill.x + moved(now.x - opened.card.x),
+    y: opened.pill.y + moved(now.y - opened.card.y),
+  };
+}
+
+function setOpen(open: boolean): void {
+  if (!timerWindow || timerWindow.isDestroyed() || open === Boolean(opened)) return;
+
+  let target: { x: number; y: number; width: number; height: number };
+  if (open) {
+    const pill = pillPosition();
+    // The card opens around the pill, so the pointer that opened it stays on it
+    const card = {
+      x: pill.x - (CARD.width - PILL.width) / 2,
+      y: pill.y - (CARD.height - PILL.height) / 2,
+    };
+    opened = { pill, card };
+    target = { ...card, ...CARD };
+  } else {
+    target = { ...pillPosition(), ...PILL };
+    opened = null;
+  }
+
+  timerWindow.setResizable(true);
+  timerWindow.setBounds(target);
+  timerWindow.setResizable(false);
+  timerWindow.webContents.send(IPC.POMODORO.MINI_HOVER, open);
+}
+
+/** A window that can be dragged does not hear the pointer, so the main process looks for it. */
+function watchPointer(): void {
+  stopWatching();
+  if (typeof screen?.getCursorScreenPoint !== 'function') return;
+  let away = 0;
+  pointerWatch = setInterval(() => {
+    if (!timerWindow || timerWindow.isDestroyed() || !timerWindow.isVisible()) return;
+    const point = screen.getCursorScreenPoint();
+    const box = timerWindow.getBounds();
+    const over =
+      point.x >= box.x &&
+      point.x < box.x + box.width &&
+      point.y >= box.y &&
+      point.y < box.y + box.height;
+    away = over ? 0 : away + 1;
+    // Two looks away before closing, so a quick drag does not shrink it
+    if (over) setOpen(true);
+    else if (away > 1) setOpen(false);
+  }, 150);
+}
+
+function stopWatching(): void {
+  if (pointerWatch) clearInterval(pointerWatch);
+  pointerWatch = null;
+}
 
 export function createTimerWindow(): BrowserWindow {
   if (timerWindow && !timerWindow.isDestroyed()) {
@@ -20,16 +90,17 @@ export function createTimerWindow(): BrowserWindow {
     try {
       const primaryDisplay = screen.getPrimaryDisplay();
       const { width, height } = primaryDisplay.workAreaSize;
-      initialX = width - 240;
-      initialY = height - 100;
+      // Placed so that the open card keeps clear of the corner
+      initialX = width - 20 - CARD.width + (CARD.width - PILL.width) / 2;
+      initialY = height - 16 - CARD.height + (CARD.height - PILL.height) / 2;
     } catch {
       // Headless or testing fallback
     }
   }
 
   timerWindow = new BrowserWindow({
-    width: 220,
-    height: 84,
+    width: PILL.width,
+    height: PILL.height,
     x: initialX,
     y: initialY,
     frame: false,
@@ -119,12 +190,13 @@ export function createTimerWindow(): BrowserWindow {
 
   timerWindow.on('moved', () => {
     if (timerWindow && !timerWindow.isDestroyed()) {
-      const bounds = timerWindow.getBounds();
-      savedBounds = { x: bounds.x, y: bounds.y };
+      savedBounds = pillPosition();
     }
   });
 
   timerWindow.on('closed', () => {
+    stopWatching();
+    opened = null;
     timerWindow = null;
   });
 
@@ -153,11 +225,14 @@ export function showTimerWindow(): void {
     } catch {
       timerWindow.setAlwaysOnTop(true);
     }
+    watchPointer();
   }
 }
 
 export function hideTimerWindow(): void {
+  stopWatching();
   if (timerWindow && !timerWindow.isDestroyed() && timerWindow.isVisible()) {
+    setOpen(false);
     timerWindow.hide();
   }
 }
@@ -167,6 +242,8 @@ export function getTimerWindow(): BrowserWindow | null {
 }
 
 export function destroyTimerWindow(): void {
+  stopWatching();
+  opened = null;
   if (timerWindow) {
     timerWindow.destroy();
     timerWindow = null;

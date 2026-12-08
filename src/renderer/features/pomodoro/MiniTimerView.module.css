@@ -1,120 +1,120 @@
 .container {
-  width: 100vw;
-  height: 100vh;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 4px;
-  padding: 4px 10px;
-  background-color: var(--surface-raised, #1e293b);
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
-  border-radius: var(--radius-lg, 12px);
-  box-shadow: var(--shadow-xl, 0 10px 25px rgba(0, 0, 0, 0.5));
-  backdrop-filter: blur(12px);
-  color: var(--text-primary, #ffffff);
-  font-family: var(--font-sans);
+  gap: var(--space-1);
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100vh;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  overflow: hidden;
+  background: var(--surface-overlay);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-full);
+  color: var(--text-primary);
   user-select: none;
   -webkit-app-region: drag;
-  overflow: hidden;
 }
 
-.headerRow {
+.open {
+  border-radius: var(--radius-lg);
+}
+
+.timeRow {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  width: 100%;
+  gap: var(--space-2);
 }
 
-.leftInfo {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2, 8px);
-}
-
-.tomato {
-  font-size: 18px;
-}
-
-.timeWrap {
-  display: flex;
-  flex-direction: column;
+.container .mark {
+  flex-shrink: 0;
+  width: var(--mini-mark-size);
+  height: var(--mini-mark-size);
 }
 
 .timeText {
-  font-size: var(--text-md, 16px);
-  font-weight: var(--weight-bold, 700);
-  letter-spacing: var(--tracking-tight, -0.02em);
+  flex: 1;
+  font-size: var(--mini-time-size);
+  font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
-  line-height: 1.1;
 }
 
-.typeLabel {
-  font-size: 9px;
-  color: var(--text-secondary, #94a3b8);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+.resting .timeText {
+  color: var(--text-tertiary);
 }
 
-.actions {
-  display: flex;
+.playBtn,
+.smallBtn {
+  display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
-  gap: 3px;
+  justify-content: center;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: var(--radius-full);
+  color: var(--text-secondary);
+  cursor: pointer;
   -webkit-app-region: no-drag;
 }
 
-.actionBtn {
-  background-color: var(--surface-base);
-  border: 1px solid var(--border-subtle);
+.playBtn {
+  width: var(--mini-play-size);
+  height: var(--mini-play-size);
+  background: var(--surface-hover);
   color: var(--text-primary);
-  border-radius: var(--radius-sm, 4px);
-  width: 24px;
-  height: 24px;
-  font-size: 11px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all var(--duration-fast, 150ms) ease;
 }
 
-.actionBtn:hover {
-  background-color: var(--surface-hover, rgba(255, 255, 255, 0.08));
-  border-color: var(--border-subtle);
+.smallBtn {
+  width: var(--mini-button-size);
+  height: var(--mini-button-size);
 }
 
-.completeBtn {
-  /* Discreet style that matches actionBtn seamlessly without standing out */
-  opacity: 0.9;
+.smallBtn:hover:enabled {
+  background: var(--surface-hover);
+  color: var(--text-primary);
 }
 
+.playBtn:disabled,
+.smallBtn:disabled {
+  color: var(--text-disabled);
+  cursor: default;
+}
+
+.playBtn:focus-visible,
+.smallBtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.playBtn svg,
+.smallBtn svg {
+  width: var(--mini-icon-size);
+  height: var(--mini-icon-size);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The pill shows the time only: the task and its buttons come with the pointer */
 .taskRow {
-  width: 100%;
-  display: flex;
+  display: none;
   align-items: center;
   min-width: 0;
-  padding-top: 2px;
-  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
-  -webkit-app-region: drag;
+}
+
+.open .taskRow {
+  display: flex;
 }
 
 .taskTitle {
-  width: 100%;
-  font-size: 11px;
-  color: var(--text-secondary, #94a3b8);
-  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
   text-overflow: ellipsis;
-  line-height: 1.3;
-  pointer-events: auto;
-}
-
-.taskPlaceholder {
-  width: 100%;
-  font-size: 10px;
-  color: var(--text-tertiary, #64748b);
-  font-style: italic;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.3;
 }

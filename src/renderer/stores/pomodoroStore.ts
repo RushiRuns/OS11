@@ -148,6 +148,10 @@ export const usePomodoroStore = create<PomodoroState>((set, get) => {
         return;
       }
       const action = rawAction as 'pause' | 'resume' | 'skip' | 'reset' | 'complete';
+      // The main process has hidden the mini timer for these two
+      if (action === 'reset' || action === 'complete') {
+        set({ isMiniWindowOpen: false });
+      }
       if (action === 'pause') {
         get().pauseSession();
       } else if (action === 'resume') {
