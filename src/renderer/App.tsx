@@ -33,6 +33,7 @@ import { useAttachmentStore } from './stores/attachmentStore.js';
 import { useTagStore } from './stores/tagStore.js';
 import { useProjectStore } from './stores/projectStore.js';
 import { useAreaStore } from './stores/areaStore.js';
+import { useCountsStore } from './stores/countsStore.js';
 import {
   DndContext,
   DragOverlay,
@@ -384,6 +385,26 @@ export function App(): React.ReactElement {
       useTaskStore.getState().loadTasks();
     });
 
+    // A small window saved a task: show it, with its tags, on the screen that is open
+    const unsubTaskAdded = ipc.on(IPC.APP.TASK_ADDED, (_event, taskId) => {
+      void useTaskStore
+        .getState()
+        .loadTasks()
+        .then(() => useTagStore.getState().loadTagsForTask(String(taskId)));
+      void useCountsStore.getState().loadCounts();
+    });
+
+    // The quick bar chose a list or a task
+    const unsubShow = ipc.on(IPC.APP.SHOW_IN_MAIN, (_event, payload) => {
+      const target = payload as { listId: string; taskId?: string };
+      useAppStore.getState().setActiveListId(target.listId);
+      if (target.taskId) {
+        useTaskStore.getState().openDetail(target.taskId);
+      } else {
+        useTaskStore.getState().closeDetail();
+      }
+    });
+
     // The phone's changes were applied behind the screens' backs (Settings > Sync): read everything again.
     const unsubSyncData = ipc.on(IPC.SYNC.DATA_CHANGED, () => {
       void reloadAfterSync();
@@ -393,6 +414,8 @@ export function App(): React.ReactElement {
 
     return () => {
       unsubTasksChanged?.();
+      unsubTaskAdded?.();
+      unsubShow?.();
       unsubSyncData?.();
       unsubFocus?.();
       unsubTheme?.();

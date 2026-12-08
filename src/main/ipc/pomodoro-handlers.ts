@@ -93,7 +93,7 @@ export function registerPomodoroHandlers(service = new PomodoroService()): void 
     IPC.POMODORO.ACTION,
     async (
       _event,
-      action: 'pause' | 'resume' | 'skip' | 'reset' | 'complete' | { action: 'start'; minutes: number }
+      action: 'pause' | 'resume' | 'skip' | 'reset' | 'complete' | { action: 'start'; minutes: number; taskId?: string; taskTitle?: string }
     ) => {
       try {
         if (action === 'complete') {

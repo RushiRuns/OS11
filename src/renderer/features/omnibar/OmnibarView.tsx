@@ -2,59 +2,208 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ipc } from '../../services/ipc.js';
 import { IPC } from '@shared/ipc-channels.js';
 import { usePomodoroStore } from '../../stores/pomodoroStore.js';
-import { ParsePreviewChip } from '../quickadd/ParsePreviewChip.js';
+import { useModuleStore } from '../../stores/moduleStore.js';
+import { TileWatermark } from '../sidebar/tile-icons.js';
+import type { Area, List, Project, Tag, Task } from '@shared/types/index.js';
 import type { ParsedQuickAddResult } from '@shared/types/nlp.js';
 import type { SearchResult } from '@shared/types/search.js';
+import {
+  buildSections,
+  placeFor,
+  splitQuotedNames,
+  type QuickBarData,
+  type Row,
+} from './quickBar.js';
 import styles from './OmnibarView.module.css';
 
-type OmnibarMode = 'add' | 'search' | 'list' | 'pomodoro';
+const PLACEHOLDER = 'Search, add a task or start a focus';
 
-const MODES: Array<{ id: OmnibarMode; label: string; icon: string; placeholder: string }> = [
-  { id: 'add', label: 'Add Task', icon: '➕', placeholder: "Type a task, #tag, @list, !priority, 🍅, or date (Esc to close)..." },
-  { id: 'search', label: 'Search Tasks', icon: '🔍', placeholder: "Search tasks by keyword, notes, tags..." },
-  { id: 'list', label: 'Open List', icon: '📋', placeholder: "Filter and switch list (e.g. My Day, Work, Inbox)..." },
-  { id: 'pomodoro', label: 'Start Pomodoro', icon: '⏱️', placeholder: "Select or type focus session duration in minutes (e.g. 25, 50)..." },
-];
+interface Stored {
+  tasks: Task[];
+  areas: Area[];
+  projects: Project[];
+  tags: Tag[];
+}
 
-const DEFAULT_LISTS = [
-  { id: 'smart_my_day', name: 'My Day', icon: '☀️' },
-  { id: 'smart_important', name: 'Important', icon: '⭐' },
-  { id: 'smart_planned', name: 'Planned', icon: '📅' },
-  { id: 'smart_all', name: 'All Tasks', icon: '📋' },
-  { id: 'list_inbox', name: 'Inbox', icon: '📥' },
-];
+/** What the app made of the words typed. */
+interface Read {
+  text: string;
+  parsed: ParsedQuickAddResult | null;
+  found: SearchResult[];
+}
 
-const OTHER_PRESETS = [
-  { minutes: 25, label: '25 Minutes (Standard Focus)' },
-  { minutes: 50, label: '50 Minutes (Deep Work)' },
-  { minutes: 15, label: '15 Minutes (Sprint)' },
-];
+const NOTHING_STORED: Stored = { tasks: [], areas: [], projects: [], tags: [] };
+const NOTHING_READ: Read = { text: '', parsed: null, found: [] };
+
+async function readWords(text: string): Promise<Read> {
+  if (!text.trim()) return { ...NOTHING_READ, text };
+  const quoted = splitQuotedNames(text);
+  const [parsed, found] = await Promise.all([
+    ipc.invoke<ParsedQuickAddResult>(IPC.NLP.PARSE, quoted.text).catch(() => null),
+    ipc.invoke<SearchResult[]>(IPC.SEARCH.QUERY, text).catch(() => []),
+  ]);
+  return {
+    text,
+    parsed: parsed && {
+      ...parsed,
+      areaName: quoted.areaName ?? parsed.areaName,
+      projectName: quoted.projectName ?? parsed.projectName,
+    },
+    found,
+  };
+}
+
+/** Saves the typed task with its tags, then tells the main window. */
+async function saveTask(parsed: ParsedQuickAddResult, data: QuickBarData): Promise<Task> {
+  const { area_id, project_id, list_id } = placeFor(parsed, data);
+  const task = await ipc.invoke<Task>(IPC.TASKS.CREATE, {
+    title: parsed.cleanTitle,
+    area_id,
+    project_id,
+    list_id,
+    priority: parsed.priority,
+    due_date: parsed.dueDate,
+    due_time: parsed.dueTime,
+    all_day: parsed.allDay ? 1 : 0,
+    recurrence_rule: parsed.recurrenceRule,
+    bucket: parsed.bucket ?? null,
+  });
+  for (const name of parsed.tagNames) {
+    const tag =
+      data.tags.find((t) => t.name.toLowerCase() === name.toLowerCase()) ??
+      (await ipc.invoke<Tag>(IPC.TAGS.CREATE, { name, color: 'var(--tag-gray)' }));
+    await ipc.invoke(IPC.TAGS.ADD_TO_TASK, { taskId: task.id, tagId: tag.id });
+  }
+  await ipc.invoke(IPC.APP.TASK_ADDED, task.id);
+  return task;
+}
+
+const ICONS: Record<string, React.ReactElement> = {
+  task: <circle cx="12" cy="12" r="9" />,
+  done: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m8 12 3 3 5-6" />
+    </>
+  ),
+  focus: (
+    <>
+      <circle cx="12" cy="14" r="8" />
+      <path d="M10 2h4M12 14l3-3" />
+    </>
+  ),
+  create: <path d="M12 5v14M5 12h14" />,
+};
+
+function RowIcon({ icon }: { icon: string }): React.ReactElement {
+  if (!ICONS[icon]) {
+    const id = icon === 'project' ? 'project:' : icon;
+    return <TileWatermark list={{ id } as List} className={styles.icon} />;
+  }
+  return (
+    <svg
+      className={styles.icon}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {ICONS[icon]}
+    </svg>
+  );
+}
+
+function Title({ title, match }: { title: string; match?: string }): React.ReactElement {
+  const at = match ? title.toLowerCase().indexOf(match.toLowerCase()) : -1;
+  if (!match || at < 0) return <span className={styles.title}>{title}</span>;
+  return (
+    <span className={styles.title}>
+      {title.slice(0, at)}
+      <strong>{title.slice(at, at + match.length)}</strong>
+      {title.slice(at + match.length)}
+    </span>
+  );
+}
+
+function Detail({ row }: { row: Row }): React.ReactElement | null {
+  if (!row.sub && !row.tags?.length && !row.after) return null;
+  return (
+    <span className={styles.sub}>
+      {row.sub}
+      {row.tags?.map((tag) => (
+        <React.Fragment key={tag.name}>
+          {' · '}
+          <span className={styles.hash} style={tag.color ? { color: tag.color } : undefined}>
+            #
+          </span>
+          {tag.name}
+        </React.Fragment>
+      ))}
+      {row.after && ` · ${row.after}`}
+    </span>
+  );
+}
 
 export function OmnibarView(): React.ReactElement {
-  const [mode, setMode] = useState<OmnibarMode>('add');
   const [input, setInput] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [parsed, setParsed] = useState<ParsedQuickAddResult | null>(null);
-  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [read, setRead] = useState<Read>(NOTHING_READ);
+  const [stored, setStored] = useState<Stored>(NOTHING_STORED);
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
 
-  // Your focus length first, so that Enter alone starts it
   const focusMinutes = usePomodoroStore((s) => s.settings.workMinutes);
-  const presets = [
-    { minutes: focusMinutes, label: `${focusMinutes} Minutes (Your Focus Length)` },
-    ...OTHER_PRESETS.filter((p) => p.minutes !== focusMinutes),
-  ];
-
-  useEffect(() => {
-    if (mode === 'pomodoro') usePomodoroStore.getState().loadSettings();
-  }, [mode]);
+  const modules = useModuleStore((s) => s.modulesByName);
+  const data: QuickBarData = {
+    ...stored,
+    focusMinutes,
+    isEnabled: (name) => modules[name] ?? false,
+  };
 
   const inputRef = useRef<HTMLInputElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const lastReportedHeightRef = useRef(0);
-  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const pending = useRef<Promise<Read>>(Promise.resolve(NOTHING_READ));
 
-  const currentModeConfig = MODES.find((m) => m.id === mode) || MODES[0];
+  const sections = buildSections(input, data, read.parsed, read.found);
+  const rows = sections.flatMap((section) => section.rows);
+  const selected = Math.min(selectedIndex, Math.max(rows.length - 1, 0));
+  const verb =
+    rows[selected]?.action.kind === 'list'
+      ? 'open list'
+      : rows[selected]?.key.startsWith('focus-')
+        ? 'start'
+        : 'choose';
+
+  // Tasks and lists may have changed since the bar was last open
+  const reload = useCallback(() => {
+    inputRef.current?.focus();
+    void useModuleStore.getState().loadModules();
+    void usePomodoroStore.getState().loadSettings();
+    Promise.all([
+      ipc.invoke<Task[]>(IPC.TASKS.GET_ALL),
+      ipc.invoke<Area[]>(IPC.AREAS.GET_ALL),
+      ipc.invoke<Project[]>(IPC.PROJECTS.GET_ALL),
+      ipc.invoke<Tag[]>(IPC.TAGS.GET_ALL),
+    ])
+      .then(([tasks, areas, projects, tags]) =>
+        setStored({
+          tasks,
+          areas,
+          projects: projects.filter((p) => p.status !== 'archived'),
+          tags,
+        })
+      )
+      .catch((err) => console.error('[Omnibar] Could not read the tasks:', err));
+  }, []);
+
+  useEffect(() => {
+    reload();
+    window.addEventListener('focus', reload);
+    return () => window.removeEventListener('focus', reload);
+  }, [reload]);
 
   // Ensure transparent background at DOM root level for transparent Electron window
   useEffect(() => {
@@ -114,46 +263,16 @@ export function OmnibarView(): React.ReactElement {
     }
   }, []);
 
-  // Focus input on load
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, [mode]);
-
   // The field is switched off while sending: give it the cursor back for the next time
   useEffect(() => {
     if (!submitting) inputRef.current?.focus();
   }, [submitting]);
 
-  // Handle Tab / Shift+Tab mode cycling and Esc closing
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         ipc.invoke(IPC.APP.HIDE_OMNIBAR).catch(() => {});
-        return;
-      }
-
-      if (e.key === 'Tab') {
-        e.preventDefault();
-        setMode((prev) => {
-          const currentIndex = MODES.findIndex((m) => m.id === prev);
-          const nextIndex = e.shiftKey
-            ? (currentIndex - 1 + MODES.length) % MODES.length
-            : (currentIndex + 1) % MODES.length;
-          return MODES[nextIndex].id;
-        });
-        setInput('');
-        setSelectedIndex(0);
-        return;
-      }
-
-      // Up / Down arrow navigation for search / list / pomodoro results
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        setSelectedIndex((prev) => prev + 1);
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        setSelectedIndex((prev) => (prev > 0 ? prev - 1 : 0));
       }
     };
 
@@ -161,98 +280,49 @@ export function OmnibarView(): React.ReactElement {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Debounced action based on mode
-  const handleInputChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const val = e.target.value;
-      setInput(val);
-      setSelectedIndex(0);
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const text = e.target.value;
+    setInput(text);
+    setSelectedIndex(0);
+    if (!text.trim()) setRead(NOTHING_READ);
+    pending.current = readWords(text);
+    pending.current.then((result) => {
+      if (inputRef.current?.value === result.text) setRead(result);
+    });
+  };
 
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
-
-      if (!val.trim()) {
-        setParsed(null);
-        setSearchResults([]);
-        return;
-      }
-
-      debounceTimerRef.current = setTimeout(async () => {
-        if (mode === 'add') {
-          try {
-            const res = await ipc.invoke<ParsedQuickAddResult>(IPC.NLP.PARSE, val);
-            setParsed(res);
-          } catch {
-            setParsed(null);
-          }
-        } else if (mode === 'search') {
-          try {
-            const res = await ipc.invoke<{ ok: boolean; data: SearchResult[] }>(
-              IPC.SEARCH.QUERY,
-              val
-            );
-            if (res && Array.isArray(res.data)) {
-              setSearchResults(res.data);
-            } else if (Array.isArray(res)) {
-              setSearchResults(res);
-            }
-          } catch {
-            setSearchResults([]);
-          }
-        }
-      }, 70);
-    },
-    [mode]
-  );
-
-  // Form submission
-  const handleSubmit = async (e?: React.FormEvent, presetMinutes?: number) => {
-    e?.preventDefault();
+  const choose = async (index: number) => {
     if (submitting) return;
 
     try {
       setSubmitting(true);
+      // Enter can come before the last words have been read
+      const latest = read.text === input ? read : await pending.current;
+      const list = buildSections(input, data, latest.parsed, latest.found).flatMap((s) => s.rows);
+      const action = list[Math.min(index, list.length - 1)]?.action;
+      if (!action) return;
 
-      if (mode === 'add') {
-        const title = parsed?.cleanTitle || input.trim();
-        if (!title) return;
-
-        await ipc.invoke(IPC.TASKS.CREATE, {
-          title,
-          priority: parsed?.priority ?? 0,
-          due_date: parsed?.dueDate ?? null,
-          due_time: parsed?.dueTime ?? null,
-          all_day: parsed?.allDay ? 1 : 0,
-          recurrence_rule: parsed?.recurrenceRule ?? null,
-        });
-      } else if (mode === 'search') {
-        if (searchResults.length > 0) {
-          const selected = searchResults[selectedIndex % searchResults.length];
-          if (selected) {
-            // Focus task or notify
-            await ipc.invoke(IPC.TASKS.GET_BY_ID, selected.id).catch(() => {});
-          }
-        }
-      } else if (mode === 'list') {
-        const filtered = DEFAULT_LISTS.filter((l) =>
-          l.name.toLowerCase().includes(input.toLowerCase().trim())
-        );
-        const selected = filtered[selectedIndex % filtered.length];
-        if (selected) {
-          // Switch active list
-          await ipc.invoke(IPC.LISTS.GET_BY_ID, selected.id).catch(() => {});
-        }
-      } else if (mode === 'pomodoro') {
-        const typed = parseInt(input.trim(), 10);
-        const minutes =
-          presetMinutes ?? (typed > 0 ? typed : presets[selectedIndex % presets.length].minutes);
+      if (action.kind === 'create') {
+        await saveTask(latest.parsed!, data);
+      } else if (action.kind === 'focus') {
+        const task = action.createFirst ? await saveTask(latest.parsed!, data) : null;
         // The main window runs the timer
-        await ipc.invoke(IPC.POMODORO.ACTION, { action: 'start', minutes });
+        await ipc.invoke(IPC.POMODORO.ACTION, {
+          action: 'start',
+          minutes: action.minutes,
+          taskId: task?.id ?? action.taskId,
+          taskTitle: task?.title ?? action.taskTitle,
+        });
+      } else {
+        await ipc.invoke(IPC.APP.SHOW_IN_MAIN, {
+          listId: action.listId,
+          taskId: action.kind === 'task' ? action.taskId : undefined,
+        });
       }
 
       setInput('');
-      setParsed(null);
+      setRead(NOTHING_READ);
+      setSelectedIndex(0);
       await ipc.invoke(IPC.APP.HIDE_OMNIBAR);
     } catch (err) {
       console.error('[Omnibar] Action failed:', err);
@@ -261,12 +331,19 @@ export function OmnibarView(): React.ReactElement {
     }
   };
 
-  const filteredLists =
-    mode === 'list'
-      ? DEFAULT_LISTS.filter((l) =>
-          l.name.toLowerCase().includes(input.toLowerCase().trim())
-        )
-      : [];
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (rows.length === 0) return;
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      setSelectedIndex((selected + step + rows.length) % rows.length);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      void choose(selected);
+    }
+  };
+
+  let index = -1;
 
   return (
     <div
@@ -278,164 +355,85 @@ export function OmnibarView(): React.ReactElement {
       }}
     >
       <div ref={cardRef} className={styles.omnibarCard} onClick={(e) => e.stopPropagation()}>
-        {/* Mode Switcher Tabs */}
-        <div className={styles.tabsRow}>
-          {MODES.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              className={`${styles.tabBtn} ${mode === m.id ? styles.tabBtnActive : ''}`}
-              onClick={() => {
-                setMode(m.id);
-                setInput('');
-                setSelectedIndex(0);
-              }}
-            >
-              <span>{m.icon}</span>
-              <span>{m.label}</span>
-            </button>
-          ))}
-          <span className={styles.tabKeyHint}>Tab ⇥ to cycle</span>
-        </div>
-
-        {/* Input Row */}
-        <form onSubmit={handleSubmit} className={styles.inputRow}>
+        <div className={styles.inputRow}>
           <svg
-            className={styles.omnibarIcon}
+            className={styles.searchIcon}
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            strokeWidth="2"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            aria-hidden="true"
           >
-            <circle cx="11" cy="11" r="8" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            <circle cx="11" cy="11" r="7" />
+            <path d="m21 21-4.3-4.3" />
           </svg>
 
           <input
             ref={inputRef}
             type="text"
+            role="combobox"
+            aria-label={PLACEHOLDER}
+            aria-expanded={rows.length > 0}
+            aria-controls="quickbar-rows"
+            aria-activedescendant={rows.length > 0 ? `quickbar-row-${selected}` : undefined}
             className={styles.omnibarInput}
-            style={{ outline: 'none' }}
-            placeholder={currentModeConfig.placeholder}
+            placeholder={PLACEHOLDER}
             value={input}
             onChange={handleInputChange}
+            onKeyDown={handleKeyDown}
             disabled={submitting}
             autoFocus
           />
 
-          <kbd
-            className={styles.escBadge}
+          <button
+            type="button"
+            className={styles.keyCap}
             onClick={() => ipc.invoke(IPC.APP.HIDE_OMNIBAR).catch(() => {})}
           >
-            ESC
-          </kbd>
-        </form>
-
-        {/* Content Section by Mode */}
-        <div className={styles.previewSection}>
-          {mode === 'add' && (
-            <>
-              {parsed ? (
-                <ParsePreviewChip parsed={parsed} />
-              ) : (
-                <div className={styles.emptyHint}>
-                  Type natural language like <em>&ldquo;Buy groceries tomorrow @shopping !high 🍅&rdquo;</em>
-                </div>
-              )}
-            </>
-          )}
-
-          {mode === 'search' && (
-            <div className={styles.resultsList}>
-              {searchResults.length === 0 ? (
-                <div className={styles.emptyHint}>
-                  {input.trim() ? 'No matching tasks found' : 'Type to search all tasks with FTS5'}
-                </div>
-              ) : (
-                searchResults.slice(0, 8).map((res, i) => (
-                  <div
-                    key={res.id}
-                    className={`${styles.resultItem} ${
-                      selectedIndex % searchResults.length === i ? styles.resultActive : ''
-                    }`}
-                    onClick={() => {
-                      setSelectedIndex(i);
-                      handleSubmit();
-                    }}
-                  >
-                    <div className={styles.resultLeft}>
-                      <span>✓</span>
-                      <div>
-                        <div className={styles.resultTitle}>{res.title}</div>
-                        {res.snippet && (
-                          <div
-                            className={styles.resultSnippet}
-                            dangerouslySetInnerHTML={{ __html: res.snippet }}
-                          />
-                        )}
-                      </div>
-                    </div>
-                    <span className={styles.resultBadge}>Task</span>
-                  </div>
-                ))
-              )}
-            </div>
-          )}
-
-          {mode === 'list' && (
-            <div className={styles.resultsList}>
-              {filteredLists.map((l, i) => (
-                <div
-                  key={l.id}
-                  className={`${styles.resultItem} ${
-                    selectedIndex % filteredLists.length === i ? styles.resultActive : ''
-                  }`}
-                  onClick={() => {
-                    setSelectedIndex(i);
-                    handleSubmit();
-                  }}
-                >
-                  <div className={styles.resultLeft}>
-                    <span>{l.icon}</span>
-                    <span className={styles.resultTitle}>{l.name}</span>
-                  </div>
-                  <span className={styles.resultBadge}>List</span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {mode === 'pomodoro' && (
-            <div className={styles.resultsList}>
-              {presets.map((p, i) => (
-                <div
-                  key={p.minutes}
-                  className={`${styles.resultItem} ${
-                    selectedIndex % presets.length === i ? styles.resultActive : ''
-                  }`}
-                  onClick={() => {
-                    setSelectedIndex(i);
-                    handleSubmit(undefined, p.minutes);
-                  }}
-                >
-                  <div className={styles.resultLeft}>
-                    <span>🍅</span>
-                    <span className={styles.resultTitle}>{p.label}</span>
-                  </div>
-                  <span className={styles.resultBadge}>{p.minutes}m</span>
-                </div>
-              ))}
-            </div>
-          )}
+            Esc
+          </button>
         </div>
 
-        {/* Footer Hint */}
-        <div className={styles.hintRow}>
+        <div id="quickbar-rows" role="listbox" aria-label="Results" className={styles.results}>
+          {sections.map((section) => (
+            <div key={section.title} role="group" aria-label={section.title}>
+              <div className={styles.heading}>{section.title}</div>
+              {section.rows.map((row) => {
+                const at = ++index;
+                return (
+                  <div
+                    key={row.key}
+                    id={`quickbar-row-${at}`}
+                    role="option"
+                    aria-selected={at === selected}
+                    className={styles.row}
+                    onMouseMove={() => setSelectedIndex(at)}
+                    onClick={() => void choose(at)}
+                  >
+                    <RowIcon icon={row.icon} />
+                    <span className={styles.words}>
+                      <Title title={row.title} match={row.match} />
+                      <Detail row={row} />
+                    </span>
+                    {row.meta && <span className={styles.meta}>{row.meta}</span>}
+                    {at === selected && row.action.kind === 'create' && row.sub && (
+                      <kbd className={styles.keyCap}>Enter</kbd>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+
+        <div className={styles.footer}>
           <span>
-            Press <span className={styles.hintShortcut}>↵ Enter</span> to execute •{' '}
-            <span className={styles.hintShortcut}>↑/↓</span> to navigate
+            <kbd className={styles.keyCap}>↑↓</kbd> move
           </span>
-          <span>OS11 Omnibar</span>
+          <span>
+            <kbd className={styles.keyCap}>Enter</kbd> {verb}
+          </span>
         </div>
       </div>
     </div>

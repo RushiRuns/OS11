@@ -129,10 +129,21 @@ export const usePomodoroStore = create<PomodoroState>((set, get) => {
   if (typeof window !== 'undefined') {
     ipc.on('pomodoro:remote-action', (_event, rawAction: unknown) => {
       // The quick bar asks for a focus interval of so many minutes
-      const asked = rawAction as { action?: string; minutes?: number } | null;
+      const asked = rawAction as {
+        action?: string;
+        minutes?: number;
+        taskId?: string;
+        taskTitle?: string;
+      } | null;
       if (asked && typeof asked === 'object') {
         if (asked.action === 'start' && asked.minutes && asked.minutes > 0) {
-          get().startSession(null, 'work', null, null, Math.round(asked.minutes * 60));
+          get().startSession(
+            asked.taskId ?? null,
+            'work',
+            asked.taskTitle ?? null,
+            null,
+            Math.round(asked.minutes * 60)
+          );
         }
         return;
       }

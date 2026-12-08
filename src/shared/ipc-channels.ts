@@ -13,6 +13,8 @@ export const IPC = {
     SHOW_OMNIBAR: 'app:show-omnibar',
     HIDE_OMNIBAR: 'app:hide-omnibar',
     RESIZE_OMNIBAR: 'app:resize-omnibar',
+    TASK_ADDED: 'app:task-added',
+    SHOW_IN_MAIN: 'app:show-in-main',
     FOCUS_QUICK_ADD: 'app:focus-quick-add',
     CHECK_FOR_UPDATES: 'app:check-for-updates',
     UPDATE_AVAILABLE: 'app:update-available',

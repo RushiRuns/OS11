@@ -1,7 +1,7 @@
 import { ipcMain, BrowserWindow, app } from 'electron';
 import { IPC } from '@shared/ipc-channels.js';
 import { getStartupData } from '../startup.js';
-import { getMainWindow, setAlwaysOnTop } from '../window/main-window.js';
+import { getMainWindow, setAlwaysOnTop, showMainWindow } from '../window/main-window.js';
 import { showOmnibarWindow, hideOmnibarWindow, resizeOmnibarWindow } from '../window/omnibar-window.js';
 import { checkForUpdates } from '../services/updater.js';
 import { SettingsRepository } from '../repositories/SettingsRepository.js';
@@ -154,6 +154,35 @@ export function registerAppHandlers(): void {
     async (_event, payload: { width?: number; height: number }) => {
       try {
         resizeOmnibarWindow(payload?.width, payload?.height);
+        return { ok: true, data: true };
+      } catch (err: unknown) {
+        return { ok: false, error: err instanceof Error ? err.message : String(err) };
+      }
+    }
+  );
+
+  // From the small windows: a task was saved there, or the main window should show something
+  ipcMain.handle(IPC.APP.TASK_ADDED, async (_event, taskId: string) => {
+    try {
+      const win = getMainWindow();
+      if (win && !win.isDestroyed()) {
+        win.webContents.send(IPC.APP.TASK_ADDED, taskId);
+      }
+      return { ok: true, data: true };
+    } catch (err: unknown) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  });
+
+  ipcMain.handle(
+    IPC.APP.SHOW_IN_MAIN,
+    async (_event, target: { listId: string; taskId?: string }) => {
+      try {
+        showMainWindow();
+        const win = getMainWindow();
+        if (win && !win.isDestroyed()) {
+          win.webContents.send(IPC.APP.SHOW_IN_MAIN, target);
+        }
         return { ok: true, data: true };
       } catch (err: unknown) {
         return { ok: false, error: err instanceof Error ? err.message : String(err) };

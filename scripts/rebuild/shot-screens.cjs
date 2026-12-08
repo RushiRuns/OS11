@@ -854,6 +854,18 @@ async function run() {
         await show(true);
         await page.waitForTimeout(800);
         await picture(page, `window-${name}`);
+        if (name === 'omnibar') {
+          for (const [state, words] of [
+            ['search', 'grocer'],
+            ['add', 'Call the dentist tomorrow 4pm #health !high'],
+            ['focus', 'focus'],
+          ]) {
+            await page.getByRole('combobox').fill(words);
+            await page.waitForTimeout(800);
+            await picture(page, `window-omnibar-${state}`);
+          }
+          await page.getByRole('combobox').fill('');
+        }
         await show(false);
         console.log(`saved window-${name}`);
       } catch (error) {
