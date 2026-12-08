@@ -10,6 +10,9 @@ import { useOkrStore } from '../../stores/okrStore.js';
 import { useAreaStore } from '../../stores/areaStore.js';
 import { useOkrMetrics } from '../../hooks/useOkrMetrics.js';
 import { useToday } from '../../hooks/useToday.js';
+import { ProgressMark } from '../../components/ProgressMark/ProgressMark.js';
+import { EmptyState } from '../../components/EmptyState/EmptyState.js';
+import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
 import styles from './GoalDetail.module.css';
 
 export interface GoalDetailProps {
@@ -42,18 +45,20 @@ export const GoalDetail: React.FC<GoalDetailProps> = ({ objectiveId, onBack }) =
     }
   }, [objective?.title, objective?.notes]);
 
+  const backButton = (
+    <button type="button" className={styles.backBtn} onClick={onBack}>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <path d="m15 18-6-6 6-6" />
+      </svg>
+      Goals
+    </button>
+  );
+
   if (!objective) {
     return (
-      <div className={styles.detailContainer}>
-        <div className={styles.topBar}>
-          <button type="button" className={styles.backBtn} onClick={onBack}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M19 12H5M12 19l-7-7 7-7" />
-            </svg>
-            Back to goals
-          </button>
-        </div>
-        <p className={styles.emptyKrs}>Goal not found or has been deleted.</p>
+      <div className={styles.page}>
+        <header className={styles.header}>{backButton}</header>
+        <p className={styles.missing}>Goal not found or has been deleted.</p>
       </div>
     );
   }
@@ -168,22 +173,26 @@ export const GoalDetail: React.FC<GoalDetailProps> = ({ objectiveId, onBack }) =
     {
       id: 'toggle-complete',
       label: isCompleted ? 'Reopen goal' : 'Mark completed',
+      icon: <ProjectMenuIcon name="done" />,
       onClick: () => handleStatusChange(isCompleted ? 'active' : 'completed'),
     },
     {
       id: 'toggle-pause',
       label: objective.status === 'paused' ? 'Resume goal' : 'Pause goal',
+      icon: <ProjectMenuIcon name={objective.status === 'paused' ? 'play' : 'pause'} />,
       onClick: () => handleStatusChange(objective.status === 'paused' ? 'active' : 'paused'),
     },
     {
       id: 'toggle-archive',
       label: objective.status === 'archived' ? 'Unarchive' : 'Archive',
+      icon: <ProjectMenuIcon name="archive" />,
       onClick: () => handleStatusChange(objective.status === 'archived' ? 'active' : 'archived'),
     },
     'separator',
     {
       id: 'delete-goal',
       label: 'Delete goal',
+      icon: <ProjectMenuIcon name="trash" />,
       danger: true,
       onClick: handleDelete,
     },
@@ -192,55 +201,36 @@ export const GoalDetail: React.FC<GoalDetailProps> = ({ objectiveId, onBack }) =
   const health = metrics.objectiveHealthMap.get(objective.id);
 
   return (
-    <div className={styles.detailContainer}>
-      {/* Top Bar */}
-      <div className={styles.topBar}>
-        <button type="button" className={styles.backBtn} onClick={onBack}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M19 12H5M12 19l-7-7 7-7" />
-          </svg>
-          Goals
-        </button>
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <div className={styles.titleBlock}>
+          {backButton}
 
-        <div className={styles.topRightActions}>
-          {objective.status === 'active' && keyResults.length > 0 && (
-            <button
-              type="button"
-              className={`${styles.checkInBtn} ${isDueOrOverdue ? styles.checkInBtnFilled : ''}`}
-              onClick={() => setCheckInOpen(true)}
-            >
-              Check in
-            </button>
-          )}
+          <div className={styles.titleRow}>
+            <ProgressMark progress={progress} className={styles.mark} />
+            <input
+              type="text"
+              className={styles.titleInput}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              onBlur={handleTitleBlur}
+              onKeyDown={handleTitleKeyDown}
+              placeholder="Goal title"
+              aria-label="Goal title"
+            />
+          </div>
 
-          <DropdownMenu
-            trigger={
-              <button type="button" className={styles.menuBtn} aria-label="Goal options">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="12" cy="12" r="1" />
-                  <circle cx="19" cy="12" r="1" />
-                  <circle cx="5" cy="12" r="1" />
-                </svg>
-              </button>
-            }
-            items={menuItems}
+          <textarea
+            className={styles.notesInput}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            onBlur={handleNotesBlur}
+            placeholder="Why this matters"
+            aria-label="Why this matters"
+            rows={1}
           />
-        </div>
-      </div>
 
-      {/* Header section with title and metadata pills */}
-      <div className={styles.headerSection}>
-        <input
-          type="text"
-          className={styles.titleInput}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          onBlur={handleTitleBlur}
-          onKeyDown={handleTitleKeyDown}
-          placeholder="Goal title"
-        />
-
-        <div className={styles.metaRow}>
+          <div className={styles.metaRow}>
           {/* Period Pill (Editable Popover) */}
           <PeriodPopover
             objective={objective}
@@ -259,7 +249,7 @@ export const GoalDetail: React.FC<GoalDetailProps> = ({ objectiveId, onBack }) =
             ariaLabel="Check-in rhythm"
             disabled={isChipsDisabled}
             icon={
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <polyline points="23 4 23 10 17 10" />
                 <polyline points="1 20 1 14 7 14" />
                 <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
@@ -278,87 +268,113 @@ export const GoalDetail: React.FC<GoalDetailProps> = ({ objectiveId, onBack }) =
             ariaLabel="Goal area"
             disabled={isChipsDisabled}
             icon={
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <polygon points="12 2 2 7 12 12 22 7 12 2" />
                 <polyline points="2 17 12 22 22 17" />
                 <polyline points="2 12 12 17 22 12" />
               </svg>
             }
           />
+          </div>
         </div>
-      </div>
 
-      {/* Progress Hero - text only, no box, no ring, no bar */}
-      {keyResults.length === 0 ? (
-        <div className={styles.progressHero}>
-          <span className={styles.progressEmpty}>No key results yet</span>
-        </div>
-      ) : (
-        <div className={styles.progressHero}>
-          <span className={styles.progressPercent}>{progress}%</span>
-          <span className={styles.progressKrCount}>
-            of {keyResults.length} {keyResults.length === 1 ? 'key result' : 'key results'}
-          </span>
-          <span className={styles.progressSeparator}>·</span>
-          {health === null ? (
-            <span className={styles.progressHealthNoCheckIn}>No check-in yet</span>
-          ) : health === 'on_track' ? (
-            <span className={styles.progressHealthOnTrack}>On track</span>
-          ) : health === 'at_risk' ? (
-            <span className={styles.progressHealthAtRisk}>At risk</span>
-          ) : (
-            <span className={styles.progressHealthOffTrack}>Off track</span>
+        <div className={styles.actions}>
+          {objective.status === 'active' && keyResults.length > 0 && (
+            <button
+              type="button"
+              className={`${styles.checkInBtn} ${isDueOrOverdue ? styles.checkInBtnFilled : ''}`}
+              onClick={() => setCheckInOpen(true)}
+            >
+              Check in
+            </button>
           )}
-          {due?.isOverdue && (
-            <>
-              <span className={styles.progressSeparator}>·</span>
-              <span className={styles.progressHealthOffTrack}>Check-in overdue</span>
-            </>
-          )}
-          {due?.isDue && !due?.isOverdue && (
-            <>
-              <span className={styles.progressSeparator}>·</span>
-              <span className={styles.progressHealthAtRisk}>Check-in due</span>
-            </>
-          )}
+
+          <DropdownMenu
+            className={styles.menu}
+            trigger={
+              <button type="button" className={styles.menuBtn} aria-label="Goal options">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <circle cx="12" cy="12" r="1" />
+                  <circle cx="19" cy="12" r="1" />
+                  <circle cx="5" cy="12" r="1" />
+                </svg>
+              </button>
+            }
+            items={menuItems}
+          />
         </div>
-      )}
+      </header>
 
-      {/* Notes / Narrative - no label, placeholder "Why this matters", no resize grip */}
-      <div className={styles.notesSection}>
-        <textarea
-          className={styles.notesInput}
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          onBlur={handleNotesBlur}
-          placeholder="Why this matters"
-          rows={1}
-        />
-      </div>
-
-      {/* Key Results Section */}
-      <div className={styles.krSection}>
-        <div className={styles.krSectionHeader}>
-          <h2 className={styles.krSectionTitle}>KEY RESULTS</h2>
-          <button
-            type="button"
-            className={styles.addKrBtn}
-            onClick={() => setIsAddingKr(true)}
-          >
-            + Add
-          </button>
-        </div>
-
-        <div className={styles.krList}>
-          {keyResults.length === 0 ? (
-            <div className={styles.emptyKrs}>
-              No key results yet. Add one to measure progress toward this goal.
+      <div className={styles.body}>
+        {keyResults.length === 0 ? (
+          <div className={styles.empty}>
+            <EmptyState
+              icon={
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+                  <rect x="1" y="1" width="22" height="22" rx="3" />
+                </svg>
+              }
+              title="No key results yet"
+              description="Add one to measure progress toward this goal."
+            />
+          </div>
+        ) : (
+          <>
+            <div className={styles.summary}>
+              <span className={styles.percent}>{progress}%</span>
+              <span>
+                of {keyResults.length} {keyResults.length === 1 ? 'key result' : 'key results'}
+              </span>
+              <span>·</span>
+              {health === null ? (
+                <span>No check-in yet</span>
+              ) : health === 'on_track' ? (
+                <span className={styles.onTrack}>On track</span>
+              ) : health === 'at_risk' ? (
+                <span className={styles.atRisk}>At risk</span>
+              ) : (
+                <span className={styles.offTrack}>Off track</span>
+              )}
+              {due?.isOverdue && (
+                <>
+                  <span>·</span>
+                  <span className={styles.offTrack}>Check-in overdue</span>
+                </>
+              )}
+              {due?.isDue && !due?.isOverdue && (
+                <>
+                  <span>·</span>
+                  <span className={styles.atRisk}>Check-in due</span>
+                </>
+              )}
             </div>
-          ) : (
-            keyResults.map((kr) => <KeyResultRow key={kr.id} keyResult={kr} />)
-          )}
-        </div>
+
+            <div className={styles.krList}>
+              {keyResults.map((kr) => (
+                <KeyResultRow key={kr.id} keyResult={kr} />
+              ))}
+            </div>
+          </>
+        )}
       </div>
+
+      <button type="button" className={styles.addKrBar} onClick={() => setIsAddingKr(true)}>
+        <span className={styles.addKrPlus}>
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </span>
+        <span>Add key result</span>
+      </button>
 
       {/* Add key result modal */}
       <KeyResultModal

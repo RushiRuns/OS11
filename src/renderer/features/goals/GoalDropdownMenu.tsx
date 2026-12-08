@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { getRadixPortalContainer } from '../../components/primitives/portal.js';
 import contextMenuStyles from '../tasks/TaskContextMenu.module.css';
 import detailStyles from './GoalDetail.module.css';
+import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
 
 export interface GoalDropdownOption {
   id: string;
@@ -179,6 +180,9 @@ export const GoalDropdownMenu: React.FC<GoalDropdownMenuProps> = ({
                     onMouseEnter={() => setHighlightedIndex(idx)}
                     onClick={() => handlePick(item.value)}
                   >
+                    <span className={detailStyles.menuTick}>
+                      {isSelected && <ProjectMenuIcon name="check" />}
+                    </span>
                     <span>{item.label}</span>
                   </button>
                 );

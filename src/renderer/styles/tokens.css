@@ -574,6 +574,13 @@
   --goal-tab-height: 26px;
   --goal-tab-gap: 18px;
   --goal-menu-width: 212px;
+  --goal-page-top: 26px;            /* above "Goals" on a goal's own page */
+  --goal-why-width: 660px;
+  --goal-why-height: 112px;         /* about five lines */
+  --goal-chip-height: 26px;
+  --goal-chip-radius: 7px;
+  --goal-chip-icon: 14px;
+  --goal-summary-size: calc(var(--text-base) * 2 + 4px);
   --goal-warning-text: color-mix(in srgb, var(--color-warning) 62%, var(--text-primary));
   --goal-ring-size: var(--checkbox-size);
   --goal-ring-stroke: 2px;
