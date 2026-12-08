@@ -19,11 +19,11 @@ The chosen mockups on the [OS11 desktop app canvas](https://claude.ai/artifact/S
 | Task rows | "Complete all" with an undo toast | `row-details-guide` | Only the bulk bar completes several |
 | Scheduler | "To place (n)" list at the bottom of the timeline | `my-day-scheduler-1340` | Shows only an "n not placed" count |
 | Suggestions | Collapsible Due, Anytime and Someday groups | `my-day-suggestions-1340` | Excludes Someday (`SuggestionsSidebar.tsx`) |
-| Task details | Rename "When" to "Due date"; due date, priority, reminder and tag always shown, grey when empty | `my-day-detail-1340` | Property is labelled "When" (`DetailPanel.tsx`) |
+| Task details | Rename "When" to "Due date"; due date, priority, reminder and tag always shown, grey when empty | `my-day-detail-1340` | Renamed, plan 51; the always-shown properties were already there |
 | Right-click menu | Quick "Due date" row with its date pop-up | `my-day-context-1340` | Built, plan 48 |
-| Inbox, Important, Anytime, Someday, Waiting For | A grey one-line description under each title | `inbox-1340` and the matching boards | New text |
-| Anytime | Flat list by default, "Group by" moved into the three dots menu | `anytime-1340` | Visible "Group by" dropdown |
-| Waiting For | One list ordered by follow-up date, actions on hover | `waiting-1340` | Separate Overdue and Upcoming sections |
+| Inbox, Important, Anytime, Someday, Waiting For | A grey one-line description under each title | `inbox-1340` and the matching boards | Built for Inbox, Important and Anytime (plan 51); Waiting For shows its overdue count (plan 50); the Someday design has no line |
+| Anytime | Flat list by default, "Group by" moved into the three dots menu | `anytime-1340` | Built, plan 51 |
+| Waiting For | One list ordered by follow-up date, actions on hover | `waiting-1340` | Built, plan 50 |
 | Planned | Calendar opened and closed from a header icon, closed by default | `planned-1340`, `opt-planned-2-calendar` | Calendar always shown, hidden while a task is open |
 | Project list | Milestones box above the list | `project-list-1340` | No milestones in the list view |
 

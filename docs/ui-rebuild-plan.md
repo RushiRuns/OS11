@@ -118,8 +118,10 @@ Update this after every step.
 | Plan 47, notifications | [rebuild/plans/47-notifications.md](rebuild/plans/47-notifications.md): approved, built and checked by Claude 8 December 2026 (241 files, lint 9/59, main stylesheet 32,920 bytes); the alert list now reloads each time the panel opens, committed `4460fa0` |
 | Plan 48, due date in the task menu | [rebuild/plans/48-due-date-in-task-menu.md](rebuild/plans/48-due-date-in-task-menu.md): approved, built and checked by Claude 8 December 2026 (242 files, lint 9/59); also fixed the tag screen saving no due date or flag, committed `41c6c16` |
 | Plan 49, the tag screen | [rebuild/plans/49-tag-screen.md](rebuild/plans/49-tag-screen.md): approved, built and checked by Claude 8 December 2026 (243 files, lint 9/59, main stylesheet 33,355 bytes), committed `e4cf975` |
-| Plan 50, Waiting For | [rebuild/plans/50-waiting-for.md](rebuild/plans/50-waiting-for.md): waiting for the owner's approval |
-| Plan 51, flat Anytime and "Due date" | [rebuild/plans/51-flat-anytime.md](rebuild/plans/51-flat-anytime.md): waiting for the owner's approval |
+| Plan 50, Waiting For | [rebuild/plans/50-waiting-for.md](rebuild/plans/50-waiting-for.md): approved, built and checked by Claude 8 December 2026, committed `5ba3149` |
+| Plan 51, flat Anytime and "Due date" | [rebuild/plans/51-flat-anytime.md](rebuild/plans/51-flat-anytime.md): approved, built and checked by Claude 8 December 2026 (245 files, lint 9/59, main stylesheet 33,458 bytes), committed `93431fd` |
+| Plan 52, the Planned screen | [rebuild/plans/52-planned-header.md](rebuild/plans/52-planned-header.md): waiting for the owner's approval |
+| Plan 53, the area screen | [rebuild/plans/53-area-screen.md](rebuild/plans/53-area-screen.md): waiting for the owner's approval |
 
 ## My Day
 
@@ -177,4 +179,4 @@ Since 8 December 2026 Claude does the coding instead of Antigravity, unless the 
 2. The owner approves them, with any choices made.
 3. Claude builds them, checks them in a throwaway copy of the app, commits, and writes the next two.
 
-Plans 50 and 51 are waiting for approval; 50 is built first.
+Plans 52 and 53 are waiting for approval; 52 is built first.

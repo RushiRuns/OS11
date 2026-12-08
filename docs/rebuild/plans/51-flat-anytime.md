@@ -1,6 +1,6 @@
 # Plan 51: A flat Anytime list, lines under titles, and "Due date"
 
-Waiting for the owner's approval. Claude does the coding. Built after plan 50.
+Approved and built by Claude, 8 December 2026. The line under Inbox and Important also needed `TaskListHeader.tsx`, and older checks of the old default were updated.
 
 ## Design
 

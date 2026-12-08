@@ -1,6 +1,6 @@
 # Plan 50: Waiting For
 
-Waiting for the owner's approval. Claude does the coding.
+Approved and built by Claude, 8 December 2026. The shared `DropdownMenu` also changed (a heading line in menus), and two older checks were updated for the new wording and the removed numbers.
 
 ## Design
 
