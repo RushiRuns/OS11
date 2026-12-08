@@ -462,6 +462,29 @@ async function run() {
         .dispatchEvent('click');
       await win.getByRole('dialog').first().waitFor();
     });
+    const newProject = async () => {
+      await myDay();
+      await sidebar()
+        .getByRole('button', { name: 'New project in Personal' })
+        .dispatchEvent('click');
+      await win.getByRole('dialog').first().waitFor();
+    };
+    await screen('project-add-property', async () => {
+      await newProject();
+      await win.getByRole('button', { name: 'Add property' }).click();
+      await win.getByRole('menuitem', { name: /^Colour/ }).waitFor();
+    });
+    await screen('project-choose-views', async () => {
+      await newProject();
+      await win.getByRole('button', { name: /^Views:/ }).click();
+      await win.getByRole('group', { name: 'Available project views' }).waitFor();
+    });
+    await screen('project-edit', async () => {
+      await myDay();
+      await sidebar().locator('button[title="City planner"]').click({ button: 'right' });
+      await win.getByText(/^Edit project$/).click();
+      await win.getByRole('dialog').first().waitFor();
+    });
     await screen('new-area', async () => {
       await myDay();
       await sidebar().getByRole('button', { name: 'New area' }).first().click();
