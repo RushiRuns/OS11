@@ -116,8 +116,10 @@ Update this after every step.
 | Plan 45, quick add and mini timer | [rebuild/plans/45-quick-add-and-mini-timer.md](rebuild/plans/45-quick-add-and-mini-timer.md): approved, built and checked by Claude 8 December 2026 (239 files, lint 9/59, main stylesheet 32,996 bytes); "Close" on the mini timer now closes it, committed `38d10cd` |
 | Plan 46, New area window and sidebar menus | [rebuild/plans/46-new-area-and-sidebar-menus.md](rebuild/plans/46-new-area-and-sidebar-menus.md): approved, built and checked by Claude 8 December 2026 (240 files, lint 9/59, main stylesheet 32,910 bytes). The group menu is not shown anywhere in the app, so it was left alone. Committed `a8bf939` |
 | Plan 47, notifications | [rebuild/plans/47-notifications.md](rebuild/plans/47-notifications.md): approved, built and checked by Claude 8 December 2026 (241 files, lint 9/59, main stylesheet 32,920 bytes); the alert list now reloads each time the panel opens, committed `4460fa0` |
-| Plan 48, due date in the task menu | [rebuild/plans/48-due-date-in-task-menu.md](rebuild/plans/48-due-date-in-task-menu.md): waiting for the owner's approval |
-| Plan 49, the tag screen | [rebuild/plans/49-tag-screen.md](rebuild/plans/49-tag-screen.md): waiting for the owner's approval |
+| Plan 48, due date in the task menu | [rebuild/plans/48-due-date-in-task-menu.md](rebuild/plans/48-due-date-in-task-menu.md): approved, built and checked by Claude 8 December 2026 (242 files, lint 9/59); also fixed the tag screen saving no due date or flag, committed `41c6c16` |
+| Plan 49, the tag screen | [rebuild/plans/49-tag-screen.md](rebuild/plans/49-tag-screen.md): approved, built and checked by Claude 8 December 2026 (243 files, lint 9/59, main stylesheet 33,355 bytes), committed `e4cf975` |
+| Plan 50, Waiting For | [rebuild/plans/50-waiting-for.md](rebuild/plans/50-waiting-for.md): waiting for the owner's approval |
+| Plan 51, flat Anytime and "Due date" | [rebuild/plans/51-flat-anytime.md](rebuild/plans/51-flat-anytime.md): waiting for the owner's approval |
 
 ## My Day
 
@@ -175,4 +177,4 @@ Since 8 December 2026 Claude does the coding instead of Antigravity, unless the 
 2. The owner approves them, with any choices made.
 3. Claude builds them, checks them in a throwaway copy of the app, commits, and writes the next two.
 
-Plans 48 and 49 are waiting for approval; 48 is built first.
+Plans 50 and 51 are waiting for approval; 50 is built first.

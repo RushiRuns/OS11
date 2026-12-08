@@ -1,6 +1,6 @@
 # Plan 49: The tag screen
 
-Waiting for the owner's approval. Claude does the coding. Built after plan 48.
+Approved and built by Claude, 8 December 2026. The screen now also follows changes made in the task details, and one older check of the number under the title was updated to the new switch.
 
 ## Design
 

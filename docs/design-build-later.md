@@ -20,7 +20,7 @@ The chosen mockups on the [OS11 desktop app canvas](https://claude.ai/artifact/S
 | Scheduler | "To place (n)" list at the bottom of the timeline | `my-day-scheduler-1340` | Shows only an "n not placed" count |
 | Suggestions | Collapsible Due, Anytime and Someday groups | `my-day-suggestions-1340` | Excludes Someday (`SuggestionsSidebar.tsx`) |
 | Task details | Rename "When" to "Due date"; due date, priority, reminder and tag always shown, grey when empty | `my-day-detail-1340` | Property is labelled "When" (`DetailPanel.tsx`) |
-| Right-click menu | Quick "Due date" row with its date pop-up | `my-day-context-1340` | No due date item in the menu |
+| Right-click menu | Quick "Due date" row with its date pop-up | `my-day-context-1340` | Built, plan 48 |
 | Inbox, Important, Anytime, Someday, Waiting For | A grey one-line description under each title | `inbox-1340` and the matching boards | New text |
 | Anytime | Flat list by default, "Group by" moved into the three dots menu | `anytime-1340` | Visible "Group by" dropdown |
 | Waiting For | One list ordered by follow-up date, actions on hover | `waiting-1340` | Separate Overdue and Upcoming sections |
@@ -32,8 +32,8 @@ The chosen mockups on the [OS11 desktop app canvas](https://claude.ai/artifact/S
 | Screen | To build | Board | Today in the app |
 |---|---|---|---|
 | Area | Project tiles above the tasks, each with its next task and open count; actions menu in the header | `area-1340` | Project cards with progress, below the tasks |
-| Tag | Columns (task, area, list, due date) and an Open / Completed switch | `tag-1340` | Task cards with a collapsed Completed section |
-| Tag | "New task" line | `tag-1340` | No way to add a task on a tag screen |
+| Tag | Columns (task, area, list, due date) and an Open / Completed switch | `tag-1340` | Built, plan 49 |
+| Tag | "New task" line | `tag-1340` | Built, plan 49 |
 | Notifications | Panel under the bell instead of a side drawer | `notifications-1340` | Built, plan 47 |
 | Notifications | All / Tasks / Focus filter | `notifications-1340` | Built, plan 47 |
 | Notifications | Focus alerts combined into one row | `notifications-1340` | Built, plan 47 |
