@@ -509,6 +509,11 @@ async function run() {
       await menu('Goals');
       await see('Ship a calmer OS11');
     });
+    await screen('goals-row-menu', async () => {
+      await menu('Goals');
+      await main().getByRole('button', { name: 'Goal options' }).first().click();
+      await win.getByRole('menu').first().waitFor();
+    });
     await screen('goal-detail', async () => {
       await menu('Goals');
       await main().getByText('Ship a calmer OS11').first().click();
@@ -586,6 +591,29 @@ async function run() {
       await win.getByRole('button', { name: 'Undo' }).waitFor();
     });
     if (wanted('toast')) await call(win, 'tasks:restore', sample.tasks['Buy groceries'].id);
+
+    // A finished and an archived goal, made this late so that no other picture shows them.
+    if (wanted('goals-sections')) {
+      const month = Math.floor(today.getMonth() / 3) * 3;
+      for (const [title, status] of [
+        ['Move to the new laptop', 'completed'],
+        ['Learn the piano', 'archived'],
+      ]) {
+        const goal = await call(win, 'okr:objective-create', {
+          title,
+          period_kind: 'quarter',
+          period_start: day(new Date(today.getFullYear(), month, 1), 0),
+          period_end: day(new Date(today.getFullYear(), month + 3, 0), 0),
+          cadence: 'weekly',
+        });
+        await call(win, 'okr:objective-update', { id: goal.id, fields: { status } });
+      }
+      await screen('goals-sections', async () => {
+        await menu('Goals');
+        await main().getByRole('button', { name: /^Completed/ }).click();
+        await main().getByRole('button', { name: /^Archived/ }).click();
+      });
+    }
 
     // 8. A task left in yesterday's My Day brings up the rollover prompt on every screen, so it comes last.
     if (wanted('rollover')) {
