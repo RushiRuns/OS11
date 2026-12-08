@@ -24,8 +24,8 @@ describe.each(['AnytimeView', 'SomedayView', 'WaitingForView'])('The top of %s',
   });
 });
 
-// Waiting For has a line under its title in place of the number
-describe.each(['AnytimeView', 'SomedayView'])('The count at the top of %s', (name) => {
+// Waiting For and Anytime have a line under their titles in place of the number
+describe.each(['SomedayView'])('The count at the top of %s', (name) => {
   it('is in brackets, not in a pill', () => {
     expect(read(`${name}.tsx`)).toMatch(/className=\{styles\.badge\}>\{`\(\$\{[^}]+\}\)`\}</);
     expect(rule(read(`${name}.module.css`), '.badge')).not.toContain('border-radius');

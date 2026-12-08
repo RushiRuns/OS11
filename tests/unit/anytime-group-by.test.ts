@@ -29,12 +29,12 @@ const { useViewGroupStore } = await import(
 describe('Anytime View Group By Persistence', () => {
   const VIEW_ID = 'smart_anytime';
 
-  // Helper matching AnytimeView resolution logic: strictly ['area', 'project', 'none'], fallback to 'area'
+  // Helper matching AnytimeView resolution logic: strictly ['area', 'project', 'none'], fallback to 'none'
   const resolveAnytimeGroupBy = (storedValue: string | undefined): 'area' | 'project' | 'none' => {
     if (storedValue === 'project' || storedValue === 'area' || storedValue === 'none') {
       return storedValue;
     }
-    return 'area';
+    return 'none';
   };
 
   beforeEach(() => {
@@ -43,10 +43,10 @@ describe('Anytime View Group By Persistence', () => {
     useViewGroupStore.setState({ groupByMap: {}, visibleMap: {} });
   });
 
-  it('TC-AT-01: falls back to default ("area") when no setting has been persisted', () => {
+  it('TC-AT-01: falls back to default ("none") when no setting has been persisted', () => {
     const raw = useViewGroupStore.getState().groupByMap[VIEW_ID];
     const resolved = resolveAnytimeGroupBy(raw);
-    expect(resolved).toBe('area');
+    expect(resolved).toBe('none');
   });
 
   it('TC-AT-02: persists "project" when selected by the user', () => {
@@ -102,9 +102,9 @@ describe('Anytime View Group By Persistence', () => {
     expect(serialized[VIEW_ID]).toBe('area');
   });
 
-  it('TC-AT-06: safely falls back to "area" if unsupported groupBy is present in storage', () => {
+  it('TC-AT-06: safely falls back to "none" if unsupported groupBy is present in storage', () => {
     // e.g. If an invalid or foreign groupBy option is encountered
     const resolved = resolveAnytimeGroupBy('priority');
-    expect(resolved).toBe('area');
+    expect(resolved).toBe('none');
   });
 });

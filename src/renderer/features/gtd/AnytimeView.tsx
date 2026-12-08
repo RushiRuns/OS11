@@ -85,7 +85,7 @@ export function AnytimeView({
   const groupBy: GroupByOption =
     storedGroupBy === 'project' || storedGroupBy === 'area' || storedGroupBy === 'none'
       ? storedGroupBy
-      : 'area';
+      : 'none'; // A flat list until another grouping is picked
   const collapsedGroupsMap = useViewGroupStore((s) => s.collapsedGroupsMap);
   const { setGroupBy, toggleGroupCollapsed } = useViewGroupStore.getState();
 
@@ -105,21 +105,27 @@ export function AnytimeView({
   };
 
   const groupByMenuItems: (DropdownMenuItemConfig | 'separator')[] = [
-    {
-      id: 'group-area',
-      label: `Area${groupBy === 'area' ? ' ✓' : ''}`,
-      onClick: () => setGroupBy(ANYTIME_VIEW_ID, 'area'),
-    },
-    {
-      id: 'group-project',
-      label: `Project${groupBy === 'project' ? ' ✓' : ''}`,
-      onClick: () => setGroupBy(ANYTIME_VIEW_ID, 'project'),
-    },
-    {
-      id: 'group-none',
-      label: `None${groupBy === 'none' ? ' ✓' : ''}`,
-      onClick: () => setGroupBy(ANYTIME_VIEW_ID, 'none'),
-    },
+    { id: 'group-heading', label: 'Group by', heading: true },
+    ...(['area', 'project', 'none'] as const).map((option) => ({
+      id: `group-${option}`,
+      label: GROUP_BY_LABELS[option],
+      note:
+        groupBy === option ? (
+          <svg
+            role="img"
+            aria-label="Selected"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <path d="m5 12 5 5 9-10" />
+          </svg>
+        ) : undefined,
+      onClick: () => setGroupBy(ANYTIME_VIEW_ID, option),
+    })),
   ];
 
   const groupedTasks: AnytimeTaskGroup[] = useMemo(() => {
@@ -143,7 +149,7 @@ export function AnytimeView({
 
       const result: AnytimeTaskGroup[] = Object.entries(groups).map(([pId, groupTasks]) => ({
         key: `project-${pId}`,
-        title: `${projectsById[pId]?.icon || '📁'} ${projectsById[pId]?.name}`,
+        title: projectsById[pId]?.name ?? 'Project',
         tasks: groupTasks,
         areaId: projectsById[pId]?.area_id ?? null,
         projectId: pId,
@@ -178,7 +184,7 @@ export function AnytimeView({
 
     const result: AnytimeTaskGroup[] = Object.entries(groups).map(([aId, groupTasks]) => ({
       key: `area-${aId}`,
-      title: `${areasById[aId]?.icon || '📁'} ${areasById[aId]?.name}`,
+      title: areasById[aId]?.name ?? 'Area',
       tasks: groupTasks,
       areaId: aId,
       projectId: null,
@@ -203,30 +209,35 @@ export function AnytimeView({
         <header className={styles.header}>
           <div className={styles.titleArea}>
             <h1 className={styles.title}>Anytime</h1>
-            <span className={styles.badge}>{`(${tasks.length})`}</span>
+            <span className={styles.subtitle}>No date, ready whenever you are</span>
           </div>
 
           <div className={styles.controls}>
-            <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)' }}>
-              Group by:
-            </label>
+            <ViewSearch searchState={search} onOpenDetail={handleOpenTaskDetail} />
             <DropdownMenu
               trigger={
-                <button
-                  type="button"
-                  className={styles.groupTriggerBtn}
-                  aria-label={`Group by: ${GROUP_BY_LABELS[groupBy]}`}
-                >
-                  <span>{GROUP_BY_LABELS[groupBy]}</span>
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <polyline points="6 9 12 15 18 9" />
+                <button type="button" className={styles.menuBtn} aria-label="List options">
+                  <svg
+                    width="19"
+                    height="19"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="1" />
+                    <circle cx="19" cy="12" r="1" />
+                    <circle cx="5" cy="12" r="1" />
                   </svg>
                 </button>
               }
               items={groupByMenuItems}
               align="end"
+              className={styles.groupMenu}
             />
-            <ViewSearch searchState={search} onOpenDetail={handleOpenTaskDetail} />
           </div>
         </header>
 
@@ -314,7 +325,7 @@ export function AnytimeView({
                         </svg>
                       </span>
                       <span>{group.title}</span>
-                      <span className={styles.groupCount}>({matchingCount})</span>
+                      <span className={styles.groupCount}>{matchingCount}</span>
                     </div>
                   )}
                   <div

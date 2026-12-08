@@ -13,6 +13,8 @@ import styles from './TaskListHeader.module.css';
 export interface TaskListHeaderProps {
   title: string;
   count: number;
+  /** A line under the title, shown in place of the number */
+  subtitle?: string;
   filterConfig: TaskFilterConfig;
   onFilterChange: (config: TaskFilterConfig) => void;
   isMyDayList?: boolean;
@@ -36,6 +38,7 @@ export interface TaskListHeaderProps {
 export function TaskListHeader({
   title,
   count,
+  subtitle,
   filterConfig,
   onFilterChange,
   isMyDayList = false,
@@ -177,13 +180,14 @@ export function TaskListHeader({
         <div className={styles.titleColumn}>
           <h1 className={styles.title}>
             {title}
-            {!isMyDayList && title !== 'My Day' && (
+            {!isMyDayList && title !== 'My Day' && !subtitle && (
               <span className={styles.countText}>({count})</span>
             )}
           </h1>
           {(isMyDayList || title === 'My Day') && (
             <div className={styles.dateSub}>{formattedDate}</div>
           )}
+          {subtitle && <div className={styles.dateSub}>{subtitle}</div>}
         </div>
 
         <div className={styles.headerControls}>

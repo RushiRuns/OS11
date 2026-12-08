@@ -45,6 +45,13 @@ import type { Task } from '@shared/types/task.js';
 import styles from './TaskList.module.css';
 import { useToday } from '../../hooks/useToday.js';
 
+/** The line under the title of a list that has one */
+const LIST_SUBTITLES: Record<string, string> = {
+  list_inbox: 'Capture now, sort later',
+  smart_inbox: 'Capture now, sort later',
+  smart_important: 'Your starred tasks',
+};
+
 export interface TaskListProps {
   onSelectTask?: (task: Task | null) => void;
   selectedTaskId?: string | null;
@@ -1284,6 +1291,7 @@ export function TaskList({
         {/* Header with Search/Filter bar */}
         <TaskListHeader
           title={headerTitle}
+          subtitle={LIST_SUBTITLES[activeListId]}
           count={filteredIncomplete.length}
           filterConfig={filterConfig}
           onFilterChange={setFilterConfig}

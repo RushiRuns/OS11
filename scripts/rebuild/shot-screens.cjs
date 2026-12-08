@@ -231,6 +231,14 @@ async function run() {
       await open('#work');
       await main().getByRole('tab', { name: /^Completed/ }).click();
     });
+    // Anytime grouped by area, with its "Group by" menu open
+    await screen('anytime-grouped', async () => {
+      await open('Anytime');
+      const options = main().getByRole('button', { name: 'List options' });
+      await options.click();
+      await win.getByRole('menuitem', { name: 'Area' }).click();
+      await options.click();
+    });
     // A Waiting For row's menu, and its edit box
     for (const [name, item] of [
       ['waiting-for-menu', null],

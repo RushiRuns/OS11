@@ -782,11 +782,11 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
             }}
             role="button"
             tabIndex={0}
-            aria-label="When"
+            aria-label="Due date"
           >
             <div className={styles.propertyLabel}>
               <CalendarIconSvg />
-              <span>When</span>
+              <span>Due date</span>
             </div>
             <div className={styles.propertyValue}>
               {currentTask.bucket ? (
@@ -803,7 +803,7 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
                 </span>
               ) : (
                 <span className={`${styles.propertyValue} ${styles.valueEmpty}`}>
-                  When
+                  Due date
                 </span>
               )}
             </div>
