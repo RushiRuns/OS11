@@ -145,6 +145,11 @@
   color: var(--text-tertiary);
 }
 
+/* Lets a long title be cut off, instead of widening the list */
+.rows > * {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .headTask {
   flex: 1;
 }

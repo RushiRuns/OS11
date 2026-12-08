@@ -271,7 +271,7 @@ export function TagView({
                 <span className={styles.headPlace}>List</span>
                 <span className={styles.headDue}>Due date</span>
               </div>
-              <div role="list" aria-label={`Tasks tagged ${tagName}`}>
+              <div className={styles.rows} role="list" aria-label={`Tasks tagged ${tagName}`}>
                 {shownTasks.map((task) => (
                   <SearchCollapse key={task.id} collapsed={!search.isRowVisible(task.id)}>
                     <TaskCard
