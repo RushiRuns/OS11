@@ -539,6 +539,28 @@ async function run() {
       await main().getByRole('button', { name: 'Edit period dates' }).click();
       await win.getByRole('dialog').first().waitFor();
     });
+    // A key result opened in place. "Link work" is only visible in an opened row.
+    const keyResult = async (goal, title) => {
+      await goalPage(goal);
+      await main().getByText(title).click();
+      await main().locator('button:visible', { hasText: 'Link work' }).first().waitFor();
+    };
+    await screen('goal-kr-closed', async () => {
+      await goalPage('Ship a calmer OS11');
+      await see('Restyle twelve screens');
+    });
+    await screen('goal-kr-open', async () =>
+      keyResult('Ship a calmer OS11', 'Restyle twelve screens')
+    );
+    await screen('goal-kr-habit', async () =>
+      keyResult('Look after my health', 'Walk five days a week')
+    );
+    await screen('goal-kr-menu', async () => {
+      await goalPage('Ship a calmer OS11');
+      await main().getByText('Restyle twelve screens').hover();
+      await main().getByRole('button', { name: 'Key result options' }).first().click();
+      await win.getByRole('menu').first().waitFor();
+    });
     await screen('habits', async () => {
       await menu('Goals');
       await main().getByRole('button', { name: 'Habits' }).click();
@@ -650,6 +672,29 @@ async function run() {
         await main().getByRole('button', { name: /^Completed/ }).click();
         await main().getByRole('button', { name: /^Archived/ }).click();
       });
+    }
+
+    // A project and two tasks linked to a key result, made this late for the same reason.
+    if (wanted('goal-kr-work')) {
+      const { keyResults } = await call(win, 'okr:load-all');
+      const { id } = keyResults.find((kr) => kr.title === 'Finish the release tasks');
+      await call(win, 'projects:update', {
+        id: sample.projects['Writing desk'].id,
+        fields: { key_result_id: id },
+      });
+      for (const [title, done] of [
+        ['Buy groceries', 0],
+        ['Build the task row', 1],
+      ]) {
+        await call(win, 'tasks:update', {
+          id: sample.tasks[title].id,
+          key_result_id: id,
+          is_completed: done,
+        });
+      }
+      await screen('goal-kr-work', async () =>
+        keyResult('Ship a calmer OS11', 'Finish the release tasks')
+      );
     }
 
     // A goal with no key results, also made late.

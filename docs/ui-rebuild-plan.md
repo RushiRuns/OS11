@@ -103,7 +103,8 @@ Update this after every step.
 | Plan 32, the New project window | [rebuild/plans/32-new-project.md](rebuild/plans/32-new-project.md): a large icon, name and description, one quiet row per property, and "Folder", "Key result", "Colour" and "Park in Someday" behind "Add property". The Edit project window is the same and changes with it. Views are chosen from a menu with "Make default" (no picture of that menu exists). What is saved is unchanged. Written and dry-run 8 December 2026 (226 files, 1856 tests, lint 9/59, main stylesheet 31,324 bytes). Carried out by Antigravity and checked 8 December 2026: all nine files same as the plan, 226 files and 1856 tests pass, committed `db61303` |
 | Plan 33, the Goals list | [rebuild/plans/33-goals.md](rebuild/plans/33-goals.md): the "Goals" title with the Goals and Habits tabs under it, rows with lines instead of boxes, the square progress mark, state as coloured text, quieter completed and archived goals, a "New goal" bar and icons in the row menu. Not built (new behaviour in the design): next check-in and completion dates, "Check in" only on hover, search match highlighting. Written and dry-run 8 December 2026 (227 files, 1860 tests, lint 9/59, main stylesheet 31,485 bytes). Carried out by Antigravity and checked 8 December 2026: all seven files same as the plan, 227 files and 1860 tests pass, committed `f2e9421` |
 | Plan 34, the top of a goal's page | [rebuild/plans/34-goal-page.md](rebuild/plans/34-goal-page.md): "‹ Goals", the square mark beside the title, "Why this matters", quiet chips, "Check in" and the dots at the right, an "Add key result" bar, a centred empty message, icons and ticks in the menus; the page uses the full width. Key result rows unchanged. Not built (new behaviour in the design): the two columns with one key result and its chart, a status and "Resume" on the page, a "C" shortcut. Written and dry-run 8 December 2026 (228 files, 1864 tests, lint 9/59, main stylesheet 31,534 bytes). Carried out by Antigravity and checked 8 December 2026: all five files same as the plan, 228 files and 1864 tests pass, committed `f7aba28` |
-| Plan 35, the New goal window | [rebuild/plans/35-new-goal.md](rebuild/plans/35-new-goal.md): square mark and large name, quiet "Period" and "Rhythm" rows, "Enter to create" bar; the period list (This quarter, Next quarter, Custom dates with a tick) is shared with a goal's page. Not built (new behaviour in the design): "Why this matters", choosing the rhythm, "Add property", a quarter applying at once. Written and dry-run 8 December 2026 (229 files, 1869 tests, lint 9/59, main stylesheet 31,541 bytes). Not yet carried out by Antigravity |
+| Plan 35, the New goal window | [rebuild/plans/35-new-goal.md](rebuild/plans/35-new-goal.md): square mark and large name, quiet "Period" and "Rhythm" rows, "Enter to create" bar; the period list (This quarter, Next quarter, Custom dates with a tick) is shared with a goal's page. Not built (new behaviour in the design): "Why this matters", choosing the rhythm, "Add property", a quarter applying at once. Written and dry-run 8 December 2026 (229 files, 1869 tests, lint 9/59, main stylesheet 31,541 bytes). Carried out by Antigravity and checked 8 December 2026: all ten files same as the plan, 229 files and 1869 tests pass, committed `d42f470` |
+| Plan 36, the key result rows | [rebuild/plans/36-key-result-rows.md](rebuild/plans/36-key-result-rows.md): flat rows with a square mark (round tick for a habit), status and percentage in columns, opening in place to "Update number", "Check-ins" and the linked work. What is saved is unchanged. Written and dry-run 8 December 2026 (230 files, 1872 tests, lint 9/59, main stylesheet 31,592 bytes). Not yet carried out by Antigravity |
 
 ## My Day
 
@@ -147,10 +148,10 @@ Older than plan 09, seen 1 December 2026.
 
 Open this folder in Antigravity on the branch `ui/rebuild`, set it to ask before running terminal commands, and send:
 
-Plan 35 is waiting:
+Plan 36 is waiting:
 
 ```text
-Follow AGENTS.md. Carry out docs/rebuild/plans/35-new-goal.md.
+Follow AGENTS.md. Carry out docs/rebuild/plans/36-key-result-rows.md.
 ```
 
 For later plans, the message has the same form with the plan's file name.
