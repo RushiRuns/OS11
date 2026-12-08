@@ -561,6 +561,18 @@ async function run() {
       await main().getByRole('button', { name: 'Key result options' }).first().click();
       await win.getByRole('menu').first().waitFor();
     });
+    // The check-in window of a goal.
+    const checkIn = async (title) => {
+      await goalPage(title);
+      await main().getByRole('button', { name: 'Check in', exact: true }).click();
+      await win.getByRole('dialog').first().waitFor();
+    };
+    await screen('goal-checkin', async () => checkIn('Ship a calmer OS11'));
+    await screen('goal-checkin-note', async () => {
+      await checkIn('Ship a calmer OS11');
+      await win.getByRole('dialog').getByRole('radio', { name: 'At risk' }).first().click();
+      await win.keyboard.type('Waiting for the new icons.');
+    });
     await screen('habits', async () => {
       await menu('Goals');
       await main().getByRole('button', { name: 'Habits' }).click();
@@ -695,6 +707,38 @@ async function run() {
       await screen('goal-kr-work', async () =>
         keyResult('Ship a calmer OS11', 'Finish the release tasks')
       );
+    }
+
+    // A goal with long names and more key results than the window can show, also made late.
+    if (wanted('goal-checkin-long')) {
+      const title = 'Release the desktop and Android apps, installed on real devices and synced';
+      const goal = await call(win, 'okr:objective-create', {
+        title,
+        period_kind: 'custom',
+        period_start: day(today, -10),
+        period_end: day(today, 80),
+        cadence: 'weekly',
+      });
+      for (const [name, kind, unit, target, value] of [
+        ['Finish every task in the desktop and Android projects, including pairing, discovery and the release notes, before the beta goes out to friends', 'work', null, 100, 0],
+        ['Collect written feedback from people who used the app for at least one full week', 'metric', 'feedback responses', 2000, 1250],
+        ['Write or review code on five separate days every week, not counting meetings or planning', 'habit', null, 5, 0],
+        ['Bring the open bugs reported by testers down to zero', 'metric', 'bugs', 0, 9],
+        ['Answer every message from a tester within a day', 'metric', 'replies', 50, 12],
+        ['Publish a short note about each release', 'metric', 'notes', 6, 1],
+        ['Keep the app starting in under two seconds', 'metric', 'seconds', 2, 3],
+      ]) {
+        await call(win, 'okr:key-result-create', {
+          objective_id: goal.id,
+          title: name,
+          kind,
+          unit,
+          start_value: kind === 'metric' && target === 0 ? 24 : 0,
+          target_value: target,
+          current_value: value,
+        });
+      }
+      await screen('goal-checkin-long', async () => checkIn(title));
     }
 
     // A goal with no key results, also made late.
