@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ipc } from '../../services/ipc.js';
 import { IPC } from '@shared/ipc-channels.js';
+import { usePomodoroStore } from '../../stores/pomodoroStore.js';
 import { ParsePreviewChip } from '../quickadd/ParsePreviewChip.js';
 import type { ParsedQuickAddResult } from '@shared/types/nlp.js';
 import type { SearchResult } from '@shared/types/search.js';
@@ -23,7 +24,7 @@ const DEFAULT_LISTS = [
   { id: 'list_inbox', name: 'Inbox', icon: '📥' },
 ];
 
-const POMODORO_PRESETS = [
+const OTHER_PRESETS = [
   { minutes: 25, label: '25 Minutes (Standard Focus)' },
   { minutes: 50, label: '50 Minutes (Deep Work)' },
   { minutes: 15, label: '15 Minutes (Sprint)' },
@@ -36,6 +37,17 @@ export function OmnibarView(): React.ReactElement {
   const [parsed, setParsed] = useState<ParsedQuickAddResult | null>(null);
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [selectedIndex, setSelectedIndex] = useState(0);
+
+  // Your focus length first, so that Enter alone starts it
+  const focusMinutes = usePomodoroStore((s) => s.settings.workMinutes);
+  const presets = [
+    { minutes: focusMinutes, label: `${focusMinutes} Minutes (Your Focus Length)` },
+    ...OTHER_PRESETS.filter((p) => p.minutes !== focusMinutes),
+  ];
+
+  useEffect(() => {
+    if (mode === 'pomodoro') usePomodoroStore.getState().loadSettings();
+  }, [mode]);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -106,6 +118,11 @@ export function OmnibarView(): React.ReactElement {
   useEffect(() => {
     inputRef.current?.focus();
   }, [mode]);
+
+  // The field is switched off while sending: give it the cursor back for the next time
+  useEffect(() => {
+    if (!submitting) inputRef.current?.focus();
+  }, [submitting]);
 
   // Handle Tab / Shift+Tab mode cycling and Esc closing
   useEffect(() => {
@@ -190,7 +207,7 @@ export function OmnibarView(): React.ReactElement {
   );
 
   // Form submission
-  const handleSubmit = async (e?: React.FormEvent) => {
+  const handleSubmit = async (e?: React.FormEvent, presetMinutes?: number) => {
     e?.preventDefault();
     if (submitting) return;
 
@@ -227,12 +244,11 @@ export function OmnibarView(): React.ReactElement {
           await ipc.invoke(IPC.LISTS.GET_BY_ID, selected.id).catch(() => {});
         }
       } else if (mode === 'pomodoro') {
-        const customMins = parseInt(input.trim(), 10);
-        const durationMinutes = !isNaN(customMins) && customMins > 0 ? customMins : 25;
-        await ipc.invoke(IPC.POMODORO.START, {
-          duration_seconds: durationMinutes * 60,
-          session_type: 'work',
-        });
+        const typed = parseInt(input.trim(), 10);
+        const minutes =
+          presetMinutes ?? (typed > 0 ? typed : presets[selectedIndex % presets.length].minutes);
+        // The main window runs the timer
+        await ipc.invoke(IPC.POMODORO.ACTION, { action: 'start', minutes });
       }
 
       setInput('');
@@ -391,16 +407,15 @@ export function OmnibarView(): React.ReactElement {
 
           {mode === 'pomodoro' && (
             <div className={styles.resultsList}>
-              {POMODORO_PRESETS.map((p, i) => (
+              {presets.map((p, i) => (
                 <div
                   key={p.minutes}
                   className={`${styles.resultItem} ${
-                    selectedIndex % POMODORO_PRESETS.length === i ? styles.resultActive : ''
+                    selectedIndex % presets.length === i ? styles.resultActive : ''
                   }`}
                   onClick={() => {
                     setSelectedIndex(i);
-                    setInput(p.minutes.toString());
-                    handleSubmit();
+                    handleSubmit(undefined, p.minutes);
                   }}
                 >
                   <div className={styles.resultLeft}>

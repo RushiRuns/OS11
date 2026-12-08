@@ -20,6 +20,12 @@ const KIND: Record<PomodoroType, string> = {
 
 const minutes = (values: number[]) => values.map((v) => ({ value: v, label: `${v} minutes` }));
 
+/** A length set on the phone may not be one of these: show it too. */
+const including = (options: { value: number; label: string }[], value: number, label: string) =>
+  options.some((o) => o.value === value)
+    ? options
+    : [...options, { value, label }].sort((a, b) => a.value - b.value);
+
 const FOCUS_LENGTHS = minutes([15, 20, 25, 30, 45, 50, 60]);
 const SHORT_BREAKS = minutes([3, 5, 10]);
 const LONG_BREAKS = minutes([10, 15, 20, 30]);
@@ -98,7 +104,7 @@ function TimerSettings(): React.ReactElement {
         <Choice
           label="Focus"
           value={settings.workMinutes}
-          options={FOCUS_LENGTHS}
+          options={including(FOCUS_LENGTHS, settings.workMinutes, `${settings.workMinutes} minutes`)}
           onChange={(workMinutes) => updateSettings({ workMinutes })}
         />
       </div>
@@ -107,7 +113,7 @@ function TimerSettings(): React.ReactElement {
         <Choice
           label="Short break"
           value={settings.breakMinutes}
-          options={SHORT_BREAKS}
+          options={including(SHORT_BREAKS, settings.breakMinutes, `${settings.breakMinutes} minutes`)}
           onChange={(breakMinutes) => updateSettings({ breakMinutes })}
         />
       </div>
@@ -116,7 +122,7 @@ function TimerSettings(): React.ReactElement {
         <Choice
           label="Long break"
           value={settings.longBreakMinutes}
-          options={LONG_BREAKS}
+          options={including(LONG_BREAKS, settings.longBreakMinutes, `${settings.longBreakMinutes} minutes`)}
           onChange={(longBreakMinutes) => updateSettings({ longBreakMinutes })}
         />
       </div>
@@ -125,7 +131,11 @@ function TimerSettings(): React.ReactElement {
         <Choice
           label="Intervals before a long break"
           value={settings.sessionsBeforeLongBreak}
-          options={CYCLE_LENGTHS}
+          options={including(
+            CYCLE_LENGTHS,
+            settings.sessionsBeforeLongBreak,
+            String(settings.sessionsBeforeLongBreak)
+          )}
           onChange={(sessionsBeforeLongBreak) => updateSettings({ sessionsBeforeLongBreak })}
         />
       </div>
@@ -242,6 +252,11 @@ export function PomodoroView(): React.ReactElement {
   useEffect(() => {
     loadStats();
   }, [activeSession?.id]);
+
+  // The phone may have changed them since the app started
+  useEffect(() => {
+    usePomodoroStore.getState().loadSettings();
+  }, []);
 
   const chosen = chosenTaskId ? tasksById[chosenTaskId] : undefined;
   const openChoice = chosen && !chosen.completed_at && !chosen.is_trashed ? chosen.id : null;

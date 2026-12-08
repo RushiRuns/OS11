@@ -77,6 +77,8 @@ export class SettingsService {
       pomodoro_break_minutes: 5,
       pomodoro_long_break_minutes: 15,
       pomodoro_sessions_before_long_break: 4,
+      pomodoro_auto_start: false,
+      pomodoro_sound: 'chime',
       reduce_motion: false,
       vim_keybindings: false,
       active_profile_preset: 'custom',

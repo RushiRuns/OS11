@@ -57,14 +57,17 @@ export class PomodoroRepository extends BaseRepository {
     return stmt.all(taskId) as PomodoroSession[];
   }
 
-  /** `from` and `to` are local days (`YYYY-MM-DD`, both included) or exact timestamps. */
+  /**
+   * Finished focus intervals; breaks are not counted.
+   * `from` and `to` are local days (`YYYY-MM-DD`, both included) or exact timestamps.
+   */
   public getStats(from: string, to: string): PomodoroStats {
     const fromStr = from.includes('T') ? from : startOfDay(parseISO(from)).toISOString();
     const toStr = to.includes('T') ? to : endOfDay(parseISO(to)).toISOString();
 
     const stmt = this.db.prepare(`
       SELECT * FROM pomodoro_sessions
-      WHERE started_at >= ? AND started_at <= ? AND was_completed = 1
+      WHERE started_at >= ? AND started_at <= ? AND was_completed = 1 AND type = 'work'
       ORDER BY started_at ASC
     `);
 

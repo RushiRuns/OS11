@@ -91,7 +91,10 @@ export function registerPomodoroHandlers(service = new PomodoroService()): void 
 
   ipcMain.handle(
     IPC.POMODORO.ACTION,
-    async (_event, action: 'pause' | 'resume' | 'skip' | 'reset' | 'complete') => {
+    async (
+      _event,
+      action: 'pause' | 'resume' | 'skip' | 'reset' | 'complete' | { action: 'start'; minutes: number }
+    ) => {
       try {
         if (action === 'complete') {
           service.hideMiniWindow();

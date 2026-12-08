@@ -23,7 +23,8 @@ export interface PomodoroState {
     taskId?: string | null,
     type?: PomodoroType,
     taskTitle?: string | null,
-    sourceView?: string | null
+    sourceView?: string | null,
+    durationSeconds?: number
   ) => Promise<void>;
   pauseSession: () => void;
   resumeSession: () => void;
@@ -32,6 +33,7 @@ export interface PomodoroState {
   tickElapsed: () => void;
   linkTask: (taskId: string | null) => void;
   updateSettings: (newSettings: Partial<PomodoroSettings>) => void;
+  loadSettings: () => Promise<void>;
   toggleFocusMode: (enabled?: boolean) => void;
   toggleMiniWindow: () => Promise<void>;
 }
@@ -45,6 +47,30 @@ const DEFAULT_SETTINGS: PomodoroSettings = {
   soundAlert: 'chime',
   dndEnabled: true,
 };
+
+/** Where each setting is saved. */
+const SETTING_KEYS = {
+  workMinutes: 'pomodoro_work_minutes',
+  breakMinutes: 'pomodoro_break_minutes',
+  longBreakMinutes: 'pomodoro_long_break_minutes',
+  sessionsBeforeLongBreak: 'pomodoro_sessions_before_long_break',
+  autoStart: 'pomodoro_auto_start',
+  soundAlert: 'pomodoro_sound',
+} as const;
+
+const NUMBERS = ['workMinutes', 'breakMinutes', 'longBreakMinutes', 'sessionsBeforeLongBreak'] as const;
+const SOUND_NAMES: PomodoroSettings['soundAlert'][] = ['chime', 'bell', 'digital', 'calm', 'none'];
+
+/** An interval that is shown but not started yet: it has no record until it is. */
+const READY = 'ready-';
+
+const lengthOf = (type: PomodoroType, settings: PomodoroSettings): number =>
+  60 *
+  (type === 'work'
+    ? settings.workMinutes
+    : type === 'short_break'
+      ? settings.breakMinutes
+      : settings.longBreakMinutes);
 
 let timerInterval: ReturnType<typeof setInterval> | null = null;
 
@@ -90,9 +116,26 @@ export const usePomodoroStore = create<PomodoroState>((set, get) => {
     }
   };
 
+  // An interval waiting to start follows the length set for it
+  const applyToReady = (settings: PomodoroSettings) => {
+    const session = get().activeSession;
+    if (!session?.id.startsWith(READY)) return;
+    const updated = { ...session, durationSeconds: lengthOf(session.type, settings) };
+    set({ activeSession: updated });
+    syncToMain(updated);
+  };
+
   // Wire listener for remote actions from Tray context menu or Mini Timer window
   if (typeof window !== 'undefined') {
     ipc.on('pomodoro:remote-action', (_event, rawAction: unknown) => {
+      // The quick bar asks for a focus interval of so many minutes
+      const asked = rawAction as { action?: string; minutes?: number } | null;
+      if (asked && typeof asked === 'object') {
+        if (asked.action === 'start' && asked.minutes && asked.minutes > 0) {
+          get().startSession(null, 'work', null, null, Math.round(asked.minutes * 60));
+        }
+        return;
+      }
       const action = rawAction as 'pause' | 'resume' | 'skip' | 'reset' | 'complete';
       if (action === 'pause') {
         get().pauseSession();
@@ -128,16 +171,11 @@ export const usePomodoroStore = create<PomodoroState>((set, get) => {
       taskId = null,
       type = 'work',
       taskTitle = null,
-      sourceView = null
+      sourceView = null,
+      durationSeconds
     ) => {
       stopInterval();
-      const settings = get().settings;
-      const duration =
-        type === 'work'
-          ? settings.workMinutes * 60
-          : type === 'short_break'
-            ? settings.breakMinutes * 60
-            : settings.longBreakMinutes * 60;
+      const duration = durationSeconds ?? lengthOf(type, get().settings);
 
       let sessionId = `session-${Date.now()}`;
       try {
@@ -182,6 +220,11 @@ export const usePomodoroStore = create<PomodoroState>((set, get) => {
 
     resumeSession: () => {
       const session = get().activeSession;
+      if (session?.id.startsWith(READY)) {
+        // Its first start: record it, so that it counts
+        get().startSession(session.taskId, session.type, session.taskTitle, session.sourceView);
+        return;
+      }
       if (session) {
         const updated = { ...session, isPaused: false };
         set({ activeSession: updated });
@@ -195,12 +238,7 @@ export const usePomodoroStore = create<PomodoroState>((set, get) => {
       const session = get().activeSession;
       if (!session) return;
 
-      try {
-        await invoke(IPC.POMODORO.STOP, { id: session.id, endedAt: new Date().toISOString() });
-      } catch {
-        // Ignore
-      }
-
+      // A skipped interval is not recorded as finished
       const { settings, sessionCount } = get();
       let nextType: PomodoroType = 'work';
       let nextCount = sessionCount;
@@ -228,10 +266,6 @@ export const usePomodoroStore = create<PomodoroState>((set, get) => {
 
     resetTimer: () => {
       stopInterval();
-      const session = get().activeSession;
-      if (session) {
-        invoke(IPC.POMODORO.STOP, { id: session.id, endedAt: new Date().toISOString() }).catch(() => {});
-      }
       set({ activeSession: null });
       syncToMain(null);
     },
@@ -246,15 +280,14 @@ export const usePomodoroStore = create<PomodoroState>((set, get) => {
         stopInterval();
         playPomodoroSound(get().settings.soundAlert);
 
-        // Record completion in DB
-        invoke(IPC.POMODORO.STOP, { id: session.id, endedAt: new Date().toISOString() }).catch(() => {});
-
-        // If work session and task linked, increment task pomodoro count and refresh store
-        if (session.type === 'work' && session.taskId) {
-          invoke(IPC.TASKS.INCREMENT_POMODORO, session.taskId)
-            .then(() => useTaskStore.getState().loadTasks())
-            .catch(() => {});
-        }
+        // Record it as finished; a focus interval also gives its task one tomato
+        invoke(IPC.POMODORO.STOP, { id: session.id, endedAt: new Date().toISOString() })
+          .then(() => {
+            if (session.type === 'work' && session.taskId) {
+              return useTaskStore.getState().loadTasks();
+            }
+          })
+          .catch(() => {});
 
         const { settings, sessionCount } = get();
         let nextType: PomodoroType = 'work';
@@ -283,18 +316,11 @@ export const usePomodoroStore = create<PomodoroState>((set, get) => {
           );
         } else {
           // Prepare next session in paused state
-          const duration =
-            nextType === 'work'
-              ? settings.workMinutes * 60
-              : nextType === 'short_break'
-                ? settings.breakMinutes * 60
-                : settings.longBreakMinutes * 60;
-
           const readySession: ActivePomodoroSession = {
-            id: `session-${Date.now()}`,
+            id: `${READY}${Date.now()}`,
             taskId: session.taskId,
             type: nextType,
-            durationSeconds: duration,
+            durationSeconds: lengthOf(nextType, settings),
             elapsedSeconds: 0,
             isPaused: true,
             taskTitle: session.taskTitle,
@@ -321,9 +347,37 @@ export const usePomodoroStore = create<PomodoroState>((set, get) => {
     },
 
     updateSettings: (newSettings: Partial<PomodoroSettings>) => {
-      set((state) => ({
-        settings: { ...state.settings, ...newSettings },
-      }));
+      const settings = { ...get().settings, ...newSettings };
+      set({ settings });
+      applyToReady(settings);
+
+      for (const name of Object.keys(newSettings) as (keyof PomodoroSettings)[]) {
+        if (name === 'dndEnabled') continue;
+        invoke(IPC.SETTINGS.SET, { key: SETTING_KEYS[name], value: settings[name] }).catch(() => {});
+      }
+    },
+
+    loadSettings: async () => {
+      let saved: Record<string, unknown> | undefined;
+      try {
+        saved = await invoke<Record<string, unknown>>(IPC.SETTINGS.GET_ALL);
+      } catch {
+        return; // Keep what is there
+      }
+      if (!saved) return;
+
+      const settings = { ...get().settings };
+      for (const name of NUMBERS) {
+        const value = Number(saved[SETTING_KEYS[name]]);
+        if (Number.isInteger(value) && value > 0) settings[name] = value;
+      }
+      const autoStart = saved[SETTING_KEYS.autoStart];
+      if (typeof autoStart === 'boolean') settings.autoStart = autoStart;
+      const sound = SOUND_NAMES.find((s) => s === saved[SETTING_KEYS.soundAlert]);
+      if (sound) settings.soundAlert = sound;
+
+      set({ settings });
+      applyToReady(settings);
     },
 
     toggleFocusMode: (enabled?: boolean) => {
@@ -344,5 +398,10 @@ export const usePomodoroStore = create<PomodoroState>((set, get) => {
     },
   };
 });
+
+// The saved settings, once at startup
+if (typeof window !== 'undefined') {
+  usePomodoroStore.getState().loadSettings();
+}
 
 export default usePomodoroStore;

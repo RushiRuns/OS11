@@ -20,6 +20,8 @@ export interface SettingsMap {
   pomodoro_break_minutes: number;
   pomodoro_long_break_minutes: number;
   pomodoro_sessions_before_long_break: number;
+  pomodoro_auto_start: boolean;
+  pomodoro_sound: string;
   vim_keybindings: boolean;
   active_profile_preset: string;
   app_lock_enabled: boolean;
