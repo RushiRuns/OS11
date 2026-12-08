@@ -1,6 +1,6 @@
 # Plan 47: Notifications
 
-Waiting for the owner's approval. Claude does the coding. Built after plan 46.
+Approved and built by Claude, 8 December 2026. The alert list now also reloads each time the panel opens; before, it loaded only when the app started.
 
 ## Design
 

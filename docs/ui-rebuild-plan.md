@@ -114,8 +114,10 @@ Update this after every step.
 | Plan 43, Pomodoro counting and saving | [rebuild/plans/43-pomodoro-counting.md](rebuild/plans/43-pomodoro-counting.md): approved, built and checked by Claude 8 December 2026 (also `PomodoroView.tsx`, so lengths set on the phone show), committed `8d7c405` |
 | Plan 44, the quick bar | [rebuild/plans/44-quick-bar.md](rebuild/plans/44-quick-bar.md): approved, built and checked by Claude 8 December 2026 (238 files, lint 9/59), committed `8660f56` |
 | Plan 45, quick add and mini timer | [rebuild/plans/45-quick-add-and-mini-timer.md](rebuild/plans/45-quick-add-and-mini-timer.md): approved, built and checked by Claude 8 December 2026 (239 files, lint 9/59, main stylesheet 32,996 bytes); "Close" on the mini timer now closes it, committed `38d10cd` |
-| Plan 46, New area window and sidebar menus | [rebuild/plans/46-new-area-and-sidebar-menus.md](rebuild/plans/46-new-area-and-sidebar-menus.md): waiting for the owner's approval |
-| Plan 47, notifications | [rebuild/plans/47-notifications.md](rebuild/plans/47-notifications.md): waiting for the owner's approval |
+| Plan 46, New area window and sidebar menus | [rebuild/plans/46-new-area-and-sidebar-menus.md](rebuild/plans/46-new-area-and-sidebar-menus.md): approved, built and checked by Claude 8 December 2026 (240 files, lint 9/59, main stylesheet 32,910 bytes). The group menu is not shown anywhere in the app, so it was left alone. Committed `a8bf939` |
+| Plan 47, notifications | [rebuild/plans/47-notifications.md](rebuild/plans/47-notifications.md): approved, built and checked by Claude 8 December 2026 (241 files, lint 9/59, main stylesheet 32,920 bytes); the alert list now reloads each time the panel opens, committed `4460fa0` |
+| Plan 48, due date in the task menu | [rebuild/plans/48-due-date-in-task-menu.md](rebuild/plans/48-due-date-in-task-menu.md): waiting for the owner's approval |
+| Plan 49, the tag screen | [rebuild/plans/49-tag-screen.md](rebuild/plans/49-tag-screen.md): waiting for the owner's approval |
 
 ## My Day
 
@@ -173,4 +175,4 @@ Since 8 December 2026 Claude does the coding instead of Antigravity, unless the 
 2. The owner approves them, with any choices made.
 3. Claude builds them, checks them in a throwaway copy of the app, commits, and writes the next two.
 
-Plans 46 and 47 are waiting for approval; 46 is built first.
+Plans 48 and 49 are waiting for approval; 48 is built first.

@@ -34,10 +34,10 @@ The chosen mockups on the [OS11 desktop app canvas](https://claude.ai/artifact/S
 | Area | Project tiles above the tasks, each with its next task and open count; actions menu in the header | `area-1340` | Project cards with progress, below the tasks |
 | Tag | Columns (task, area, list, due date) and an Open / Completed switch | `tag-1340` | Task cards with a collapsed Completed section |
 | Tag | "New task" line | `tag-1340` | No way to add a task on a tag screen |
-| Notifications | Panel under the bell instead of a side drawer | `notifications-1340` | Side drawer |
-| Notifications | All / Tasks / Focus filter | `notifications-1340` | No filter |
-| Notifications | Focus alerts combined into one row | `notifications-1340` | One row per alert |
-| Notifications | Complete and snooze from the panel | `notifications-1340` | Click opens the task |
+| Notifications | Panel under the bell instead of a side drawer | `notifications-1340` | Built, plan 47 |
+| Notifications | All / Tasks / Focus filter | `notifications-1340` | Built, plan 47 |
+| Notifications | Focus alerts combined into one row | `notifications-1340` | Built, plan 47 |
+| Notifications | Complete and snooze from the panel | `notifications-1340` | Built, plan 47 |
 
 ## Goals and Pomodoro
 
