@@ -573,6 +573,49 @@ async function run() {
       await win.getByRole('dialog').getByRole('radio', { name: 'At risk' }).first().click();
       await win.keyboard.type('Waiting for the new icons.');
     });
+    // The window that adds or edits a key result.
+    const addKeyResult = async () => {
+      await goalPage('Ship a calmer OS11');
+      await main().getByRole('button', { name: 'Add key result' }).click();
+      await win.getByRole('dialog').first().waitFor();
+      await win.waitForTimeout(300);
+    };
+    const editKeyResult = async () => {
+      await goalPage('Ship a calmer OS11');
+      await main().getByText('Restyle twelve screens').hover();
+      await main().getByRole('button', { name: 'Key result options' }).last().click();
+      await win.getByRole('menuitem', { name: 'Edit' }).click();
+      await win.getByRole('dialog').first().waitFor();
+      await win.waitForTimeout(300);
+    };
+    // The choice is a tab in the old window and a row of a menu in the new one.
+    const measure = async (label) => {
+      const dialog = win.getByRole('dialog').first();
+      const tab = dialog.getByRole('tab', { name: label });
+      if (await tab.count()) return tab.click();
+      await dialog.getByRole('button', { name: /^Measured by/ }).click();
+      await win.getByRole('radio', { name: new RegExp(`^${label}`) }).click();
+    };
+    await screen('goal-krw-add', addKeyResult);
+    await screen('goal-krw-menu', async () => {
+      await addKeyResult();
+      const button = win.getByRole('button', { name: /^Measured by/ });
+      if (await button.count()) await button.click();
+    });
+    await screen('goal-krw-work', async () => {
+      await addKeyResult();
+      await measure('Work I complete');
+    });
+    await screen('goal-krw-habit', async () => {
+      await addKeyResult();
+      await win.keyboard.type('Run three times a week');
+      await measure('A habit');
+    });
+    await screen('goal-krw-edit', editKeyResult);
+    await screen('goal-krw-same', async () => {
+      await editKeyResult();
+      await win.getByRole('dialog').first().locator('#kr-modal-target').fill('0');
+    });
     await screen('habits', async () => {
       await menu('Goals');
       await main().getByRole('button', { name: 'Habits' }).click();
