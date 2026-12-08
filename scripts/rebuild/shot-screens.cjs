@@ -534,6 +534,11 @@ async function run() {
       await main().getByRole('button', { name: 'Check-in rhythm' }).click();
       await win.getByRole('menu').first().waitFor();
     });
+    await screen('goal-detail-period', async () => {
+      await goalPage('Ship a calmer OS11');
+      await main().getByRole('button', { name: 'Edit period dates' }).click();
+      await win.getByRole('dialog').first().waitFor();
+    });
     await screen('habits', async () => {
       await menu('Goals');
       await main().getByRole('button', { name: 'Habits' }).click();
@@ -543,6 +548,23 @@ async function run() {
       await menu('Goals');
       await main().getByRole('button', { name: 'New goal' }).first().click();
       await win.getByRole('dialog').first().waitFor();
+    });
+    const newGoal = async () => {
+      await menu('Goals');
+      await main().getByRole('button', { name: 'New goal' }).first().click();
+      await win.getByRole('dialog').first().waitFor();
+    };
+    await screen('goal-new-wrong-dates', async () => {
+      await newGoal();
+      await win.getByRole('button', { name: /^Period:/ }).click();
+      await win.getByRole('button', { name: 'Custom dates' }).click();
+      await win.getByLabel('End date').fill('2020-01-01');
+      await win.getByRole('alert').first().waitFor();
+    });
+    await screen('goal-new-untitled', async () => {
+      await newGoal();
+      await win.getByRole('button', { name: 'Create goal' }).click();
+      await win.getByText('Goal title is required.').waitFor();
     });
     await screen('pomodoro', async () => {
       await menu('Pomodoro');
