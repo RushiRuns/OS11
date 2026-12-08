@@ -13,7 +13,7 @@ import { IPC } from '@shared/ipc-channels.js';
 import { invoke } from '../../services/ipc.js';
 import { DatePicker } from '../../components/DatePicker/DatePicker.js';
 import type { Task } from '@shared/types/task.js';
-import { toISODateOnly } from '@shared/utils/date.js';
+import { addDaysISO, toISODateOnly } from '@shared/utils/date.js';
 import { showPrompt } from '../../components/PromptDialog/PromptDialog.js';
 import styles from './TaskContextMenu.module.css';
 
@@ -177,6 +177,9 @@ function FlagIcon({ color, filled }: { color: string; filled?: boolean }) {
   );
 }
 
+/** The date pop-up's width, with the room it keeps from the window's edge */
+const DATE_PICKER_WIDTH = 272;
+
 const PRIORITIES = [
   { val: 0, title: 'Priority: None', color: 'var(--text-tertiary)' },
   { val: 1, title: 'Priority: Low', color: 'var(--priority-low, #3b82f6)' },
@@ -253,8 +256,8 @@ export function TaskContextMenu({
   useLayoutEffect(() => {
     if (!position) return;
 
-    const estimatedWidth = 220;
-    const estimatedHeight = menuRef.current?.offsetHeight ?? 270;
+    const estimatedWidth = menuRef.current?.offsetWidth ?? 266;
+    const estimatedHeight = menuRef.current?.offsetHeight ?? 340;
     const padding = 10;
 
     let posX = position.x;
@@ -395,6 +398,27 @@ export function TaskContextMenu({
   const today = toISODateOnly(new Date());
   const isInMyDay = task.my_day_date === today;
 
+  const dueDay = task.due_date ? toISODateOnly(task.due_date) : null;
+  const quickDays = [
+    { label: 'Today', date: today },
+    { label: 'Tomorrow', date: addDaysISO(today, 1) },
+    { label: 'Next week', date: addDaysISO(today, 7) },
+  ];
+  const isOtherDay = dueDay !== null && !quickDays.some((day) => day.date === dueDay);
+
+  /** Changes only the day: a time the task already has stays. As in the date pop-up, it leaves Anytime or Someday. */
+  const chooseDay = (date: string) => {
+    if (task.bucket) setBucket(task.id, null);
+    onSetDueDate?.(task.id, date, task.due_time ?? null, !task.due_time);
+    onClose();
+  };
+
+  /** Beside the menu: on the left when the right has no room for the date pop-up */
+  const datePickerX = (): number => {
+    const right = menuCoords.x + (menuRef.current?.offsetWidth ?? 0);
+    return right + DATE_PICKER_WIDTH <= window.innerWidth ? right + 5 : menuCoords.x - DATE_PICKER_WIDTH;
+  };
+
   return (
     <>
       <div
@@ -425,7 +449,7 @@ export function TaskContextMenu({
             <span className={styles.itemIcon}>
               <StarIcon filled={isStarred} />
             </span>
-            <span className={styles.itemLabel}>{isStarred ? 'Remove Star' : 'Star Task'}</span>
+            <span className={styles.itemLabel}>{isStarred ? 'Remove star' : 'Star task'}</span>
           </button>
 
           {/* My Day */}
@@ -469,7 +493,7 @@ export function TaskContextMenu({
             <span className={styles.itemIcon}>
               <TomatoIcon />
             </span>
-            <span className={styles.itemLabel}>Start Timer</span>
+            <span className={styles.itemLabel}>Start timer</span>
           </button>
 
           {/* Unschedule Time Block */}
@@ -502,17 +526,35 @@ export function TaskContextMenu({
             </button>
           )}
 
-          {/* Set Due Date */}
-          <button
-            type="button"
-            className={styles.item}
-            onClick={() => setShowDatePicker(true)}
-          >
-            <span className={styles.itemIcon}>
+          <div className={styles.divider} />
+
+          {/* Due date */}
+          <div className={styles.dueLabel}>Due date</div>
+          <div className={styles.dueRow} role="group" aria-label="Due date">
+            {quickDays.map((day) => (
+              <button
+                key={day.label}
+                type="button"
+                className={styles.dueButton}
+                aria-pressed={dueDay === day.date}
+                onClick={() => chooseDay(day.date)}
+              >
+                {day.label}
+              </button>
+            ))}
+            <button
+              type="button"
+              className={`${styles.dueButton} ${styles.dueCalendar}`}
+              aria-label="Choose a date"
+              title="Choose a date"
+              aria-pressed={showDatePicker || isOtherDay}
+              onClick={() => setShowDatePicker(true)}
+            >
               <CalendarIcon />
-            </span>
-            <span className={styles.itemLabel}>{task.due_date ? `Due: ${task.due_date}` : 'Set Due Date...'}</span>
-          </button>
+            </button>
+          </div>
+
+          <div className={styles.divider} />
 
           {/* Move to... (Sub-floating menu trigger) */}
           <button
@@ -593,7 +635,7 @@ export function TaskContextMenu({
             <span className={styles.itemIcon}>
               <TrashIcon />
             </span>
-            <span className={styles.itemLabel}>Delete Task</span>
+            <span className={styles.itemLabel}>Delete task</span>
           </button>
         </div>
 
@@ -827,7 +869,7 @@ export function TaskContextMenu({
           initialTime={task.due_time}
           initialAllDay={task.all_day === 1}
           initialBucket={task.bucket}
-          position={{ x: menuCoords.x + 225, y: menuCoords.y }}
+          position={{ x: datePickerX(), y: menuCoords.y }}
           onSelect={(date, time, allDay) => {
             onSetDueDate?.(task.id, date, time, allDay);
             setShowDatePicker(false);

@@ -1,6 +1,6 @@
 # Plan 48: Due date in the task's right-click menu
 
-Waiting for the owner's approval. Claude does the coding.
+Approved and built by Claude, 8 December 2026. The tag screen fault was confirmed first; its fix is in `TagView.tsx`, which also had to change.
 
 ## Design
 

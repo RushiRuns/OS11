@@ -275,6 +275,12 @@ async function run() {
       await row('Buy groceries').click({ button: 'right' });
       await win.getByRole('menu').first().waitFor();
     });
+    await screen('task-menu-date', async () => {
+      await myDay();
+      await row('Buy groceries').click({ button: 'right' });
+      await win.getByRole('menu').first().getByRole('button', { name: 'Choose a date' }).click();
+      await win.getByRole('dialog', { name: 'Choose date' }).waitFor();
+    });
     // Selected, picked and dragged rows.
     async function pick(...titles) {
       for (const title of titles) {
@@ -733,7 +739,7 @@ async function run() {
     await screen('toast', async () => {
       await myDay();
       await row('Buy groceries').click({ button: 'right' });
-      await win.getByRole('menu').first().getByText('Delete Task').click();
+      await win.getByRole('menu').first().getByText('Delete task').click();
       await win.getByRole('button', { name: 'Undo' }).waitFor();
     });
     if (wanted('toast')) await call(win, 'tasks:restore', sample.tasks['Buy groceries'].id);

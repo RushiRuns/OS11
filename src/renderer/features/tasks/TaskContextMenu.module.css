@@ -10,7 +10,7 @@
 
 .menu {
   position: fixed;
-  width: 220px;
+  width: var(--task-menu-width);
   background-color: var(--surface-overlay);
   border: 1px solid var(--border-default);
   border-radius: var(--menu-radius);
@@ -100,6 +100,50 @@
   height: 1px;
   background-color: var(--border-subtle);
   margin: var(--menu-separator-gap) var(--menu-separator-inset);
+}
+
+/* Due date: three one-click days and the calendar */
+.dueLabel {
+  flex-shrink: 0;
+  padding: var(--space-1) var(--menu-item-padding);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+}
+
+.dueRow {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-1);
+  padding: 0 var(--space-1);
+}
+
+.dueButton {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--menu-item-height);
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--menu-item-radius);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.dueButton:hover,
+.dueButton[aria-pressed='true'] {
+  background: var(--surface-hover);
+}
+
+.dueCalendar {
+  flex: none;
+  width: var(--menu-priority-width);
 }
 
 /* Priority flag icon row */

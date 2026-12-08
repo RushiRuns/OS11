@@ -6,7 +6,7 @@ import { TaskCard } from '../tasks/TaskCard.js';
 import { TaskContextMenu, type TaskContextMenuPosition } from '../tasks/TaskContextMenu.js';
 import { ipc } from '../../services/ipc.js';
 import { IPC } from '@shared/ipc-channels.js';
-import type { Task } from '@shared/types/task.js';
+import type { Task, UpdateTaskPayload } from '@shared/types/task.js';
 import { EmptyState } from '../../components/EmptyState/EmptyState.js';
 import { useViewSearch } from '../../hooks/useViewSearch.js';
 import { ViewSearch } from '../search/ViewSearch.js';
@@ -87,6 +87,16 @@ export function TagView({
 
   const handleUpdateTitle = async (taskId: string, newTitle: string) => {
     await updateTask({ id: taskId, title: newTitle });
+    fetchTasksForTag();
+  };
+
+  // The menu's due date and priority. A completed task is not in the store until it is put there.
+  const handleMenuChange = async (changes: UpdateTaskPayload) => {
+    const task = tasks.find((t) => t.id === changes.id);
+    if (task && !useTaskStore.getState().tasksById[task.id]) {
+      useTaskStore.setState((state) => ({ tasksById: { ...state.tasksById, [task.id]: task } }));
+    }
+    await updateTask(changes);
     fetchTasksForTag();
   };
 
@@ -312,6 +322,10 @@ export function TagView({
           onDelete={handleDelete}
           onDuplicate={handleDuplicate}
           onOpenDetail={onSelectTask}
+          onSetPriority={(id, priority) => handleMenuChange({ id, priority })}
+          onSetDueDate={(id, date, time, allDay) =>
+            handleMenuChange({ id, due_date: date, due_time: time, all_day: allDay ? 1 : 0 })
+          }
         />
       )}
     </div>
