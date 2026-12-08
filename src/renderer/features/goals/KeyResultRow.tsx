@@ -340,6 +340,7 @@ export const KeyResultRow: React.FC<KeyResultRowProps> = ({ keyResult }) => {
         onOpenChange={setIsEditing}
         objectiveId={keyResult.objective_id}
         initialKeyResult={keyResult}
+        progress={progress}
         onSave={async (fields) => {
           await updateKeyResult(keyResult.id, fields);
           setIsEditing(false);

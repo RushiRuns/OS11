@@ -599,6 +599,10 @@
   --goal-check-status: 78px;        /* each of the three statuses */
   --goal-check-note: 36px;          /* and the note button */
   --goal-check-radio: 14px;
+  --goal-field-number: 92px;        /* the key result window's boxes */
+  --goal-field-unit: 190px;
+  --goal-switch-width: 36px;
+  --goal-switch-height: 20px;
   --goal-picker-width: 360px;
 
   /* ----------------------------------------------------------

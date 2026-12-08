@@ -1,13 +1,25 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Dialog } from '../../components/primitives/Dialog/Dialog.js';
+import { Popover } from '../../components/Popover/Popover.js';
+import { ProgressMark } from '../../components/ProgressMark/ProgressMark.js';
+import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
+import { useOkrStore } from '../../stores/okrStore.js';
 import type { KeyResult, KeyResultKind } from '@shared/types/index.js';
 import styles from './KeyResultModal.module.css';
+
+const MEASURES: { id: KeyResultKind; label: string; about: string }[] = [
+  { id: 'metric', label: 'A number', about: 'Moves from a start value to a target' },
+  { id: 'work', label: 'Work I complete', about: 'Counts the projects and tasks you link' },
+  { id: 'habit', label: 'A habit', about: 'Days a week that you do it' },
+];
 
 export interface KeyResultModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   objectiveId: string;
   initialKeyResult?: KeyResult;
+  /** How far an edited key result is, for the square mark */
+  progress?: number;
   onSave: (payload: {
     objective_id: string;
     title: string;
@@ -24,10 +36,13 @@ export const KeyResultModal: React.FC<KeyResultModalProps> = ({
   onOpenChange,
   objectiveId,
   initialKeyResult,
+  progress = 0,
   onSave,
 }) => {
   const isEditing = Boolean(initialKeyResult);
   const titleInputRef = useRef<HTMLInputElement>(null);
+  const goalTitle = useOkrStore((s) => s.objectivesById[objectiveId]?.title ?? '');
+  const [measuresOpen, setMeasuresOpen] = useState(false);
 
   const [kind, setKind] = useState<KeyResultKind>(initialKeyResult?.kind ?? 'metric');
   const [title, setTitle] = useState(initialKeyResult?.title ?? '');
@@ -55,7 +70,10 @@ export const KeyResultModal: React.FC<KeyResultModalProps> = ({
 
       // Focus title input on open
       setTimeout(() => {
-        titleInputRef.current?.focus();
+        const input = titleInputRef.current;
+        input?.focus();
+        // The window selects the whole name when it opens; put the cursor after it instead
+        input?.setSelectionRange(input.value.length, input.value.length);
       }, 50);
     }
   }, [open, initialKeyResult]);
@@ -113,201 +131,210 @@ export const KeyResultModal: React.FC<KeyResultModalProps> = ({
     }
   };
 
-  const renderDirectionText = () => {
-    if (kind !== 'metric') return null;
-    if (startValue === targetValue) {
-      return (
-        <span className={`${styles.directionText} ${styles.directionTextWarn}`}>
-          Start and target must differ
-        </span>
-      );
-    }
-    if (targetValue > startValue) {
-      return (
-        <span className={styles.directionText}>
-          Goes up from {startValue} to {targetValue}
-        </span>
-      );
-    }
-    return (
-      <span className={styles.directionText}>
-        Goes down from {startValue} to {targetValue}
-      </span>
-    );
-  };
+  const numbersMatch = kind === 'metric' && startValue === targetValue;
+  const direction = numbersMatch
+    ? 'Start and target must differ'
+    : `Goes ${targetValue > startValue ? 'up' : 'down'} from ${startValue} to ${targetValue}`;
+  const measure = MEASURES.find((m) => m.id === kind) ?? MEASURES[0];
+  const stepDays = (by: number) => setTargetValue(Math.min(7, Math.max(1, targetValue + by)));
 
   return (
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
       title={isEditing ? 'Edit key result' : 'New key result'}
+      bare
     >
-      <form className={styles.modalForm} onSubmit={handleSubmit}>
-        {/* Kind selector */}
-        <div className={styles.inputGroup}>
-          <div className={styles.label}>Type</div>
-          <div className={styles.segmentedControl} role="tablist" aria-label="Key result type">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={kind === 'metric'}
-              className={`${styles.segmentBtn} ${kind === 'metric' ? styles.activeSegment : ''}`}
-              onClick={() => handleKindChange('metric')}
-            >
-              A number
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={kind === 'work'}
-              className={`${styles.segmentBtn} ${kind === 'work' ? styles.activeSegment : ''}`}
-              onClick={() => handleKindChange('work')}
-            >
-              Work I complete
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={kind === 'habit'}
-              className={`${styles.segmentBtn} ${kind === 'habit' ? styles.activeSegment : ''}`}
-              onClick={() => handleKindChange('habit')}
-            >
-              A habit
-            </button>
+      <form className={styles.form} onSubmit={handleSubmit}>
+        <div className={styles.head}>
+          <span className={styles.tile} aria-hidden="true">
+            <ProgressMark progress={progress} />
+          </span>
+          <div className={styles.heading}>
+            <input
+              ref={titleInputRef}
+              type="text"
+              className={styles.nameInput}
+              aria-label="Key result title"
+              placeholder="Name the key result"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+            <span className={styles.about}>
+              {isEditing ? 'Key result' : 'New key result'} of {goalTitle}
+            </span>
           </div>
         </div>
 
-        {/* Title input */}
-        <div className={styles.inputGroup}>
-          <label htmlFor="kr-modal-title" className={styles.label}>
-            Title
-          </label>
-          <input
-            ref={titleInputRef}
-            id="kr-modal-title"
-            type="text"
-            className={styles.textInput}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder={
-              kind === 'metric'
-                ? 'e.g. Monthly revenue'
-                : kind === 'work'
-                ? 'e.g. Complete redesign'
-                : 'e.g. Exercise 3 times a week'
-            }
-          />
-        </div>
+        <div className={styles.properties}>
+          <div className={styles.row}>
+            <span className={styles.rowLabel}>
+              <ProjectMenuIcon name="gauge" />
+              Measured by
+            </span>
+            <Popover
+              align="start"
+              variant="glass"
+              className={styles.menu}
+              open={measuresOpen}
+              onOpenChange={setMeasuresOpen}
+              trigger={
+                <button
+                  type="button"
+                  className={styles.value}
+                  aria-label={`Measured by: ${measure.label}`}
+                >
+                  {measure.label}
+                  <span className={styles.chevron}>
+                    <ProjectMenuIcon name="down" />
+                  </span>
+                </button>
+              }
+            >
+              <div role="radiogroup" aria-label="Measured by">
+                {MEASURES.map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={kind === option.id}
+                    className={styles.option}
+                    onClick={() => {
+                      // Choosing the same one again keeps the target that was typed
+                      if (option.id !== kind) handleKindChange(option.id);
+                      setMeasuresOpen(false);
+                    }}
+                  >
+                    <span className={styles.tick}>
+                      {kind === option.id && <ProjectMenuIcon name="check" />}
+                    </span>
+                    <span className={styles.optionText}>
+                      {option.label}
+                      <span className={styles.optionAbout}>{option.about}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </Popover>
+          </div>
 
-        {/* Metric fields */}
-        {kind === 'metric' && (
-          <div className={styles.inputGroup}>
-            <div className={styles.metricGrid}>
-              <div className={styles.inputGroup}>
-                <label htmlFor="kr-modal-start" className={styles.label}>
+          {kind === 'metric' && (
+            <>
+              <div className={styles.row}>
+                <label htmlFor="kr-modal-start" className={styles.rowLabel}>
+                  <ProjectMenuIcon name="flag" />
                   Start
                 </label>
                 <input
                   id="kr-modal-start"
                   type="number"
-                  className={styles.metricInput}
+                  className={styles.numberInput}
                   value={startValue}
                   onChange={(e) => setStartValue(Number(e.target.value))}
                 />
               </div>
 
-              <div className={styles.inputGroup}>
-                <label htmlFor="kr-modal-target" className={styles.label}>
+              <div className={styles.row}>
+                <label htmlFor="kr-modal-target" className={styles.rowLabel}>
+                  <ProjectMenuIcon name="target" />
                   Target
                 </label>
                 <input
                   id="kr-modal-target"
                   type="number"
-                  className={styles.metricInput}
+                  className={styles.numberInput}
+                  aria-invalid={numbersMatch}
                   value={targetValue}
                   onChange={(e) => setTargetValue(Number(e.target.value))}
                 />
+                <span className={numbersMatch ? styles.asideWrong : styles.aside}>{direction}</span>
               </div>
 
-              <div className={styles.inputGroup}>
-                <label htmlFor="kr-modal-unit" className={styles.label}>
-                  Unit (optional)
+              <div className={styles.row}>
+                <label htmlFor="kr-modal-unit" className={styles.rowLabel}>
+                  <ProjectMenuIcon name="ruler" />
+                  Unit
                 </label>
                 <input
                   id="kr-modal-unit"
                   type="text"
-                  className={styles.metricInput}
-                  placeholder="e.g. %, $, ms"
+                  className={styles.unitInput}
+                  placeholder="Optional, e.g. %, $, ms"
                   value={unit}
                   onChange={(e) => setUnit(e.target.value)}
                 />
               </div>
+            </>
+          )}
+
+          {kind === 'work' && (
+            <p className={styles.explain}>Progress comes from the projects and tasks you link.</p>
+          )}
+
+          {kind === 'habit' && (
+            <div className={styles.row}>
+              <label htmlFor="kr-modal-habit-target" className={styles.rowLabel}>
+                <ProjectMenuIcon name="repeat" />
+                How often
+              </label>
+              <span className={styles.stepper}>
+                <button
+                  type="button"
+                  className={styles.stepBtn}
+                  aria-label="One day less"
+                  onClick={() => stepDays(-1)}
+                >
+                  <ProjectMenuIcon name="minus" />
+                </button>
+                <input
+                  id="kr-modal-habit-target"
+                  type="number"
+                  min="1"
+                  max="7"
+                  className={styles.stepInput}
+                  value={targetValue}
+                  onChange={(e) => setTargetValue(Number(e.target.value))}
+                />
+                <button
+                  type="button"
+                  className={styles.stepBtn}
+                  aria-label="One day more"
+                  onClick={() => stepDays(1)}
+                >
+                  <ProjectMenuIcon name="plus" />
+                </button>
+              </span>
+              <span className={styles.aside}>days a week</span>
             </div>
-            {renderDirectionText()}
-          </div>
-        )}
+          )}
+        </div>
 
-        {/* Work info */}
-        {kind === 'work' && (
-          <p className={styles.helperText}>
-            Progress comes from the projects and tasks you link.
-          </p>
-        )}
-
-        {/* Habit fields */}
-        {kind === 'habit' && (
-          <div className={styles.inputGroup}>
-            <label htmlFor="kr-modal-habit-target" className={styles.label}>
-              Times per week
-            </label>
-            <input
-              id="kr-modal-habit-target"
-              type="number"
-              min="1"
-              max="7"
-              className={styles.metricInput}
-              style={{ width: '120px' }}
-              value={targetValue}
-              onChange={(e) => setTargetValue(Number(e.target.value))}
-            />
-            <span className={styles.helperText}>Days per week to complete this habit</span>
-          </div>
-        )}
-
-        {/* Reset history option when editing */}
         {isEditing && (
-          <label className={styles.checkboxLabel}>
+          <label className={styles.resetRow}>
+            <span className={styles.rowLabel}>
+              <ProjectMenuIcon name="reset" />
+              Reset history
+            </span>
             <input
               type="checkbox"
+              role="switch"
+              className={styles.switch}
               checked={resetHistory}
               onChange={(e) => setResetHistory(e.target.checked)}
             />
-            Reset check-in history
+            <span className={styles.aside}>Deletes check-ins and returns to the start value</span>
           </label>
         )}
 
-        {/* Error message */}
-        {error && <div className={styles.errorBanner}>{error}</div>}
-
-        {/* Actions */}
-        <div className={styles.modalActions}>
-          <button
-            type="button"
-            className={styles.cancelBtn}
-            onClick={() => onOpenChange(false)}
-          >
+        <div className={styles.footer}>
+          <span className={error ? styles.problem : styles.hint} role={error ? 'alert' : undefined}>
+            {error ?? (isEditing ? 'Enter to save' : 'Enter to add')}
+          </span>
+          <button type="button" className={styles.cancelBtn} onClick={() => onOpenChange(false)}>
             Cancel
           </button>
-          <button
-            type="submit"
-            className={styles.submitBtn}
-            disabled={isSaving || !title.trim()}
-          >
-            {isSaving
-              ? 'Saving...'
-              : isEditing
-              ? 'Save changes'
-              : 'Add key result'}
+          <button type="submit" className={styles.submitBtn} disabled={isSaving || !title.trim()}>
+            {isSaving ? 'Saving...' : isEditing ? 'Save changes' : 'Add key result'}
           </button>
         </div>
       </form>

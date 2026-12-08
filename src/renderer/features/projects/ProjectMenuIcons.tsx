@@ -60,6 +60,11 @@ const PATHS = {
   ),
   pause: <path d="M9 5v14M15 5v14" />,
   note: <path d="M4 7h16M4 12h16M4 17h10" />,
+  gauge: <path d="M4.5 18a9 9 0 1 1 15 0M12 14l4-4" />,
+  flag: <path d="M5 21V4h12l-2 4 2 4H5" />,
+  ruler: <path d="M4 16 16 4l4 4L8 20zM9 11l2 2M12 8l2 2" />,
+  reset: <path d="M4 5v5h5M4.5 10a8 8 0 1 1 0 5" />,
+  minus: <path d="M5 12h14" />,
   play: <path d="m8 5 11 7-11 7z" />,
 };
 
