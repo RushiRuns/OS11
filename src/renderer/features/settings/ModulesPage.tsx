@@ -89,15 +89,13 @@ export function ModulesPage(): React.ReactElement {
         />
       )}
       <div className={styles.sectionHeader}>
-        <h2 className={styles.sectionTitle}>Modular Feature System</h2>
-        <p className={styles.sectionDesc}>
-          Enable only what you need. Disabled modules disappear immediately from the sidebar and memory.
-        </p>
+        <h2 className={styles.sectionTitle}>Modules</h2>
+        <p className={styles.sectionDesc}>Show only what you use. Anything switched off disappears from the app</p>
       </div>
 
       {/* Profile Presets */}
       <div className={styles.settingGroup}>
-        <div className={styles.groupTitle}>Profile Presets (1-Click Workflow Setup)</div>
+        <div className={styles.groupTitle}>Start from a preset</div>
 
         <div className={styles.presetGrid}>
           <button
@@ -140,7 +138,7 @@ export function ModulesPage(): React.ReactElement {
 
       {/* Module Toggles */}
       <div className={styles.settingGroup}>
-        <div className={styles.groupTitle}>Core Productivity Modules</div>
+        <div className={styles.groupTitle}>Modules</div>
 
         <div className={styles.moduleList}>
           {MODULES.filter((m) => !m.phase2).map((m) => {

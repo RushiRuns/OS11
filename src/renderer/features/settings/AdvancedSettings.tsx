@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { Button } from '../../components/Button/Button.js';
 import { invoke } from '../../services/ipc.js';
 import { IPC } from '@shared/ipc-channels.js';
 import type { SystemInfo } from '@shared/types/index.js';
@@ -34,79 +33,75 @@ export function AdvancedSettings(): React.ReactElement {
   return (
     <div>
       <div className={styles.sectionHeader}>
-        <h2 className={styles.sectionTitle}>Advanced Diagnostics & System</h2>
-        <p className={styles.sectionDesc}>Hardware acceleration, local database status, and runtime environment</p>
+        <h2 className={styles.sectionTitle}>Advanced</h2>
+        <p className={styles.sectionDesc}>Versions, memory and developer tools</p>
       </div>
 
       <div className={styles.settingGroup}>
-        <div className={styles.groupTitle}>Runtime Environment</div>
+        <div className={styles.groupTitle}>This app</div>
 
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>OS11 Core Version</div>
+            <div className={styles.settingLabel}>OS11 version</div>
             <div className={styles.settingDescription}>Desktop release build</div>
           </div>
-          <span style={{ fontFamily: 'monospace', fontSize: 'var(--text-xs)', color: 'var(--text-secondary)' }}>
-            v{sysInfo?.version ?? '0.1.0'}
+          <span className={styles.settingValue}>
+            {sysInfo?.version ?? '0.1.0'}
           </span>
         </div>
 
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>Electron Runtime</div>
+            <div className={styles.settingLabel}>Electron</div>
             <div className={styles.settingDescription}>Chromium {sysInfo?.chrome ?? '132'} / Node.js {sysInfo?.node ?? '20'}</div>
           </div>
-          <span style={{ fontFamily: 'monospace', fontSize: 'var(--text-xs)', color: 'var(--text-secondary)' }}>
-            v{sysInfo?.electron ?? '34.3.0'}
+          <span className={styles.settingValue}>
+            {sysInfo?.electron ?? '34.3.0'}
           </span>
         </div>
 
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>Local Database Engine</div>
-            <div className={styles.settingDescription}>Embedded SQLite 3 (WAL Mode Enabled)</div>
+            <div className={styles.settingLabel}>Database</div>
+            <div className={styles.settingDescription}>SQLite 3 on this computer, WAL mode</div>
           </div>
-          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-success)', fontWeight: 'var(--weight-semibold)' }}>
-            OPTIMAL
+          <span className={styles.doneMessage}>
+            Optimal
           </span>
         </div>
       </div>
 
       <div className={styles.settingGroup}>
-        <div className={styles.groupTitle}>Performance & Memory</div>
+        <div className={styles.groupTitle}>Memory</div>
 
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>Force Memory Trim</div>
+            <div className={styles.settingLabel}>Trim memory</div>
             <div className={styles.settingDescription}>
-              Trigger V8 garbage collection and release cached memory pages
+              Releases cached memory
             </div>
           </div>
-          <Button variant="ghost" size="sm" onClick={handleTrimMemory}>
-            Trim Memory
-          </Button>
+          <button type="button" className={styles.rowButton} onClick={handleTrimMemory}>
+            Trim now
+          </button>
         </div>
 
-        {memoryMessage && (
-          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-success)', marginTop: 'var(--space-1)' }}>
-            {memoryMessage}
-          </div>
-        )}
+        {memoryMessage && <div className={styles.doneMessage}>{memoryMessage}</div>}
       </div>
 
       <div className={styles.settingGroup}>
-        <div className={styles.groupTitle}>Developer & Diagnostics</div>
+        <div className={styles.groupTitle}>Developer</div>
 
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>Developer Tools</div>
+            <div className={styles.settingLabel}>Developer tools</div>
             <div className={styles.settingDescription}>
-              Inspect elements, debug state, and profile performance (Shortcut: F12 or Ctrl+Shift+I)
+              F12 or Ctrl + Shift + I
             </div>
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
+          <button
+            type="button"
+            className={styles.rowButton}
             onClick={async () => {
               try {
                 await invoke(IPC.APP.TOGGLE_DEV_TOOLS);
@@ -115,8 +110,8 @@ export function AdvancedSettings(): React.ReactElement {
               }
             }}
           >
-            Toggle DevTools
-          </Button>
+            Open or close
+          </button>
         </div>
       </div>
     </div>

@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Button } from '../../components/Button/Button.js';
 import { invoke } from '../../services/ipc.js';
 import { IPC } from '@shared/ipc-channels.js';
 import { useUserLists } from '../../stores/listStore.js';
+import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
+import { SettingSwitch } from './SettingSwitch.js';
 import styles from './SettingsView.module.css';
 
 export function GeneralSettings(): React.ReactElement {
@@ -107,31 +108,25 @@ export function GeneralSettings(): React.ReactElement {
   return (
     <div>
       <div className={styles.sectionHeader}>
-        <h2 className={styles.sectionTitle}>General Preferences</h2>
-        <p className={styles.sectionDesc}>Configure application startup, review routines, and defaults</p>
+        <h2 className={styles.sectionTitle}>General</h2>
+        <p className={styles.sectionDesc}>Startup, your day and review reminders</p>
       </div>
 
       <div className={styles.settingGroup}>
-        <div className={styles.groupTitle}>Startup & Day Schedule</div>
+        <div className={styles.groupTitle}>Your day</div>
 
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>Launch at System Login</div>
-            <div className={styles.settingDescription}>Automatically start OS11 in background on system login</div>
+            <div className={styles.settingLabel}>Open OS11 when you sign in</div>
+            <div className={styles.settingDescription}>Starts quietly in the background</div>
           </div>
-          <Button
-            variant={launchAtLogin ? 'primary' : 'ghost'}
-            size="sm"
-            onClick={handleLaunchAtLoginToggle}
-          >
-            {launchAtLogin ? 'Enabled' : 'Disabled'}
-          </Button>
+          <SettingSwitch label="Open OS11 when you sign in" checked={launchAtLogin} onToggle={handleLaunchAtLoginToggle} />
         </div>
 
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>Day Starts At</div>
-            <div className={styles.settingDescription}>Time of day when My Day resets and morning summary triggers</div>
+            <div className={styles.settingLabel}>Day starts at</div>
+            <div className={styles.settingDescription}>My Day resets and the morning summary arrives</div>
           </div>
           <select
             className={styles.selectInput}
@@ -141,7 +136,7 @@ export function GeneralSettings(): React.ReactElement {
             <option value="05:00">5:00 AM</option>
             <option value="06:00">6:00 AM</option>
             <option value="07:00">7:00 AM</option>
-            <option value="08:00">8:00 AM (Default)</option>
+            <option value="08:00">8:00 AM</option>
             <option value="09:00">9:00 AM</option>
             <option value="10:00">10:00 AM</option>
           </select>
@@ -149,19 +144,19 @@ export function GeneralSettings(): React.ReactElement {
 
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>Quick-Add Default List</div>
-            <div className={styles.settingDescription}>Target list for omnibar tasks created without a specified list</div>
+            <div className={styles.settingLabel}>Quick add saves to</div>
+            <div className={styles.settingDescription}>For tasks added without a list</div>
           </div>
           <select
             className={styles.selectInput}
             value={defaultListId}
             onChange={(e) => handleDefaultListChange(e.target.value)}
           >
-            <option value="smart_my_day">☀️ My Day</option>
-            <option value="smart_all">📋 All Tasks</option>
+            <option value="smart_my_day">My Day</option>
+            <option value="smart_all">All Tasks</option>
             {userLists.map((l) => (
               <option key={l.id} value={l.id}>
-                {l.icon || '📁'} {l.name}
+                {l.icon ? `${l.icon} ${l.name}` : l.name}
               </option>
             ))}
           </select>
@@ -170,67 +165,49 @@ export function GeneralSettings(): React.ReactElement {
 
       {/* Sidebar Smart Lists */}
       <div className={styles.settingGroup}>
-        <div className={styles.groupTitle}>Sidebar Smart Lists</div>
+        <div className={styles.groupTitle}>Sidebar</div>
 
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>Show &quot;All Tasks&quot;</div>
-            <div className={styles.settingDescription}>Display the All Tasks view in the sidebar navigation</div>
+            <div className={styles.settingLabel}>All Tasks</div>
+            <div className={styles.settingDescription}>Show it in the sidebar</div>
           </div>
-          <Button
-            variant={showAllTasks ? 'primary' : 'ghost'}
-            size="sm"
-            onClick={handleShowAllTasksToggle}
-          >
-            {showAllTasks ? 'Shown' : 'Hidden'}
-          </Button>
+          <SettingSwitch label="Show All Tasks" checked={showAllTasks} onToggle={handleShowAllTasksToggle} onWord="Shown" offWord="Hidden" />
         </div>
 
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>Show &quot;Completed&quot;</div>
-            <div className={styles.settingDescription}>Display the Completed tasks view in the sidebar navigation</div>
+            <div className={styles.settingLabel}>Completed</div>
+            <div className={styles.settingDescription}>Show it in the sidebar</div>
           </div>
-          <Button
-            variant={showCompleted ? 'primary' : 'ghost'}
-            size="sm"
-            onClick={handleShowCompletedToggle}
-          >
-            {showCompleted ? 'Shown' : 'Hidden'}
-          </Button>
+          <SettingSwitch label="Show Completed" checked={showCompleted} onToggle={handleShowCompletedToggle} onWord="Shown" offWord="Hidden" />
         </div>
       </div>
 
       {/* Recurring Review System */}
       <div className={styles.settingGroup}>
-        <div className={styles.groupTitle}>Recurring Review Routines</div>
+        <div className={styles.groupTitle}>Reviews</div>
 
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>Weekly Review Prompt</div>
+            <div className={styles.settingLabel}>Weekly review</div>
             <div className={styles.settingDescription}>
-              Prompts every Friday to review completed tasks, triage stale tasks, and set priorities
+              Fridays: look back, clear stale tasks, set priorities
             </div>
           </div>
-          <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-            <Button
-              variant={weeklyReviewEnabled ? 'primary' : 'ghost'}
-              size="sm"
-              onClick={handleWeeklyReviewToggle}
-            >
-              {weeklyReviewEnabled ? 'Enabled' : 'Disabled'}
-            </Button>
-            <Button variant="ghost" size="sm" onClick={handleTriggerWeeklyReview}>
-              Review Now ➔
-            </Button>
+          <div className={styles.settingControls}>
+            <button type="button" className={styles.linkButton} onClick={handleTriggerWeeklyReview}>
+              Review now
+            </button>
+            <SettingSwitch label="Weekly review" checked={weeklyReviewEnabled} onToggle={handleWeeklyReviewToggle} />
           </div>
         </div>
 
         {weeklyReviewEnabled && (
           <div className={styles.settingRow}>
             <div className={styles.settingInfo}>
-              <div className={styles.settingLabel}>Friday Review Time</div>
-              <div className={styles.settingDescription}>Time on Friday when review prompt appears</div>
+              <div className={styles.settingLabel}>Friday review time</div>
+              <div className={styles.settingDescription}>When the review opens</div>
             </div>
             <select
               className={styles.selectInput}
@@ -239,7 +216,7 @@ export function GeneralSettings(): React.ReactElement {
             >
               <option value="15:00">3:00 PM</option>
               <option value="16:00">4:00 PM</option>
-              <option value="17:00">5:00 PM (Default)</option>
+              <option value="17:00">5:00 PM</option>
               <option value="18:00">6:00 PM</option>
               <option value="19:00">7:00 PM</option>
             </select>
@@ -248,67 +225,63 @@ export function GeneralSettings(): React.ReactElement {
 
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>Monthly Review Prompt</div>
+            <div className={styles.settingLabel}>Monthly review</div>
             <div className={styles.settingDescription}>
-              Prompts on the 1st of each month to review goals, archive finished projects, and check streaks
+              On the 1st: goals, finished projects, streaks
             </div>
           </div>
-          <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-            <Button
-              variant={monthlyReviewEnabled ? 'primary' : 'ghost'}
-              size="sm"
-              onClick={handleMonthlyReviewToggle}
-            >
-              {monthlyReviewEnabled ? 'Enabled' : 'Disabled'}
-            </Button>
-            <Button variant="ghost" size="sm" onClick={handleTriggerMonthlyReview}>
-              Review Now ➔
-            </Button>
+          <div className={styles.settingControls}>
+            <button type="button" className={styles.linkButton} onClick={handleTriggerMonthlyReview}>
+              Review now
+            </button>
+            <SettingSwitch label="Monthly review" checked={monthlyReviewEnabled} onToggle={handleMonthlyReviewToggle} />
           </div>
         </div>
       </div>
 
       {/* Onboarding & Guide */}
       <div className={styles.settingGroup}>
-        <div className={styles.groupTitle}>Onboarding & Walkthrough</div>
+        <div className={styles.groupTitle}>More</div>
 
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>First-Run Onboarding Wizard</div>
+            <div className={styles.settingLabel}>Setup guide</div>
             <div className={styles.settingDescription}>
-              Re-run the guided profile setup, demo quick-add, and keyboard shortcut overview
+              Run the first-time walkthrough again
             </div>
           </div>
-          <Button variant="ghost" size="sm" onClick={handleReplayOnboarding}>
-            Replay Setup 🚀
-          </Button>
+          <button type="button" className={styles.linkButton} onClick={handleReplayOnboarding}>
+            Replay
+          </button>
         </div>
       </div>
 
-      <div style={{ marginTop: 'var(--space-4)' }}>
-        <Button
-          variant="ghost"
-          size="sm"
+      <div>
+        <button
+          type="button"
+          className={styles.disclosure}
+          aria-expanded={showAdvanced}
           onClick={() => setShowAdvanced(!showAdvanced)}
         >
-          {showAdvanced ? 'Hide Advanced Options ▲' : 'Show Advanced Options ▼'}
-        </Button>
+          <ProjectMenuIcon name="chevron" />
+          Advanced options
+        </button>
 
         {showAdvanced && (
-          <div className={styles.settingGroup} style={{ marginTop: 'var(--space-4)' }}>
-            <div className={styles.groupTitle}>Advanced Task Scheduling</div>
+          <div className={styles.settingGroup}>
+            <div className={styles.groupTitle}>Advanced</div>
 
             <div className={styles.settingRow}>
               <div className={styles.settingInfo}>
-                <div className={styles.settingLabel}>Auto-Archive Completed Tasks</div>
-                <div className={styles.settingDescription}>Automatically move completed tasks to archive after specified days</div>
+                <div className={styles.settingLabel}>Auto-archive completed tasks</div>
+                <div className={styles.settingDescription}>Move them to the archive after a while</div>
               </div>
               <select
                 className={styles.selectInput}
                 value={autoArchiveDays}
                 onChange={(e) => handleAutoArchiveChange(Number(e.target.value))}
               >
-                <option value={0}>Never (Keep completed visible)</option>
+                <option value={0}>Never</option>
                 <option value={7}>After 7 days</option>
                 <option value={14}>After 14 days</option>
                 <option value={30}>After 30 days</option>

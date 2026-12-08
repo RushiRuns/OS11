@@ -11,6 +11,7 @@ import type {
   ImportResult,
   List,
 } from '@shared/types/index.js';
+import { SettingSwitch } from './SettingSwitch.js';
 import baseStyles from './SettingsView.module.css';
 import styles from './DataManagementSettings.module.css';
 
@@ -243,20 +244,18 @@ export function DataManagementSettings(): React.ReactElement {
   return (
     <div className={baseStyles.containerWrapper}>
       <header className={baseStyles.sectionHeader}>
-        <h2 className={baseStyles.sectionTitle}>Data Portability & Backup</h2>
-        <p className={baseStyles.sectionDesc}>
-          Export your tasks into standard open formats, migrate data from other tools, and manage automatic backups.
-        </p>
+        <h2 className={baseStyles.sectionTitle}>Data &amp; Backup</h2>
+        <p className={baseStyles.sectionDesc}>Export, import and automatic backups</p>
       </header>
 
       {/* 1. EXPORT SECTION */}
       <section className={baseStyles.settingGroup}>
-        <div className={baseStyles.groupTitle}>Export Data</div>
+        <div className={baseStyles.groupTitle}>Export</div>
         <div className={baseStyles.settingRow}>
           <div className={baseStyles.settingInfo}>
-            <span className={baseStyles.settingLabel}>Data Export Tools</span>
+            <span className={baseStyles.settingLabel}>Save a copy</span>
             <span className={baseStyles.settingDescription}>
-              Download your complete OS11 database or export formatted lists for other applications.
+              Everything in OS11, or lists for other apps
             </span>
           </div>
         </div>
@@ -311,12 +310,12 @@ export function DataManagementSettings(): React.ReactElement {
 
       {/* 2. IMPORT SECTION */}
       <section className={baseStyles.settingGroup}>
-        <div className={baseStyles.groupTitle}>Import & Migration</div>
+        <div className={baseStyles.groupTitle}>Import</div>
         <div className={baseStyles.settingRow}>
           <div className={baseStyles.settingInfo}>
-            <span className={baseStyles.settingLabel}>Import Source</span>
+            <span className={baseStyles.settingLabel}>Import from</span>
             <span className={baseStyles.settingDescription}>
-              Select format to import tasks, tags, and projects from other task managers.
+              Tasks, tags and projects
             </span>
           </div>
           <select
@@ -415,35 +414,34 @@ export function DataManagementSettings(): React.ReactElement {
 
       {/* 3. AUTO-BACKUP & RESTORE SECTION */}
       <section className={baseStyles.settingGroup}>
-        <div className={baseStyles.groupTitle}>Automatic Backup & Restore</div>
+        <div className={baseStyles.groupTitle}>Backups</div>
 
         <div className={baseStyles.settingRow}>
           <div className={baseStyles.settingInfo}>
-            <span className={baseStyles.settingLabel}>Daily Automatic Backup</span>
+            <span className={baseStyles.settingLabel}>Daily automatic backup</span>
             <span className={baseStyles.settingDescription}>
-              Automatically snapshots database and attachments once per day on app startup.
+              Once a day, when the app starts
             </span>
           </div>
-          <input
-            type="checkbox"
+          <SettingSwitch
+            label="Daily automatic backup"
             checked={backupSettings.autoBackupEnabled}
-            onChange={handleToggleAutoBackup}
+            onToggle={handleToggleAutoBackup}
           />
         </div>
 
         <div className={baseStyles.settingRow}>
           <div className={baseStyles.settingInfo}>
-            <span className={baseStyles.settingLabel}>Backup Retention Limit</span>
+            <span className={baseStyles.settingLabel}>Backups to keep</span>
             <span className={baseStyles.settingDescription}>
-              Keep the last N daily backups; older archives are automatically rotated out.
+              Older ones are removed
             </span>
           </div>
           <input
             type="number"
             min="1"
             max="365"
-            className={baseStyles.textInput}
-            style={{ width: '80px' }}
+            className={`${baseStyles.textInput} ${baseStyles.countInput}`}
             value={backupSettings.retentionCount}
             onChange={handleChangeRetention}
           />
@@ -451,7 +449,7 @@ export function DataManagementSettings(): React.ReactElement {
 
         <div className={baseStyles.settingRow}>
           <div className={baseStyles.settingInfo}>
-            <span className={baseStyles.settingLabel}>Backup Location</span>
+            <span className={baseStyles.settingLabel}>Backup folder</span>
             <span className={baseStyles.settingDescription}>
               {backupSettings.backupFolder || 'Default system directory'}
             </span>

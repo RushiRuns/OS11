@@ -1,6 +1,7 @@
 import React from 'react';
 import type { SyncPairingView, SyncUiState } from '@shared/types/index.js';
 import { Button } from '../../components/Button/Button.js';
+import { SettingSwitch } from './SettingSwitch.js';
 import styles from './SettingsView.module.css';
 import syncStyles from './SyncSettings.module.css';
 import { describeDiscovery, describeLastSync, describeSwitch, formatCountdown, qrDisplaySize } from './syncFormat.js';
@@ -29,12 +30,14 @@ export function SyncSettingsView(props: SyncSettingsViewProps): React.ReactEleme
   return (
     <div>
       <div className={styles.sectionHeader}>
-        <h2 className={styles.sectionTitle}>Sync with your phone</h2>
-        <p className={styles.sectionDesc}>
-          Keep your tasks the same on this computer and in the OS11 app on your Android phone. It happens over your home Wi-Fi: nothing goes
-          through the internet or any cloud.
-        </p>
+        <h2 className={styles.sectionTitle}>Sync</h2>
+        <p className={styles.sectionDesc}>Your Android phone, over your home Wi-Fi</p>
       </div>
+
+      <p className={syncStyles.about}>
+        Keeps your tasks the same on this computer and in the OS11 app on your Android phone. It happens over your home Wi-Fi: nothing goes
+        through the internet or any cloud.
+      </p>
 
       {loadError && <div className={syncStyles.notice}>Sync could not be reached: {loadError}</div>}
       {!state && !loadError && <div className={syncStyles.hint}>Loading…</div>}
@@ -45,12 +48,10 @@ export function SyncSettingsView(props: SyncSettingsViewProps): React.ReactEleme
             <div className={styles.groupTitle}>Sync</div>
             <div className={styles.settingRow}>
               <div className={styles.settingInfo}>
-                <div className={styles.settingLabel}>Sync with phone</div>
+                <div className={styles.settingLabel}>Sync with your phone</div>
                 <div className={styles.settingDescription}>{describeSwitch(state)}</div>
               </div>
-              <Button variant={state.enabled ? 'primary' : 'ghost'} size="sm" disabled={state.busy} onClick={props.onToggle}>
-                {state.enabled ? 'Enabled' : 'Disabled'}
-              </Button>
+              <SettingSwitch label="Sync with your phone" checked={state.enabled} disabled={state.busy} onToggle={props.onToggle} />
             </div>
             {state.error && (
               <div className={syncStyles.notice} role="alert">

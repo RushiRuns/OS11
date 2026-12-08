@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Button } from '../../components/Button/Button.js';
 import { invoke } from '../../services/ipc.js';
 import { IPC } from '@shared/ipc-channels.js';
+import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
+import { SettingSwitch } from './SettingSwitch.js';
 import styles from './SettingsView.module.css';
 
 export function PrivacySettings(): React.ReactElement {
@@ -113,173 +115,121 @@ export function PrivacySettings(): React.ReactElement {
   return (
     <div>
       <div className={styles.sectionHeader}>
-        <h2 className={styles.sectionTitle}>Privacy & Security</h2>
-        <p className={styles.sectionDesc}>Local encryption, OS keychain App Lock, and data lifecycle management</p>
+        <h2 className={styles.sectionTitle}>Privacy &amp; Lock</h2>
+        <p className={styles.sectionDesc}>App lock, screen privacy and your data</p>
       </div>
 
       {/* App Lock */}
       <div className={styles.settingGroup}>
-        <div className={styles.groupTitle}>App Lock (PIN Protection)</div>
+        <div className={styles.groupTitle}>App lock</div>
 
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>Passcode Protection</div>
+            <div className={styles.settingLabel}>Passcode protection</div>
             <div className={styles.settingDescription}>
-              Encrypt and lock OS11 behind a secure PIN stored in the OS Keychain via Keytar
+              Locks OS11 behind a PIN kept in the Windows keychain
             </div>
           </div>
-          <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+          <div className={styles.settingControls}>
             {appLockEnabled && (
-              <Button variant="ghost" size="sm" onClick={handleLockNow}>
-                🔒 Lock Now
-              </Button>
+              <button type="button" className={styles.linkButton} onClick={handleLockNow}>
+                Lock now
+              </button>
             )}
-            <Button
-              variant={appLockEnabled ? 'primary' : 'ghost'}
-              size="sm"
-              onClick={handleToggleLock}
-            >
-              {appLockEnabled ? 'Enabled ✓' : 'Setup PIN'}
-            </Button>
+            <button type="button" className={styles.rowButton} onClick={handleToggleLock}>
+              {appLockEnabled ? 'Turn off' : 'Set up PIN'}
+            </button>
           </div>
         </div>
 
         {isPinModalOpen && (
-          <div
-            style={{
-              marginTop: 'var(--space-3)',
-              padding: 'var(--space-4)',
-              background: 'var(--surface-base)',
-              border: '1px solid var(--accent-border)',
-              borderRadius: 'var(--radius-md)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 'var(--space-3)',
-            }}
-          >
-            <div style={{ fontWeight: 'var(--weight-semibold)', fontSize: 'var(--text-sm)', color: 'var(--text-primary)' }}>
-              Set New Application PIN
-            </div>
+          <div className={styles.inlinePanel}>
+            <div className={styles.inlinePanelTitle}>Set a new PIN</div>
+            <input
+              type="password"
+              maxLength={6}
+              placeholder="4-6 digit PIN"
+              className={`${styles.textInput} ${styles.pinInput}`}
+              value={pinInput}
+              onChange={(e) => setPinInput(e.target.value.replace(/\D/g, ''))}
+            />
+            <input
+              type="password"
+              maxLength={6}
+              placeholder="Confirm PIN"
+              className={`${styles.textInput} ${styles.pinInput}`}
+              value={pinConfirm}
+              onChange={(e) => setPinConfirm(e.target.value.replace(/\D/g, ''))}
+            />
+            <Button variant="primary" size="sm" onClick={handleSavePin}>
+              Save PIN
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setIsPinModalOpen(false)}>
+              Cancel
+            </Button>
 
-            <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
-              <input
-                type="password"
-                maxLength={6}
-                placeholder="4-6 digit PIN"
-                className={styles.textInput}
-                value={pinInput}
-                onChange={(e) => setPinInput(e.target.value.replace(/\D/g, ''))}
-                style={{ width: '140px' }}
-              />
-              <input
-                type="password"
-                maxLength={6}
-                placeholder="Confirm PIN"
-                className={styles.textInput}
-                value={pinConfirm}
-                onChange={(e) => setPinConfirm(e.target.value.replace(/\D/g, ''))}
-                style={{ width: '140px' }}
-              />
-              <Button variant="primary" size="sm" onClick={handleSavePin}>
-                Save PIN
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => setIsPinModalOpen(false)}>
-                Cancel
-              </Button>
-            </div>
-
-            {pinError && (
-              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-danger)' }}>{pinError}</div>
-            )}
+            {pinError && <div className={styles.errorMessage}>{pinError}</div>}
           </div>
         )}
       </div>
 
       {/* Stealth Mode */}
       <div className={styles.settingGroup}>
-        <div className={styles.groupTitle}>Display Privacy</div>
+        <div className={styles.groupTitle}>Screen</div>
 
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>Stealth Mode (Masking)</div>
+            <div className={styles.settingLabel}>Stealth mode</div>
             <div className={styles.settingDescription}>
-              Automatically blur task titles when the application window loses focus
+              Blurs task titles when the window is not in front
             </div>
           </div>
-          <Button
-            variant={stealthMode ? 'primary' : 'ghost'}
-            size="sm"
-            onClick={handleStealthToggle}
-          >
-            {stealthMode ? 'Active' : 'Off'}
-          </Button>
+          <SettingSwitch label="Stealth mode" checked={stealthMode} onToggle={handleStealthToggle} onWord="Active" offWord="Off" />
         </div>
       </div>
 
       {/* Data Management */}
       <div className={styles.settingGroup}>
-        <div className={styles.groupTitle}>Data Storage & Cleanup</div>
+        <div className={styles.groupTitle}>Your data</div>
 
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>Empty Trash</div>
+            <div className={styles.settingLabel}>Empty trash</div>
             <div className={styles.settingDescription}>
-              Permanently delete all tasks currently located in the trash bin
+              Permanently deletes every task in the trash
             </div>
           </div>
-          <Button variant="ghost" size="sm" onClick={handleEmptyTrash}>
-            🗑️ Empty Trash
-          </Button>
+          <button type="button" className={styles.rowButton} onClick={handleEmptyTrash}>
+            <ProjectMenuIcon name="trash" />
+            Empty trash
+          </button>
         </div>
 
-        {trashDeletedMessage && (
-          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-success)', marginTop: 'var(--space-1)' }}>
-            {trashDeletedMessage}
-          </div>
-        )}
+        {trashDeletedMessage && <div className={styles.doneMessage}>{trashDeletedMessage}</div>}
 
-        <div className={styles.settingRow} style={{ marginTop: 'var(--space-2)' }}>
+        <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel} style={{ color: 'var(--color-danger)' }}>
-              Factory Reset Preferences
-            </div>
+            <div className={styles.settingLabel}>Reset preferences</div>
             <div className={styles.settingDescription}>
-              Reset all application settings, themes, and feature toggles to defaults
+              Settings, themes and modules go back to their defaults
             </div>
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setIsResetConfirmOpen(true)}
-            style={{ color: 'var(--color-danger)' }}
-          >
-            Reset All Settings
-          </Button>
+          <button type="button" className={styles.dangerButton} onClick={() => setIsResetConfirmOpen(true)}>
+            Reset all settings
+          </button>
         </div>
 
         {isResetConfirmOpen && (
-          <div
-            style={{
-              padding: 'var(--space-4)',
-              background: 'var(--color-danger-muted)',
-              border: '1px solid var(--color-danger)',
-              borderRadius: 'var(--radius-md)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-            }}
-          >
-            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-primary)' }}>
+          <div className={styles.inlinePanel}>
+            <span className={styles.inlinePanelTitle}>
               Are you sure? This will revert all appearance, shortcut, and module settings.
             </span>
-            <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-              <Button variant="ghost" size="sm" onClick={() => setIsResetConfirmOpen(false)}>
-                Cancel
-              </Button>
-              <Button variant="primary" size="sm" onClick={handleFactoryReset} style={{ backgroundColor: 'var(--color-danger)' }}>
-                Confirm Reset
-              </Button>
-            </div>
+            <Button variant="danger" size="sm" onClick={handleFactoryReset}>
+              Confirm reset
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setIsResetConfirmOpen(false)}>
+              Cancel
+            </Button>
           </div>
         )}
       </div>

@@ -189,8 +189,16 @@ export function App(): React.ReactElement {
   const isQuickAddModal =
     typeof window !== 'undefined' && window.location.hash.includes('quickadd-modal');
 
-  const { activeListId, setActiveListId, systemInfo, fetchSystemInfo, isSidebarVisible, setSidebarVisible } =
-    useAppStore();
+  const {
+    activeListId,
+    setActiveListId,
+    systemInfo,
+    fetchSystemInfo,
+    isSidebarVisible,
+    setSidebarVisible,
+    isSettingsOpen,
+    closeSettings,
+  } = useAppStore();
 
   const selectedTaskId = useTaskStore(s => s.selectedTaskId);
   const rightSlotActive = useTaskStore(s => s.rightSlotActive);
@@ -319,6 +327,11 @@ export function App(): React.ReactElement {
     };
     window.addEventListener('os11:replay-onboarding', handleReplayOnboarding);
 
+    // What Settings starts from a button opens in its place, not behind it
+    const leaveSettings = () => useAppStore.getState().closeSettings();
+    const SETTINGS_LEAVERS = ['os11:replay-onboarding', 'os11:start-monthly-review'];
+    SETTINGS_LEAVERS.forEach((name) => window.addEventListener(name, leaveSettings));
+
     const handleKeyDown = (e: KeyboardEvent) => {
       const isMac =
         typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform);
@@ -387,6 +400,7 @@ export function App(): React.ReactElement {
       unsubSettingsTheme?.();
       unsubSettingsAccent?.();
       window.removeEventListener('os11:replay-onboarding', handleReplayOnboarding);
+      SETTINGS_LEAVERS.forEach((name) => window.removeEventListener(name, leaveSettings));
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [fetchSystemInfo, togglePomodoroFocus, isFocusMode, isPomodoroFocus]);
@@ -580,12 +594,6 @@ export function App(): React.ReactElement {
         return (
           <Suspense fallback={<ViewSkeleton />}>
             <Projects />
-          </Suspense>
-        );
-      case 'view_settings':
-        return (
-          <Suspense fallback={<ViewSkeleton />}>
-            <Settings />
           </Suspense>
         );
       case 'view_pomodoro':
@@ -931,6 +939,13 @@ export function App(): React.ReactElement {
 
       {/* Recurring Review Manager */}
       <ReviewManager />
+
+      {/* Settings, as a window over the current screen */}
+      {isSettingsOpen && !isLocked && !isOnboardingOpen && (
+        <Suspense fallback={null}>
+          <Settings onClose={closeSettings} />
+        </Suspense>
+      )}
 
       {/* Custom Frameless Titlebar */}
       <Titlebar

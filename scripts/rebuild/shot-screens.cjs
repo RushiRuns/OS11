@@ -81,7 +81,7 @@ async function run() {
         .locator('nav[aria-label="Settings Categories"]')
         .getByRole('button', { name: new RegExp(`${tab}$`) })
         .click();
-      await see(heading);
+      await win.getByRole('dialog').getByRole('heading', { name: heading, exact: true }).waitFor();
     }
 
     async function project(name, view) {
@@ -397,7 +397,6 @@ async function run() {
           await see('Ship a calmer OS11');
         },
       ],
-      ['sidebar-collapsed-settings', async () => settings('General', 'General Preferences')],
     ]) {
       await screen(name, async () => {
         await go();
@@ -694,15 +693,15 @@ async function run() {
 
     // 7. Settings.
     for (const [name, tab, heading] of [
-      ['general', 'General', 'General Preferences'],
-      ['appearance', 'Appearance', 'Appearance & Theming'],
-      ['modules', 'Modules', 'Modular Feature System'],
-      ['keyboard', 'Keyboard', 'Keyboard Shortcuts & Vim Mode'],
-      ['notifications', 'Notifications', 'Notifications & Quiet Hours'],
-      ['privacy', 'Privacy & Lock', 'Privacy & Security'],
-      ['data', 'Data & Backup', 'Data Portability & Backup'],
+      ['general', 'General', 'General'],
+      ['appearance', 'Appearance', 'Appearance'],
+      ['modules', 'Modules', 'Modules'],
+      ['keyboard', 'Keyboard', 'Keyboard'],
+      ['notifications', 'Notifications', 'Notifications'],
+      ['privacy', 'Privacy & Lock', 'Privacy & Lock'],
+      ['data', 'Data & Backup', 'Data & Backup'],
       ['sync', 'Sync', 'Sync'],
-      ['advanced', 'Advanced', 'Advanced Diagnostics & System'],
+      ['advanced', 'Advanced', 'Advanced'],
     ]) {
       // The Appearance page shows which theme is chosen, so it is opened once for each.
       await screen(`settings-${name}`, async () => settings(tab, heading), {

@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Button } from '../../components/Button/Button.js';
 import { invoke } from '../../services/ipc.js';
 import { IPC } from '@shared/ipc-channels.js';
 import { playPomodoroSound } from '../../utils/audio.js';
+import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
+import { SettingSwitch } from './SettingSwitch.js';
 import styles from './SettingsView.module.css';
 
 export function NotificationSettings(): React.ReactElement {
@@ -49,35 +50,29 @@ export function NotificationSettings(): React.ReactElement {
   return (
     <div>
       <div className={styles.sectionHeader}>
-        <h2 className={styles.sectionTitle}>Notifications & Quiet Hours</h2>
-        <p className={styles.sectionDesc}>Configure reminder alerts, Do Not Disturb schedules, and audio feedback</p>
+        <h2 className={styles.sectionTitle}>Notifications</h2>
+        <p className={styles.sectionDesc}>Quiet hours, alerts and sound</p>
       </div>
 
       {/* Quiet Hours */}
       <div className={styles.settingGroup}>
-        <div className={styles.groupTitle}>Quiet Hours (Do Not Disturb)</div>
+        <div className={styles.groupTitle}>Quiet hours</div>
 
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>Scheduled Quiet Hours</div>
-            <div className={styles.settingDescription}>Mute all non-critical notifications during sleep or focus windows</div>
+            <div className={styles.settingLabel}>Scheduled quiet hours</div>
+            <div className={styles.settingDescription}>Mutes everything that is not critical while you sleep or focus</div>
           </div>
-          <Button
-            variant={quietHoursEnabled ? 'primary' : 'ghost'}
-            size="sm"
-            onClick={handleQuietToggle}
-          >
-            {quietHoursEnabled ? 'Enabled' : 'Disabled'}
-          </Button>
+          <SettingSwitch label="Scheduled quiet hours" checked={quietHoursEnabled} onToggle={handleQuietToggle} />
         </div>
 
         {quietHoursEnabled && (
           <div className={styles.settingRow}>
             <div className={styles.settingInfo}>
-              <div className={styles.settingLabel}>Active Window</div>
-              <div className={styles.settingDescription}>Start and end times for DND mode</div>
+              <div className={styles.settingLabel}>Hours</div>
+              <div className={styles.settingDescription}>When quiet hours begin and end</div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+            <div className={styles.settingControls}>
               <input
                 type="time"
                 className={styles.selectInput}
@@ -87,7 +82,7 @@ export function NotificationSettings(): React.ReactElement {
                   await invoke(IPC.SETTINGS.SET, { key: 'quiet_hours_start', value: e.target.value });
                 }}
               />
-              <span style={{ color: 'var(--text-secondary)' }}>to</span>
+              <span className={styles.settingValue}>to</span>
               <input
                 type="time"
                 className={styles.selectInput}
@@ -104,77 +99,78 @@ export function NotificationSettings(): React.ReactElement {
 
       {/* Category Toggles */}
       <div className={styles.settingGroup}>
-        <div className={styles.groupTitle}>Notification Categories</div>
+        <div className={styles.groupTitle}>Alerts</div>
 
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>Task Reminders & Due Dates</div>
-            <div className={styles.settingDescription}>Scheduled deadline notifications</div>
+            <div className={styles.settingLabel}>Reminders and due dates</div>
+            <div className={styles.settingDescription}>When something is due</div>
           </div>
-          <Button
-            variant={remindersEnabled ? 'primary' : 'ghost'}
-            size="sm"
-            onClick={() => setRemindersEnabled(!remindersEnabled)}
-          >
-            {remindersEnabled ? 'On' : 'Off'}
-          </Button>
+          <SettingSwitch
+            label="Reminders and due dates"
+            checked={remindersEnabled}
+            onToggle={() => setRemindersEnabled(!remindersEnabled)}
+            onWord="On"
+            offWord="Off"
+          />
         </div>
 
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>Daily Morning Briefing</div>
-            <div className={styles.settingDescription}>Summary notification of today’s tasks at day start</div>
+            <div className={styles.settingLabel}>Morning briefing</div>
+            <div className={styles.settingDescription}>A summary of today when your day starts</div>
           </div>
-          <Button
-            variant={briefingEnabled ? 'primary' : 'ghost'}
-            size="sm"
-            onClick={() => setBriefingEnabled(!briefingEnabled)}
-          >
-            {briefingEnabled ? 'On' : 'Off'}
-          </Button>
+          <SettingSwitch
+            label="Morning briefing"
+            checked={briefingEnabled}
+            onToggle={() => setBriefingEnabled(!briefingEnabled)}
+            onWord="On"
+            offWord="Off"
+          />
         </div>
 
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>Pomodoro Session Alerts</div>
-            <div className={styles.settingDescription}>Interval completion and break transition reminders</div>
+            <div className={styles.settingLabel}>Pomodoro alerts</div>
+            <div className={styles.settingDescription}>When an interval or break ends</div>
           </div>
-          <Button
-            variant={pomodoroAlerts ? 'primary' : 'ghost'}
-            size="sm"
-            onClick={() => setPomodoroAlerts(!pomodoroAlerts)}
-          >
-            {pomodoroAlerts ? 'On' : 'Off'}
-          </Button>
+          <SettingSwitch
+            label="Pomodoro alerts"
+            checked={pomodoroAlerts}
+            onToggle={() => setPomodoroAlerts(!pomodoroAlerts)}
+            onWord="On"
+            offWord="Off"
+          />
         </div>
       </div>
 
       {/* Audio Sound */}
       <div className={styles.settingGroup}>
-        <div className={styles.groupTitle}>Audio Notification Tone</div>
+        <div className={styles.groupTitle}>Sound</div>
 
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>Alert Tone</div>
-            <div className={styles.settingDescription}>Harmonic sound played when a reminder fires</div>
+            <div className={styles.settingLabel}>Alert tone</div>
+            <div className={styles.settingDescription}>Plays when a reminder fires</div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+          <div className={styles.settingControls}>
             <select
               className={styles.selectInput}
               value={notificationSound}
               onChange={(e) => handleSoundChange(e.target.value)}
             >
-              <option value="chime">Calm Chime (Default)</option>
-              <option value="bell">Tibetan Bell</option>
-              <option value="calm">Gentle Harmonic</option>
-              <option value="digital">Digital Pulse</option>
-              <option value="none">Mute (Silent)</option>
+              <option value="chime">Calm chime</option>
+              <option value="bell">Tibetan bell</option>
+              <option value="calm">Gentle harmonic</option>
+              <option value="digital">Digital pulse</option>
+              <option value="none">No sound</option>
             </select>
 
-            <Button variant="ghost" size="sm" onClick={handleTestSound}>
-              ▶ Test Tone
-            </Button>
+            <button type="button" className={styles.rowButton} onClick={handleTestSound}>
+              <ProjectMenuIcon name="play" />
+              Test
+            </button>
           </div>
         </div>
       </div>

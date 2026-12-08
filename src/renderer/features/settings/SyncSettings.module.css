@@ -1,5 +1,12 @@
 /* Settings > Sync. The rows and headings come from SettingsView.module.css; this holds what only this page has. */
 
+.about {
+  margin: 0 0 var(--space-4);
+  font-size: var(--view-sub-size);
+  line-height: var(--leading-normal);
+  color: var(--text-secondary);
+}
+
 .hint {
   font-size: var(--text-xs);
   color: var(--text-secondary);

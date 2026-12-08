@@ -6,6 +6,7 @@ import {
   DEFAULT_SHORTCUTS,
   type ShortcutConflict,
 } from '../../stores/shortcutStore.js';
+import { SettingSwitch } from './SettingSwitch.js';
 import styles from './SettingsView.module.css';
 
 export function KeyboardSettings(): React.ReactElement {
@@ -122,30 +123,26 @@ export function KeyboardSettings(): React.ReactElement {
   return (
     <div>
       <div className={styles.sectionHeader}>
-        <h2 className={styles.sectionTitle}>Keyboard Shortcuts & Vim Mode</h2>
-        <p className={styles.sectionDesc}>
-          Keyboard-driven shortcuts, conflict detection, and optional Vim modal bindings
-        </p>
+        <h2 className={styles.sectionTitle}>Keyboard</h2>
+        <p className={styles.sectionDesc}>Shortcuts and Vim keys</p>
       </div>
 
       <div className={styles.settingGroup}>
-        <div className={styles.groupTitle}>Vim Keybindings Mode</div>
+        <div className={styles.groupTitle}>Vim keys</div>
 
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>Vim Navigation Controls</div>
+            <div className={styles.settingLabel}>Vim navigation</div>
             <div className={styles.settingDescription}>
-              Use j/k for list navigation, x for completion, / for search, and esc to blur inputs
+              j and k to move, x to complete, / to search, Esc to leave a field
             </div>
           </div>
 
-          <Button
-            variant={isVimEnabled ? 'primary' : 'ghost'}
-            size="sm"
-            onClick={() => toggleModule('vim_keybindings', !isVimEnabled)}
-          >
-            {isVimEnabled ? 'Enabled ✓' : 'Disabled'}
-          </Button>
+          <SettingSwitch
+            label="Vim navigation"
+            checked={isVimEnabled}
+            onToggle={() => toggleModule('vim_keybindings', !isVimEnabled)}
+          />
         </div>
       </div>
 
@@ -161,7 +158,7 @@ export function KeyboardSettings(): React.ReactElement {
           }}
         >
           <div className={styles.groupTitle} style={{ margin: 0 }}>
-            Registered Shortcuts
+            Shortcuts
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>

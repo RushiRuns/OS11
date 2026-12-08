@@ -97,13 +97,13 @@ export function AppearanceSettings(): React.ReactElement {
   return (
     <div>
       <div className={styles.sectionHeader}>
-        <h2 className={styles.sectionTitle}>Appearance & Theming</h2>
-        <p className={styles.sectionDesc}>Customize theme, accent palette, typography, and density</p>
+        <h2 className={styles.sectionTitle}>Appearance</h2>
+        <p className={styles.sectionDesc}>Theme, colour, type and spacing</p>
       </div>
 
       {/* Theme Mode */}
       <div className={styles.settingGroup}>
-        <div className={styles.groupTitle}>Appearance Theme</div>
+        <div className={styles.groupTitle}>Theme</div>
         <div className={styles.themeGrid}>
           <button
             type="button"
@@ -134,11 +134,11 @@ export function AppearanceSettings(): React.ReactElement {
 
       {/* Accent Color Palette */}
       <div className={styles.settingGroup}>
-        <div className={styles.groupTitle}>Interactive Accent Color</div>
+        <div className={styles.groupTitle}>Colour</div>
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>Accent Tint</div>
-            <div className={styles.settingDescription}>Applied to buttons, selection highlights, and active indicators</div>
+            <div className={styles.settingLabel}>Accent</div>
+            <div className={styles.settingDescription}>Buttons, selection and active marks</div>
           </div>
 
           <div className={styles.accentGrid}>
@@ -179,12 +179,12 @@ export function AppearanceSettings(): React.ReactElement {
 
       {/* Typography & Density */}
       <div className={styles.settingGroup}>
-        <div className={styles.groupTitle}>Typography & UI Density</div>
+        <div className={styles.groupTitle}>Text and spacing</div>
 
           <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>Font Family</div>
-            <div className={styles.settingDescription}>Typeface applied across all tasks and navigation panes (30 offline fonts)</div>
+            <div className={styles.settingLabel}>Font</div>
+            <div className={styles.settingDescription}>30 fonts, all offline</div>
           </div>
           <select
             className={styles.selectInput}
@@ -192,7 +192,7 @@ export function AppearanceSettings(): React.ReactElement {
             onChange={(e) => handleFontFamilyChange(e.target.value)}
           >
             <optgroup label="Recommended for Productivity">
-              <option value="Inter">Inter (Default)</option>
+              <option value="Inter">Inter</option>
               <option value="Manrope">Manrope (Clean & Modern)</option>
               <option value="Plus Jakarta Sans">Plus Jakarta Sans (Contemporary)</option>
             </optgroup>
@@ -258,8 +258,8 @@ export function AppearanceSettings(): React.ReactElement {
 
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>Font Size Scale</div>
-            <div className={styles.settingDescription}>Adjust reading text size across views</div>
+            <div className={styles.settingLabel}>Text size</div>
+            <div className={styles.settingDescription}>Reading size across the app</div>
           </div>
           <select
             className={styles.selectInput}
@@ -274,47 +274,47 @@ export function AppearanceSettings(): React.ReactElement {
 
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>Task Density</div>
-            <div className={styles.settingDescription}>Vertical spacing and row height for task cards</div>
+            <div className={styles.settingLabel}>Task density</div>
+            <div className={styles.settingDescription}>Row height in lists</div>
           </div>
           <select
             className={styles.selectInput}
             value={density}
             onChange={(e) => handleDensityChange(e.target.value as 'comfortable')}
           >
-            <option value="compact">Compact (36px)</option>
-            <option value="comfortable">Comfortable (44px)</option>
-            <option value="spacious">Spacious (52px)</option>
+            <option value="compact">Compact</option>
+            <option value="comfortable">Comfortable</option>
+            <option value="spacious">Spacious</option>
           </select>
         </div>
 
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>Task Card Style</div>
-            <div className={styles.settingDescription}>Visual treatment for items in list view</div>
+            <div className={styles.settingLabel}>Task style</div>
+            <div className={styles.settingDescription}>How a task looks in a list</div>
           </div>
           <select
             className={styles.selectInput}
             value={taskCardStyle}
             onChange={(e) => handleTaskCardStyleChange(e.target.value as 'default')}
           >
-            <option value="default">Standard (Card Border)</option>
-            <option value="minimal">Minimal (Clean Flat)</option>
-            <option value="detailed">Detailed (Expanded Meta)</option>
+            <option value="default">Standard</option>
+            <option value="minimal">Minimal</option>
+            <option value="detailed">Detailed</option>
           </select>
         </div>
 
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
-            <div className={styles.settingLabel}>Sidebar Position</div>
-            <div className={styles.settingDescription}>Navigation placement on the screen</div>
+            <div className={styles.settingLabel}>Sidebar position</div>
+            <div className={styles.settingDescription}>Which side it sits on</div>
           </div>
           <select
             className={styles.selectInput}
             value={sidebarPosition}
             onChange={(e) => handleSidebarPositionChange(e.target.value as 'left')}
           >
-            <option value="left">Left (Default)</option>
+            <option value="left">Left</option>
             <option value="right">Right</option>
             <option value="hidden">Hidden</option>
           </select>
