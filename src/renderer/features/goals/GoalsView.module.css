@@ -1,228 +1,188 @@
 .pageContainer {
+  position: relative; /* Holds the "New goal" bar */
   display: flex;
   flex-direction: column;
   height: 100%;
   overflow: hidden;
   font-family: var(--font-body);
   color: var(--text-primary);
-  background-color: var(--surface-base);
-}
-
-.topTabBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-3) var(--space-8) 0 var(--space-8);
-  border-bottom: 1px solid var(--border-subtle);
-  background-color: var(--surface-raised);
-  flex-shrink: 0;
-}
-
-.tabList {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.tabItem {
-  font-family: inherit;
-  background: none;
-  border: none;
-  border-bottom: 2px solid transparent;
-  color: var(--text-secondary);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  padding: var(--space-2) var(--space-3);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  transition: all var(--motion-fast) var(--ease-out);
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-}
-
-.tabItem:hover {
-  color: var(--text-primary);
-  background-color: var(--surface-hover);
-}
-
-.tabItemActive {
-  color: var(--accent);
-  border-bottom-color: var(--accent);
-  font-weight: var(--weight-semibold);
-}
-
-.tabContent {
-  flex: 1;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-}
-
-.container {
-  display: flex;
-  flex-direction: column;
-  max-width: var(--goal-detail-max-width);
-  width: 100%;
-  margin: 0 auto;
-  padding: var(--space-8) var(--space-12);
-  gap: var(--space-6);
-  box-sizing: border-box;
+  background-color: var(--background-main);
 }
 
 .header {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
   flex-wrap: wrap;
+  flex-shrink: 0;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--view-header-padding-top) var(--view-padding-x) var(--view-header-padding-bottom);
+  padding-bottom: var(--view-rule-space);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .titleArea {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--view-title-gap);
+  /* The line stays put when the Habits tab is switched off */
+  min-height: calc(var(--view-title-leading) + var(--view-title-gap) + var(--goal-tab-height));
 }
 
 .title {
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-bold);
-  color: var(--text-primary);
   margin: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  font-size: var(--view-title-size);
+  line-height: var(--view-title-leading);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-primary);
 }
 
-.subtitle {
-  font-size: var(--text-sm);
+.tabList {
+  display: flex;
+  gap: var(--goal-tab-gap);
+}
+
+.tabItem {
+  height: var(--goal-tab-height);
+  padding: 0;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
   color: var(--text-secondary);
-  margin: 0;
+  font-family: inherit;
+  font-size: var(--goal-small-size);
+  cursor: pointer;
+}
+
+.tabItem:hover {
+  color: var(--text-primary);
+}
+
+.tabItemActive {
+  border-bottom-color: var(--text-primary);
+  color: var(--text-primary);
+  font-weight: var(--weight-medium);
 }
 
 .headerControls {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+  margin: 0 calc(-1 * var(--space-2)) calc(-1 * var(--view-tools-drop)) auto;
 }
 
-.createBtn {
-  font-family: inherit;
-  height: 32px;
-  background: var(--accent);
-  color: var(--text-on-accent);
-  border: none;
-  border-radius: var(--radius-sm);
-  padding: 0 var(--space-3);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  transition: background var(--motion-fast) var(--ease-out);
-}
-
-.createBtn:hover {
-  background: var(--accent-hover);
-}
-
-.createBtnQuiet {
-  font-family: inherit;
-  height: 32px;
-  background: transparent;
-  color: var(--text-secondary);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  padding: 0 var(--space-3);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: all var(--motion-fast) var(--ease-out);
-}
-
-.createBtnQuiet:hover {
-  background: var(--surface-hover);
-  border-color: var(--border-strong);
-  color: var(--text-primary);
-}
-
-/* Sections */
-.section {
+.habits {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: var(--space-2);
+  min-height: 0;
+  overflow-y: auto;
 }
 
-.sectionHeader {
+.scrollArea {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  user-select: none;
-}
-
-.sectionToggleBtn {
-  font-family: inherit;
-  background: transparent;
-  border: none;
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  transition: color var(--motion-fast) var(--ease-out);
-}
-
-.sectionToggleBtn:hover {
-  color: var(--text-primary);
-}
-
-.countBadge {
-  font-size: var(--text-xs);
-  color: var(--text-tertiary);
-  font-weight: var(--weight-regular);
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin-bottom: var(--new-task-bar-height);
+  padding: var(--goal-row-gap) var(--view-padding-x) var(--space-6);
+  overflow-y: auto;
 }
 
 .goalList {
   display: flex;
+  flex-shrink: 0;
   flex-direction: column;
-  gap: var(--space-2);
 }
 
-/* Empty State */
-.emptyState {
+.empty {
+  margin: auto 0;
+}
+
+/* Completed and Archived */
+.section {
   display: flex;
+  flex-shrink: 0;
   flex-direction: column;
+  margin-top: var(--space-2);
+}
+
+.sectionToggle {
+  display: inline-flex;
+  align-self: flex-start;
   align-items: center;
-  justify-content: center;
-  padding: var(--space-12) var(--space-6);
-  border: 1px dashed var(--border-subtle);
-  border-radius: var(--radius-lg);
-  text-align: center;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
-}
-
-.emptyStateTitle {
-  font-size: var(--text-base);
-  font-weight: var(--weight-semibold);
-  color: var(--text-primary);
-  margin: 0;
-}
-
-.emptyStateDescription {
-  font-size: var(--text-sm);
+  gap: var(--space-2);
+  height: var(--space-8);
+  padding: 0;
+  background: transparent;
+  border: none;
   color: var(--text-secondary);
-  max-width: 360px;
-  line-height: 1.5;
-  margin: 0;
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.sectionToggle:hover {
+  color: var(--text-primary);
+}
+
+.sectionToggle svg {
+  width: var(--space-3);
+  height: var(--space-3);
+}
+
+/* The "New goal" bar, drawn like the "New task" bar of a list */
+.newGoalBar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--new-task-bar-height);
+  padding: 0 var(--view-padding-x);
+  background: var(--background-main);
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: var(--new-task-leading);
+  cursor: pointer;
+  user-select: none;
+}
+
+.newGoalBar:hover {
+  color: var(--text-primary);
+}
+
+/* The class is named twice to win over the app-wide focus ring, which would be cut off here. */
+.newGoalBar.newGoalBar:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.newGoalPlus {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  width: var(--new-task-icon-width);
+  color: var(--accent-active);
+}
+
+.newGoalKey {
+  min-width: var(--new-task-key-width);
+  margin-left: auto;
+  padding: 0 var(--new-task-key-padding);
+  border: 1px solid var(--border-default);
+  border-radius: var(--new-task-key-radius);
+  color: var(--text-tertiary);
+  font-family: var(--font-body);
+  font-size: var(--new-task-key-size);
+  font-weight: var(--weight-medium);
+  line-height: var(--new-task-key-leading);
+  text-align: center;
 }

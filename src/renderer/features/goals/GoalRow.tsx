@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Objective } from '@shared/types/index.js';
-import { ProgressRing } from './ProgressRing.js';
+import { ProgressMark } from '../../components/ProgressMark/ProgressMark.js';
+import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
 import { DropdownMenu, type DropdownMenuItemConfig } from '../../components/primitives/DropdownMenu/DropdownMenu.js';
 import { useOkrStore } from '../../stores/okrStore.js';
 import { useOkrMetrics } from '../../hooks/useOkrMetrics.js';
@@ -36,6 +37,7 @@ export const GoalRow: React.FC<GoalRowProps> = ({
   const due = metrics.objectiveDueMap.get(objective.id);
 
   const isCompleted = objective.status === 'completed';
+  const isPast = isCompleted || objective.status === 'archived';
   const isDueOrOverdue = due?.isDue || due?.isOverdue;
 
   const handleStatusChange = async (newStatus: Objective['status']) => {
@@ -52,17 +54,20 @@ export const GoalRow: React.FC<GoalRowProps> = ({
     {
       id: 'toggle-complete',
       label: isCompleted ? 'Reopen goal' : 'Mark completed',
+      icon: <ProjectMenuIcon name="done" />,
       onClick: () => handleStatusChange(isCompleted ? 'active' : 'completed'),
     },
     {
       id: 'toggle-pause',
       label: objective.status === 'paused' ? 'Resume goal' : 'Pause goal',
+      icon: <ProjectMenuIcon name={objective.status === 'paused' ? 'play' : 'pause'} />,
       onClick: () =>
         handleStatusChange(objective.status === 'paused' ? 'active' : 'paused'),
     },
     {
       id: 'toggle-archive',
       label: objective.status === 'archived' ? 'Unarchive goal' : 'Archive goal',
+      icon: <ProjectMenuIcon name="archive" />,
       onClick: () =>
         handleStatusChange(objective.status === 'archived' ? 'active' : 'archived'),
     },
@@ -70,43 +75,42 @@ export const GoalRow: React.FC<GoalRowProps> = ({
     {
       id: 'delete-goal',
       label: 'Delete goal',
+      icon: <ProjectMenuIcon name="trash" />,
       danger: true,
       onClick: handleDelete,
     },
   ];
 
-  const renderStateBadge = () => {
-    if (!state) return null;
-    let className = styles.statePill;
-    let label = state.replace('_', ' ');
+  const renderState = () => {
+    // A finished or archived goal has nothing left to warn about
+    if (!state || isPast) return <span />;
+    let className = styles.state;
+    let label = '';
 
     switch (state) {
       case 'overdue':
-        className += ` ${styles.stateOverdue}`;
+        className += ` ${styles.stateDanger}`;
         label = `Overdue by ${due?.daysOverdue || 1}d`;
         break;
       case 'due':
-        className += ` ${styles.stateDue}`;
         label = 'Check-in due';
         break;
       case 'off_track':
-        className += ` ${styles.stateOffTrack}`;
+        className += ` ${styles.stateDanger}`;
         label = 'Off track';
         break;
       case 'at_risk':
-        className += ` ${styles.stateAtRisk}`;
         label = 'At risk';
         break;
       case 'behind_pace':
-        className += ` ${styles.stateBehind}`;
         label = 'Behind pace';
         break;
       case 'paused':
-        className += ` ${styles.statePaused}`;
+        className += ` ${styles.stateQuiet}`;
         label = 'Paused';
         break;
       case 'ended':
-        className += ` ${styles.statePaused}`;
+        className += ` ${styles.stateQuiet}`;
         label = 'Period ended';
         break;
     }
@@ -114,60 +118,61 @@ export const GoalRow: React.FC<GoalRowProps> = ({
     return <span className={className}>{label}</span>;
   };
 
+  const period =
+    objective.period_kind === 'quarter'
+      ? currentQuarter(objective.period_start).label
+      : `${formatDueLabel(objective.period_start)?.label ?? objective.period_start} to ${formatDueLabel(objective.period_end)?.label ?? objective.period_end}`;
+
+  const cadence =
+    objective.cadence === 'daily'
+      ? 'Check in daily'
+      : objective.cadence === 'weekly'
+        ? 'Check in weekly'
+        : objective.cadence === 'biweekly'
+          ? 'Check in every 2 weeks'
+          : 'Check in monthly';
+
+  const details = [
+    `${keyResults.length} ${keyResults.length === 1 ? 'key result' : 'key results'}`,
+    period,
+    // Only a running goal asks for check-ins
+    ...(objective.status === 'active' ? [cadence] : []),
+  ].join(' · ');
+
   return (
-    <div className={styles.goalRow} onClick={onClick}>
-      <div className={styles.leftSection}>
-        <ProgressRing progress={progress} size={22} strokeWidth={2.4} />
+    <div className={`${styles.goalRow} ${isPast ? styles.past : ''}`} onClick={onClick}>
+      <ProgressMark progress={progress} className={styles.mark} />
 
-        <div className={styles.infoColumn}>
-          <div className={styles.titleRow}>
-            <span className={`${styles.title} ${isCompleted ? styles.completedTitle : ''}`}>
-              {objective.title}
-            </span>
-            {renderStateBadge()}
-          </div>
-
-          <div className={styles.metaRow}>
-            <span>
-              {objective.period_kind === 'quarter'
-                ? currentQuarter(objective.period_start).label
-                : `${formatDueLabel(objective.period_start)?.label ?? objective.period_start} to ${formatDueLabel(objective.period_end)?.label ?? objective.period_end}`}
-            </span>
-            <span className={styles.metaDot}>·</span>
-            <span>
-              {objective.cadence === 'daily'
-                ? 'Check in daily'
-                : objective.cadence === 'weekly'
-                ? 'Check in weekly'
-                : objective.cadence === 'biweekly'
-                ? 'Check in every 2 weeks'
-                : 'Check in monthly'}
-            </span>
-            <span className={styles.metaDot}>·</span>
-            <span>
-              {keyResults.length} {keyResults.length === 1 ? 'key result' : 'key results'}
-            </span>
-          </div>
-        </div>
+      <div className={styles.info}>
+        <span className={styles.title}>{objective.title}</span>
+        <span className={styles.details}>{details}</span>
       </div>
 
-      <div className={styles.rightSection} onClick={(e) => e.stopPropagation()}>
-        <span className={styles.progressText}>{progress}%</span>
+      {renderState()}
 
+      <span className={styles.checkInSlot}>
         {objective.status === 'active' && keyResults.length > 0 && (
           <button
             type="button"
-            className={`${styles.checkInBtn} ${isDueOrOverdue ? styles.checkInBtnFilled : ''}`}
-            onClick={onCheckInClick}
+            className={`${styles.checkInBtn} ${isDueOrOverdue ? styles.checkInDue : ''}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onCheckInClick();
+            }}
           >
             Check in
           </button>
         )}
+      </span>
 
+      <span className={styles.percent}>{progress}%</span>
+
+      <span className={styles.menuSlot} onClick={(e) => e.stopPropagation()}>
         <DropdownMenu
+          className={styles.menu}
           trigger={
             <button type="button" className={styles.menuTriggerBtn} aria-label="Goal options">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <circle cx="12" cy="12" r="1" />
                 <circle cx="19" cy="12" r="1" />
                 <circle cx="5" cy="12" r="1" />
@@ -176,7 +181,7 @@ export const GoalRow: React.FC<GoalRowProps> = ({
           }
           items={menuItems}
         />
-      </div>
+      </span>
     </div>
   );
 };

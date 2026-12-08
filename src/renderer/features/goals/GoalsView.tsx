@@ -11,6 +11,7 @@ import { CreateGoalModal } from './CreateGoalModal.js';
 import { CheckInSheet } from './CheckInSheet.js';
 import { HabitTracker } from './HabitTracker.js';
 import { EmptyState } from '../../components/EmptyState/EmptyState.js';
+import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
 import styles from './GoalsView.module.css';
 
 export function GoalsView(): React.ReactElement {
@@ -108,178 +109,136 @@ export function GoalsView(): React.ReactElement {
     );
   }
 
+  const renderRows = (goals: Objective[]) => (
+    <div className={styles.goalList}>
+      {goals.map((obj) => (
+        <GoalRow
+          key={obj.id}
+          objective={obj}
+          onClick={() => setSelectedObjectiveId(obj.id)}
+          onCheckInClick={() => setCheckInObjective(obj)}
+        />
+      ))}
+    </div>
+  );
+
+  const renderPastSection = (
+    label: string,
+    goals: Objective[],
+    isOpen: boolean,
+    toggle: () => void
+  ) =>
+    goals.length > 0 && (
+      <div className={styles.section}>
+        <button type="button" className={styles.sectionToggle} aria-expanded={isOpen} onClick={toggle}>
+          <ProjectMenuIcon name={isOpen ? 'down' : 'chevron'} />
+          {label} ({goals.length})
+        </button>
+        {isOpen && renderRows(goals)}
+      </div>
+    );
+
+  const hasPastGoals = completedGoals.length > 0 || archivedGoals.length > 0;
+
   return (
     <ViewSearchContext.Provider value={search}>
       <div className={styles.pageContainer}>
-        {/* Top Tab Bar if Habits is enabled */}
-        {isHabitsEnabled && (
-          <div className={styles.topTabBar}>
-            <div className={styles.tabList}>
-              <button
-                type="button"
-                className={`${styles.tabItem} ${effectiveTab === 'goals' ? styles.tabItemActive : ''}`}
-                onClick={() => setActiveTab('goals')}
-              >
-                Goals
-              </button>
-              <button
-                type="button"
-                className={`${styles.tabItem} ${effectiveTab === 'habits' ? styles.tabItemActive : ''}`}
-                onClick={() => setActiveTab('habits')}
-              >
-                Habits
-              </button>
-            </div>
+        <header className={styles.header}>
+          <div className={styles.titleArea}>
+            <h1 className={styles.title}>Goals</h1>
+            {isHabitsEnabled && (
+              <div className={styles.tabList}>
+                <button
+                  type="button"
+                  className={`${styles.tabItem} ${effectiveTab === 'goals' ? styles.tabItemActive : ''}`}
+                  onClick={() => setActiveTab('goals')}
+                >
+                  Goals
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.tabItem} ${effectiveTab === 'habits' ? styles.tabItemActive : ''}`}
+                  onClick={() => setActiveTab('habits')}
+                >
+                  Habits
+                </button>
+              </div>
+            )}
           </div>
-        )}
 
-        {/* Tab Content */}
-        <div className={styles.tabContent}>
-          {effectiveTab === 'habits' ? (
-            <HabitTracker />
-          ) : (
-            <div className={styles.container}>
-              {/* Header */}
-              <div className={styles.header}>
-                <div className={styles.titleArea}>
-                  <h1 className={styles.title}>Goals</h1>
-                </div>
-
-                <div className={styles.headerControls}>
-                  <ViewSearch searchState={search} />
-                  <button
-                    type="button"
-                    className={styles.createBtnQuiet}
-                    onClick={() => setIsCreateOpen(true)}
-                  >
-                    New goal
-                  </button>
-                </div>
-              </div>
-
-              {/* Active Goals Section */}
-              <div className={styles.section}>
-                {activeGoals.length > 0 ? (
-                  <div className={styles.goalList}>
-                    {activeGoals.map((obj) => (
-                      <GoalRow
-                        key={obj.id}
-                        objective={obj}
-                        onClick={() => setSelectedObjectiveId(obj.id)}
-                        onCheckInClick={() => setCheckInObjective(obj)}
-                      />
-                    ))}
-                  </div>
-                ) : !search.query.trim() ? (
-                  <EmptyState
-                    title="No goals yet"
-                    description="Set one for this quarter, then add two or three key results."
-                    action={
-                      <button
-                        type="button"
-                        className={styles.createBtnQuiet}
-                        onClick={() => setIsCreateOpen(true)}
-                      >
-                        New goal
-                      </button>
-                    }
-                  />
-                ) : (
-                  <EmptyState
-                    title="No matching goals"
-                    description="Try a different search term."
-                  />
-                )}
-              </div>
-
-              {/* Completed Goals Section (Collapsible) */}
-              {completedGoals.length > 0 && (
-                <div className={styles.section}>
-                  <div className={styles.sectionHeader}>
-                    <button
-                      type="button"
-                      className={styles.sectionToggleBtn}
-                      onClick={() => setShowCompleted((v) => !v)}
-                    >
-                      <svg
-                        width="12"
-                        height="12"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        style={{
-                          transform: showCompleted ? 'rotate(90deg)' : 'rotate(0deg)',
-                          transition: 'transform var(--motion-fast) var(--ease-out)',
-                        }}
-                      >
-                        <polyline points="9 18 15 12 9 6" />
-                      </svg>
-                      Completed
-                      <span className={styles.countBadge}>({completedGoals.length})</span>
-                    </button>
-                  </div>
-
-                  {showCompleted && (
-                    <div className={styles.goalList}>
-                      {completedGoals.map((obj) => (
-                        <GoalRow
-                          key={obj.id}
-                          objective={obj}
-                          onClick={() => setSelectedObjectiveId(obj.id)}
-                          onCheckInClick={() => setCheckInObjective(obj)}
-                        />
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Archived Goals Section (Collapsible) */}
-              {archivedGoals.length > 0 && (
-                <div className={styles.section}>
-                  <div className={styles.sectionHeader}>
-                    <button
-                      type="button"
-                      className={styles.sectionToggleBtn}
-                      onClick={() => setShowArchived((v) => !v)}
-                    >
-                      <svg
-                        width="12"
-                        height="12"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        style={{
-                          transform: showArchived ? 'rotate(90deg)' : 'rotate(0deg)',
-                          transition: 'transform var(--motion-fast) var(--ease-out)',
-                        }}
-                      >
-                        <polyline points="9 18 15 12 9 6" />
-                      </svg>
-                      Archived
-                      <span className={styles.countBadge}>({archivedGoals.length})</span>
-                    </button>
-                  </div>
-
-                  {showArchived && (
-                    <div className={styles.goalList}>
-                      {archivedGoals.map((obj) => (
-                        <GoalRow
-                          key={obj.id}
-                          objective={obj}
-                          onClick={() => setSelectedObjectiveId(obj.id)}
-                          onCheckInClick={() => setCheckInObjective(obj)}
-                        />
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
+          {effectiveTab === 'goals' && (
+            <div className={styles.headerControls}>
+              <ViewSearch searchState={search} />
             </div>
           )}
-        </div>
+        </header>
+
+        {effectiveTab === 'habits' ? (
+          <div className={styles.habits}>
+            <HabitTracker />
+          </div>
+        ) : (
+          <>
+            <div className={styles.scrollArea}>
+              {activeGoals.length > 0 ? (
+                renderRows(activeGoals)
+              ) : (
+                <div className={hasPastGoals ? undefined : styles.empty}>
+                  {!search.query.trim() ? (
+                    <EmptyState
+                      icon={
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+                          <rect x="1" y="1" width="22" height="22" rx="3" />
+                        </svg>
+                      }
+                      title="No goals yet"
+                      description="Set one for this quarter, then add two or three key results."
+                    />
+                  ) : (
+                    <EmptyState
+                      icon={
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+                          <circle cx="11" cy="11" r="7" />
+                          <path d="m20 20-4-4" />
+                        </svg>
+                      }
+                      title="No matching goals"
+                      description="Try a different search term."
+                    />
+                  )}
+                </div>
+              )}
+
+              {renderPastSection('Completed', completedGoals, showCompleted, () =>
+                setShowCompleted((v) => !v)
+              )}
+              {renderPastSection('Archived', archivedGoals, showArchived, () =>
+                setShowArchived((v) => !v)
+              )}
+            </div>
+
+            <button type="button" className={styles.newGoalBar} onClick={() => setIsCreateOpen(true)}>
+              <span className={styles.newGoalPlus}>
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </span>
+              <span>New goal</span>
+              <kbd className={styles.newGoalKey} aria-hidden="true">
+                C
+              </kbd>
+            </button>
+          </>
+        )}
 
         {/* Create Goal Modal */}
         <CreateGoalModal

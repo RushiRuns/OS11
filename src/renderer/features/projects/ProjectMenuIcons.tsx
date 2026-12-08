@@ -45,6 +45,14 @@ const PATHS = {
   ),
   plus: <path d="M12 5v14M5 12h14" />,
   down: <path d="m6 9 6 6 6-6" />,
+  done: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="3" />
+      <path d="m8.5 12 2.5 2.5 4.5-5" />
+    </>
+  ),
+  pause: <path d="M9 5v14M15 5v14" />,
+  play: <path d="m8 5 11 7-11 7z" />,
 };
 
 export function ProjectMenuIcon({ name }: { name: keyof typeof PATHS }): React.ReactElement {

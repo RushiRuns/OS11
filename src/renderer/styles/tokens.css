@@ -553,7 +553,28 @@
   --checkbox-border: rgba(0, 0, 0, 0.32);
 
   /* Goals (OKR Model) */
-  --goal-row-height: var(--task-height-cozy);
+  --goal-row-height: 68px;
+  --goal-row-past-height: 56px;     /* completed and archived goals */
+  --goal-row-past-padding: 7px;
+  --goal-row-bleed: 10px;           /* the hover background reaches past the text by this */
+  --goal-row-radius: 9px;
+  --goal-row-gap: 14px;
+  --goal-col-mark: 30px;
+  --goal-col-state: 110px;
+  --goal-col-checkin: 120px;
+  --goal-col-percent: 56px;
+  --goal-col-menu: 30px;
+  --goal-mark-width: 33px;          /* draws a square about as large as the title and details */
+  --goal-mark-height: 26px;
+  --goal-mark-nudge: 3px;           /* lines the square up with the page title */
+  --goal-title-size: calc(var(--text-base) + 1.5px);
+  --goal-percent-size: calc(var(--text-base) + 3px);
+  --goal-small-size: calc(var(--text-base) - 1px);
+  --goal-button-height: 30px;
+  --goal-tab-height: 26px;
+  --goal-tab-gap: 18px;
+  --goal-menu-width: 212px;
+  --goal-warning-text: color-mix(in srgb, var(--color-warning) 62%, var(--text-primary));
   --goal-ring-size: var(--checkbox-size);
   --goal-ring-stroke: 2px;
   --goal-detail-max-width: 760px;
