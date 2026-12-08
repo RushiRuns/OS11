@@ -12,12 +12,12 @@ The chosen mockups on the [OS11 desktop app canvas](https://claude.ai/artifact/S
 
 | Screen | To build | Board | Today in the app |
 |---|---|---|---|
-| My Day | Schedule box under the header listing timed tasks; rows then drop their time range | `Main` | No schedule box |
+| My Day | Schedule box under the header listing timed tasks; rows then drop their time range | `Main` | Built, plan 54 |
 | Task rows | Click the flag on hover to cycle priority | `row-details-guide` | Not found |
 | Task rows | Peek at a task without opening it | `row-details-guide` | Not found |
 | Task rows | Natural-language dates while editing a title in place | `row-details-guide` | Not found on the task card |
 | Task rows | "Complete all" with an undo toast | `row-details-guide` | Only the bulk bar completes several |
-| Scheduler | "To place (n)" list at the bottom of the timeline | `my-day-scheduler-1340` | Shows only an "n not placed" count |
+| Scheduler | "To place (n)" list at the bottom of the timeline | `my-day-scheduler-1340` | Built, plan 55 |
 | Suggestions | Collapsible Due, Anytime and Someday groups | `my-day-suggestions-1340` | Excludes Someday (`SuggestionsSidebar.tsx`) |
 | Task details | Rename "When" to "Due date"; due date, priority, reminder and tag always shown, grey when empty | `my-day-detail-1340` | Renamed, plan 51; the always-shown properties were already there |
 | Right-click menu | Quick "Due date" row with its date pop-up | `my-day-context-1340` | Built, plan 48 |

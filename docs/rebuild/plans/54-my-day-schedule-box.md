@@ -1,6 +1,6 @@
 # Plan 54: The schedule box on My Day
 
-Waiting for the owner's approval. Claude does the coding.
+Approved and built by Claude, 9 December 2026, committed `b128cb6`.
 
 ## Design
 

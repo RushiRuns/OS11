@@ -1,6 +1,8 @@
 # Plan 55: The scheduler panel
 
-Waiting for the owner's approval. Claude does the coding. Built after plan 54.
+Approved and built by Claude, 9 December 2026, committed `e824561`.
+
+Also changed: the dragged card (`TaskRowDragOverlay`) steps aside over the day so the outline can be read, a drop counts only on the part of the day on screen, and subtasks are no longer counted as "to place".
 
 ## Design
 

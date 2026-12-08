@@ -122,8 +122,10 @@ Update this after every step.
 | Plan 51, flat Anytime and "Due date" | [rebuild/plans/51-flat-anytime.md](rebuild/plans/51-flat-anytime.md): approved, built and checked by Claude 8 December 2026 (245 files, lint 9/59, main stylesheet 33,458 bytes), committed `93431fd` |
 | Plan 52, the Planned screen | [rebuild/plans/52-planned-header.md](rebuild/plans/52-planned-header.md): approved, built and checked by Claude 8 December 2026, committed `768a7c2` |
 | Plan 53, the area screen | [rebuild/plans/53-area-screen.md](rebuild/plans/53-area-screen.md): approved, built and checked by Claude 8 December 2026 (247 files, lint 9/59, main stylesheet 33,724 bytes), committed `8e1671e` |
-| Plan 54, the My Day schedule box | [rebuild/plans/54-my-day-schedule-box.md](rebuild/plans/54-my-day-schedule-box.md): waiting for the owner's approval |
-| Plan 55, the scheduler panel | [rebuild/plans/55-scheduler.md](rebuild/plans/55-scheduler.md): waiting for the owner's approval |
+| Plan 54, the My Day schedule box | [rebuild/plans/54-my-day-schedule-box.md](rebuild/plans/54-my-day-schedule-box.md): approved, built and checked by Claude 9 December 2026, committed `b128cb6` |
+| Plan 55, the scheduler panel | [rebuild/plans/55-scheduler.md](rebuild/plans/55-scheduler.md): approved, built and checked by Claude 9 December 2026 (249 files, lint 9/58, main stylesheet 33,847 bytes), committed `e824561` |
+| Plan 56, the Suggestions panel | [rebuild/plans/56-suggestions.md](rebuild/plans/56-suggestions.md): waiting for the owner's approval |
+| Plan 57, task details | [rebuild/plans/57-task-details.md](rebuild/plans/57-task-details.md): waiting for the owner's approval |
 | What is left | [rebuild/remaining-plans.md](rebuild/remaining-plans.md): 19 plans after 52 and 53, counted 8 December 2026 |
 
 ## My Day
@@ -182,4 +184,4 @@ Since 8 December 2026 Claude does the coding instead of Antigravity, unless the 
 2. The owner approves them, with any choices made.
 3. Claude builds them, checks them in a throwaway copy of the app, commits, and writes the next two.
 
-Plans 54 and 55 are waiting for approval; 54 is built first.
+Plans 56 and 57 are waiting for approval; 56 is built first.
