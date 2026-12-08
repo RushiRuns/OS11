@@ -1,6 +1,6 @@
 # Plan 46: The New area window and the sidebar's menus
 
-Waiting for the owner's approval. Claude does the coding.
+Approved and built by Claude, 8 December 2026. The group menu (`ListGroupContextMenu.tsx`) is not shown anywhere in the app, so it was left alone.
 
 ## Design
 

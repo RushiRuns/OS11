@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { Area } from '@shared/types/Area.js';
 import styles from '../lists/ListContextMenu.module.css';
+import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
 
 export interface AreaContextMenuPosition {
   x: number;
@@ -73,8 +74,10 @@ export function AreaContextMenu({
           }}
           role="menuitem"
         >
-          <span className={styles.itemIcon}>+</span>
-          <span>New Project</span>
+          <span className={styles.itemIcon}>
+            <ProjectMenuIcon name="plus" />
+          </span>
+          <span>New project</span>
         </button>
 
         <button
@@ -86,8 +89,10 @@ export function AreaContextMenu({
           }}
           role="menuitem"
         >
-          <span className={styles.itemIcon}>✏️</span>
-          <span>Edit Area</span>
+          <span className={styles.itemIcon}>
+            <ProjectMenuIcon name="edit" />
+          </span>
+          <span>Edit area</span>
         </button>
 
         <div className={styles.separator} role="separator" />
@@ -97,7 +102,6 @@ export function AreaContextMenu({
           className={`${styles.menuItem} ${styles.deleteItem}`}
           disabled={!canDelete}
           title={!canDelete ? deleteDisabledReason : undefined}
-          style={!canDelete ? { opacity: 0.4, cursor: 'not-allowed' } : undefined}
           onClick={() => {
             if (!canDelete) return;
             onClose();
@@ -105,13 +109,13 @@ export function AreaContextMenu({
           }}
           role="menuitem"
         >
-          <span className={styles.itemIcon}>🗑️</span>
-          <span>Delete Area</span>
+          <span className={styles.itemIcon}>
+            <ProjectMenuIcon name="trash" />
+          </span>
+          <span>Delete area</span>
         </button>
         {!canDelete && deleteDisabledReason && (
-          <div style={{ padding: '4px 12px', fontSize: '11px', color: 'var(--text-tertiary, #888)' }}>
-            {deleteDisabledReason}
-          </div>
+          <div className={styles.itemReason}>{deleteDisabledReason}</div>
         )}
       </div>
     </div>

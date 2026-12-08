@@ -4,6 +4,7 @@ import type { List } from '@shared/types/List.js';
 import { ipc } from '../../services/ipc.js';
 import { IPC } from '@shared/ipc-channels.js';
 import styles from './ListContextMenu.module.css';
+import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
 
 export interface ListContextMenuPosition {
   x: number;
@@ -71,8 +72,10 @@ export function ListContextMenu({
               onTogglePin(list);
             }}
           >
-            <span>📌</span>
-            <span>{list.is_pinned === 1 ? 'Unpin from Top' : 'Pin to Top'}</span>
+            <span className={styles.itemIcon}>
+              <ProjectMenuIcon name="pin" />
+            </span>
+            <span>{list.is_pinned === 1 ? 'Unpin from top' : 'Pin to top'}</span>
           </button>
         )}
 
@@ -85,8 +88,10 @@ export function ListContextMenu({
           }}
           disabled={isSmart || list.id === 'list_inbox'}
         >
-          <span>✏️</span>
-          <span>Rename & Edit</span>
+          <span className={styles.itemIcon}>
+            <ProjectMenuIcon name="edit" />
+          </span>
+          <span>Rename and edit</span>
         </button>
 
         <button
@@ -98,8 +103,10 @@ export function ListContextMenu({
           }}
           disabled={isSmart}
         >
-          <span>📋</span>
-          <span>Duplicate List</span>
+          <span className={styles.itemIcon}>
+            <ProjectMenuIcon name="template" />
+          </span>
+          <span>Duplicate list</span>
         </button>
 
         <button
@@ -110,8 +117,10 @@ export function ListContextMenu({
             onExport(list);
           }}
         >
-          <span>📤</span>
-          <span>Export List</span>
+          <span className={styles.itemIcon}>
+            <ProjectMenuIcon name="export" />
+          </span>
+          <span>Export list</span>
         </button>
 
         <div className={styles.separator} />
@@ -124,8 +133,10 @@ export function ListContextMenu({
             ipc.invoke(IPC.APP.TOGGLE_DEV_TOOLS).catch(() => {});
           }}
         >
-          <span>🛠️</span>
-          <span>Developer Tools</span>
+          <span className={styles.itemIcon}>
+            <ProjectMenuIcon name="tools" />
+          </span>
+          <span>Developer tools</span>
         </button>
 
         {isDeletable && (
@@ -139,8 +150,10 @@ export function ListContextMenu({
                 onDelete(list);
               }}
             >
-              <span>🗑️</span>
-              <span>Delete List</span>
+              <span className={styles.itemIcon}>
+              <ProjectMenuIcon name="trash" />
+            </span>
+              <span>Delete list</span>
             </button>
           </>
         )}

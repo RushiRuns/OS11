@@ -4,6 +4,7 @@ import type { Tag } from '@shared/types/Tag.js';
 import { ipc } from '../../services/ipc.js';
 import { IPC } from '@shared/ipc-channels.js';
 import styles from '../lists/ListContextMenu.module.css';
+import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
 
 export interface TagContextMenuPosition {
   x: number;
@@ -58,31 +59,36 @@ export function TagContextMenu({
         className={styles.menu}
         style={{ left: posX, top: posY }}
         onClick={(e) => e.stopPropagation()}
+        role="menu"
       >
         <button
           type="button"
           className={styles.menuItem}
+          role="menuitem"
           onClick={() => {
             onClose();
             onEdit(tag);
           }}
         >
-          <span>✏️</span>
-          <span>Edit Tag</span>
+          <span className={styles.itemIcon}>
+            <ProjectMenuIcon name="edit" />
+          </span>
+          <span>Edit tag</span>
         </button>
-
-        <div className={styles.separator} />
 
         <button
           type="button"
           className={styles.menuItem}
+          role="menuitem"
           onClick={() => {
             onClose();
             ipc.invoke(IPC.APP.TOGGLE_DEV_TOOLS).catch(() => {});
           }}
         >
-          <span>🛠️</span>
-          <span>Developer Tools</span>
+          <span className={styles.itemIcon}>
+            <ProjectMenuIcon name="tools" />
+          </span>
+          <span>Developer tools</span>
         </button>
 
         <div className={styles.separator} />
@@ -90,13 +96,16 @@ export function TagContextMenu({
         <button
           type="button"
           className={`${styles.menuItem} ${styles.menuItemDanger}`}
+          role="menuitem"
           onClick={() => {
             onClose();
             onDelete(tag);
           }}
         >
-          <span>🗑️</span>
-          <span>Delete Tag</span>
+          <span className={styles.itemIcon}>
+            <ProjectMenuIcon name="trash" />
+          </span>
+          <span>Delete tag</span>
         </button>
       </div>
     </div>

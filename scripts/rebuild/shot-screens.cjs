@@ -489,6 +489,21 @@ async function run() {
       await sidebar().getByRole('button', { name: 'New area' }).first().click();
       await win.getByRole('dialog').first().waitFor();
     });
+    for (const [name, label] of [
+      ['area-menu', 'Personal'],
+      ['tag-menu', 'reading'],
+    ]) {
+      await screen(name, async () => {
+        await myDay();
+        await sidebar().getByText(label, { exact: true }).first().click({ button: 'right' });
+        await win.getByRole('menu').first().waitFor();
+      });
+    }
+    await screen('list-menu', async () => {
+      await myDay();
+      await sidebar().getByRole('button', { name: /^Inbox/ }).first().click({ button: 'right' });
+      await win.getByText('Export list').waitFor();
+    });
     // Focus mode asks for a task when none is open.
     await screen('focus-mode-choose', async () => {
       await myDay();

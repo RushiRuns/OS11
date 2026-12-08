@@ -101,6 +101,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Why a row is switched off, under its words */
+.itemReason {
+  max-width: var(--menu-reason-width);
+  padding: 0 var(--menu-item-padding) var(--space-1)
+    calc(var(--menu-item-padding) + var(--menu-icon-size) + var(--menu-item-gap));
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
 .checkIcon {
   width: 14px;
   display: inline-flex;

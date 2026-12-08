@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Dialog } from '../../components/primitives/Dialog/Dialog.js';
 import { EmojiPicker } from '../../components/EmojiPicker/EmojiPicker.js';
-import { Button } from '../../components/Button/Button.js';
 import { useAreaStore } from '../../stores/areaStore.js';
 import type { Area } from '@shared/types/Area.js';
+import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
+// The New area window is built like the New project window
+import frame from '../projects/CreateProjectModal.module.css';
 import styles from './CreateAreaModal.module.css';
 
 interface CreateAreaModalProps {
@@ -14,13 +16,13 @@ interface CreateAreaModalProps {
 }
 
 const PRESET_COLORS = [
-  '#1B88FF', // Blue
-  '#27AE60', // Green
-  '#E67E22', // Orange
-  '#E74C3C', // Red
-  '#9B59B6', // Purple
-  '#E91E63', // Pink
-  '#34495E', // Slate
+  { value: '#1B88FF', name: 'Blue' },
+  { value: '#27AE60', name: 'Green' },
+  { value: '#E67E22', name: 'Orange' },
+  { value: '#E74C3C', name: 'Red' },
+  { value: '#9B59B6', name: 'Purple' },
+  { value: '#E91E63', name: 'Pink' },
+  { value: '#34495E', name: 'Slate' },
 ];
 
 export function CreateAreaModal({
@@ -33,7 +35,7 @@ export function CreateAreaModal({
 
   const [name, setName] = useState('');
   const [icon, setIcon] = useState('📁');
-  const [color, setColor] = useState(PRESET_COLORS[0]);
+  const [color, setColor] = useState(PRESET_COLORS[0].value);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,13 +44,13 @@ export function CreateAreaModal({
     if (areaToEdit) {
       setName(areaToEdit.name);
       setIcon(areaToEdit.icon ?? '📁');
-      setColor(areaToEdit.color ?? PRESET_COLORS[0]);
+      setColor(areaToEdit.color ?? PRESET_COLORS[0].value);
       setShowEmojiPicker(false);
       setError(null);
     } else if (open) {
       setName('');
       setIcon('📁');
-      setColor(PRESET_COLORS[0]);
+      setColor(PRESET_COLORS[0].value);
       setShowEmojiPicker(false);
       setError(null);
     }
@@ -89,86 +91,94 @@ export function CreateAreaModal({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title={areaToEdit ? 'Edit Area' : 'New Area'}
-      description="Areas are ongoing context containers like Personal, Work, or Health."
+      title={areaToEdit ? 'Edit area' : 'New area'}
+      className={styles.window}
+      bare
     >
-      <form onSubmit={handleSubmit} className={styles.form}>
-        {error && (
-          <div style={{ color: 'var(--priority-critical, #e74c3c)', fontSize: '13px' }}>
-            {error}
-          </div>
-        )}
-
-        <div className={styles.row}>
-          <div style={{ position: 'relative' }}>
+      <form onSubmit={handleSubmit} className={frame.form}>
+        <div className={frame.head}>
+          <div className={frame.iconWrap}>
             <button
               type="button"
-              className={styles.iconBtn}
+              className={frame.iconButton}
               onClick={() => setShowEmojiPicker((prev) => !prev)}
-              title="Pick an emoji"
+              title="Choose icon"
+              aria-label="Choose icon"
             >
               {icon}
             </button>
             {showEmojiPicker && (
-              <div style={{ position: 'absolute', top: '100%', left: 0, zIndex: 100, marginTop: 8 }}>
-                <EmojiPicker
-                  onSelect={(selected) => {
-                    setIcon(selected);
-                    setShowEmojiPicker(false);
-                  }}
-                  onClose={() => setShowEmojiPicker(false)}
-                />
-              </div>
+              <EmojiPicker
+                selectedEmoji={icon}
+                onSelect={(selected) => {
+                  setIcon(selected);
+                  setShowEmojiPicker(false);
+                }}
+                onClose={() => setShowEmojiPicker(false)}
+              />
             )}
           </div>
-
-          <div className={styles.inputGroup}>
-            <label className={styles.label} htmlFor="area-name">Area Name</label>
+          <div className={frame.headText}>
             <input
-              id="area-name"
               type="text"
-              className={styles.input}
-              placeholder="e.g. Work, Personal, Side Projects"
+              className={frame.nameInput}
+              aria-label="Area name"
+              placeholder="Area name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               autoFocus
               maxLength={100}
             />
+            <span className={styles.about}>An ongoing part of life, with no finish date</span>
           </div>
         </div>
 
-        <div className={styles.inputGroup}>
-          <span className={styles.label}>Accent Color</span>
-          <div className={styles.colorPicker}>
-            {PRESET_COLORS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                className={`${styles.colorSwatch} ${color === c ? styles.colorSwatchSelected : ''}`}
-                style={{ backgroundColor: c }}
-                onClick={() => setColor(c)}
-                aria-label={`Color ${c}`}
-              />
-            ))}
+        <div className={frame.properties}>
+          <div className={frame.row}>
+            <span className={frame.rowLabel}>
+              <ProjectMenuIcon name="colour" />
+              Colour
+            </span>
+            <div className={frame.rowValue}>
+              <div className={frame.swatches}>
+                {PRESET_COLORS.map((preset) => (
+                  <button
+                    key={preset.value}
+                    type="button"
+                    className={`${frame.swatch} ${color === preset.value ? frame.swatchActive : ''}`}
+                    style={{ backgroundColor: preset.value }}
+                    onClick={() => setColor(preset.value)}
+                    aria-label={preset.name}
+                    aria-pressed={color === preset.value}
+                  />
+                ))}
+              </div>
+            </div>
           </div>
+          {error && (
+            <div className={styles.error} role="alert">
+              {error}
+            </div>
+          )}
         </div>
 
-        <div className={styles.actions}>
-          <Button
+        <div className={frame.footer}>
+          <span className={frame.hint}>{areaToEdit ? 'Enter to save' : 'Enter to create'}</span>
+          <button
             type="button"
-            variant="ghost"
+            className={frame.cancelBtn}
             onClick={() => onOpenChange(false)}
             disabled={isSubmitting}
           >
             Cancel
-          </Button>
-          <Button
+          </button>
+          <button
             type="submit"
-            variant="primary"
-            disabled={!name.trim() || isSubmitting}
+            className={frame.submitBtn}
+            disabled={isSubmitting || !name.trim()}
           >
-            {areaToEdit ? 'Save Changes' : 'Create Area'}
-          </Button>
+            {areaToEdit ? 'Save changes' : 'Create area'}
+          </button>
         </div>
       </form>
     </Dialog>

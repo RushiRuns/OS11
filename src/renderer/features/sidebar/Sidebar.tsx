@@ -1710,7 +1710,7 @@ export function Sidebar(): React.ReactElement {
           deleteDisabledReason={
             areas.length <= 1
               ? 'At least one area must always exist.'
-              : "Move or delete this Area's projects and loose tasks first."
+              : "Move or delete this area's projects and loose tasks first."
           }
           onDelete={async (area) => {
             await deleteArea(area.id);
