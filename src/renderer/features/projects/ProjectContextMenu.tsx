@@ -7,6 +7,7 @@ import { useModuleStore } from '../../stores/moduleStore.js';
 import { ipc } from '../../services/ipc.js';
 import { IPC } from '@shared/ipc-channels.js';
 import styles from '../lists/ListContextMenu.module.css';
+import { ProjectMenuIcon } from './ProjectMenuIcons.js';
 
 export interface ProjectContextMenuPosition {
   x: number;
@@ -54,8 +55,8 @@ export function ProjectContextMenu({
 
   if (!position) return null;
 
-  const menuWidth = 190;
-  const menuHeight = 240;
+  const menuWidth = 200;
+  const menuHeight = 270;
   const posX = Math.min(position.x, window.innerWidth - menuWidth - 8);
   const posY = Math.min(position.y, window.innerHeight - menuHeight - 8);
 
@@ -65,7 +66,7 @@ export function ProjectContextMenu({
     posX + menuWidth + submenuWidth <= window.innerWidth - 8
       ? posX + menuWidth - 4
       : Math.max(8, posX - submenuWidth + 4);
-  const submenuPosY = Math.min(Math.max(8, posY + 65), window.innerHeight - submenuHeight - 8);
+  const submenuPosY = Math.min(Math.max(8, posY + 60), window.innerHeight - submenuHeight - 8);
 
   const menuContent = (
     <div
@@ -79,7 +80,7 @@ export function ProjectContextMenu({
       <div
         ref={menuRef}
         className={styles.menu}
-        style={{ left: posX, top: posY }}
+        style={{ left: posX, top: posY, minWidth: menuWidth }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Pin / Unpin */}
@@ -93,8 +94,10 @@ export function ProjectContextMenu({
               onTogglePin(project);
             }}
           >
-            <span>📌</span>
-            <span>{(project.is_pinned ?? 0) === 1 ? 'Unpin from Top' : 'Pin to Top'}</span>
+            <span className={styles.itemIcon}>
+              <ProjectMenuIcon name="pin" />
+            </span>
+            <span>{(project.is_pinned ?? 0) === 1 ? 'Unpin from top' : 'Pin to top'}</span>
           </button>
         )}
 
@@ -107,8 +110,10 @@ export function ProjectContextMenu({
             onEdit(project);
           }}
         >
-          <span>✏️</span>
-          <span>Edit Project</span>
+          <span className={styles.itemIcon}>
+            <ProjectMenuIcon name="edit" />
+          </span>
+          <span>Edit project</span>
         </button>
 
         {/* Move to Area */}
@@ -118,12 +123,16 @@ export function ProjectContextMenu({
           onMouseEnter={() => setShowAreaSubmenu(true)}
           onClick={() => setShowAreaSubmenu((v) => !v)}
         >
-          <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--menu-item-gap)' }}>
-            <span>📁</span>
-            <span>Move to Area</span>
+          <span className={styles.itemIcon}>
+            <ProjectMenuIcon name="folder" />
           </span>
-          <span className={styles.submenuArrow}>▸</span>
+          <span>Move to area</span>
+          <span className={styles.submenuArrow}>
+            <ProjectMenuIcon name="chevron" />
+          </span>
         </button>
+
+        <div className={styles.separator} />
 
         <button
           type="button"
@@ -134,8 +143,10 @@ export function ProjectContextMenu({
             onArchive(project);
           }}
         >
-          <span>📦</span>
-          <span>{project.status === 'archived' ? 'Unarchive Project' : 'Archive Project'}</span>
+          <span className={styles.itemIcon}>
+            <ProjectMenuIcon name="archive" />
+          </span>
+          <span>{project.status === 'archived' ? 'Unarchive project' : 'Archive project'}</span>
         </button>
 
         {isSomedayEnabled && (
@@ -152,8 +163,10 @@ export function ProjectContextMenu({
               }
             }}
           >
-            <span>{project.is_someday === 1 ? '🚀' : '📦'}</span>
-            <span>{project.is_someday === 1 ? 'Unpark Project' : 'Park in Someday'}</span>
+            <span className={styles.itemIcon}>
+              <ProjectMenuIcon name="someday" />
+            </span>
+            <span>{project.is_someday === 1 ? 'Unpark project' : 'Park in Someday'}</span>
           </button>
         )}
 
@@ -168,8 +181,10 @@ export function ProjectContextMenu({
             ipc.invoke(IPC.APP.TOGGLE_DEV_TOOLS).catch(() => {});
           }}
         >
-          <span>🛠️</span>
-          <span>Developer Tools</span>
+          <span className={styles.itemIcon}>
+            <ProjectMenuIcon name="tools" />
+          </span>
+          <span>Developer tools</span>
         </button>
 
         <div className={styles.separator} />
@@ -183,8 +198,10 @@ export function ProjectContextMenu({
             onDelete(project);
           }}
         >
-          <span>🗑️</span>
-          <span>Delete Project</span>
+          <span className={styles.itemIcon}>
+            <ProjectMenuIcon name="trash" />
+          </span>
+          <span>Delete project</span>
         </button>
       </div>
 

@@ -147,7 +147,7 @@ export function ViewSwitcher({
           role="menu"
           aria-label="Manage project views"
         >
-          <div className={styles.popoverHeader}>Project Views</div>
+          <div className={styles.popoverHeader}>Project views</div>
           {ALL_VIEWS.map((opt) => {
             const isEnabled = activeViewsList.includes(opt.id);
             const isOnlyOne = isEnabled && activeViewsList.length === 1;
@@ -170,16 +170,10 @@ export function ViewSwitcher({
                 }
               >
                 <div className={styles.popoverItemLeft}>
-                  <span className={styles.cycleIcon}>{renderViewIcon(opt.id, 14)}</span>
+                  <span className={styles.popoverIcon}>{renderViewIcon(opt.id, 15)}</span>
                   <span>{opt.label}</span>
                 </div>
-                <span
-                  className={`${styles.popoverCheckbox} ${
-                    isEnabled ? styles.popoverCheckboxChecked : ''
-                  }`}
-                >
-                  {isEnabled && <CheckIcon size={10} />}
-                </span>
+                <span className={styles.popoverTick}>{isEnabled && <CheckIcon size={13} />}</span>
               </button>
             );
           })}

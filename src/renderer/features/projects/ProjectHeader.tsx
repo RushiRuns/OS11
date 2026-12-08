@@ -16,6 +16,7 @@ import { ViewSearch } from '../search/ViewSearch.js';
 import type { ViewSearchState } from '../search/ViewSearchContext.js';
 import styles from './ProjectHeader.module.css';
 import menuStyles from '../lists/ListContextMenu.module.css';
+import { ProjectMenuIcon } from './ProjectMenuIcons.js';
 
 const PROJECT_GROUP_BY_OPTIONS: GroupByOption[] = [
   'none',
@@ -120,8 +121,8 @@ export function ProjectHeader({
 
   // Menu positioning
   const triggerRect = menuTriggerRef.current?.getBoundingClientRect();
-  const menuWidth = 190;
-  const menuHeight = 220;
+  const menuWidth = 206;
+  const menuHeight = 320;
   const posX = triggerRect
     ? Math.max(8, Math.min(triggerRect.right - menuWidth, window.innerWidth - menuWidth - 8))
     : 8;
@@ -134,7 +135,9 @@ export function ProjectHeader({
     posX + menuWidth + exportSubmenuWidth <= window.innerWidth - 8
       ? posX + menuWidth - 4
       : Math.max(8, posX - exportSubmenuWidth + 4);
-  const exportSubmenuPosY = Math.max(8, Math.min(posY + 70, window.innerHeight - 150));
+  // How far down the menu the "Export" row is: "Group by" rows come before it in the list view
+  const exportRowTop = currentView === 'list' ? (groupBy === 'custom' ? 131 : 101) : 60;
+  const exportSubmenuPosY = Math.max(8, Math.min(posY + exportRowTop, window.innerHeight - 150));
 
   return (
     <header className={styles.headerContainer} aria-label="Project Details Header">
@@ -259,6 +262,7 @@ export function ProjectHeader({
             type="button"
             className={styles.moreBtn}
             aria-label="Project actions"
+            aria-expanded={isMenuOpen}
             title="Project actions"
             onClick={() => setIsMenuOpen((prev) => !prev)}
             onKeyDown={(e) => {
@@ -315,7 +319,9 @@ export function ProjectHeader({
                       toggleVisible(viewId);
                     }}
                   >
-                    <span>🗂️</span>
+                    <span className={menuStyles.itemIcon}>
+                      <ProjectMenuIcon name="group" />
+                    </span>
                     <span>Group by</span>
                   </button>
                   {groupBy === 'custom' && (
@@ -328,7 +334,9 @@ export function ProjectHeader({
                         setHideEmpty(viewId, !isHideEmpty);
                       }}
                     >
-                      <span>{isHideEmpty ? '☑' : '☐'}</span>
+                      <span className={menuStyles.itemIcon}>
+                        {isHideEmpty && <ProjectMenuIcon name="check" />}
+                      </span>
                       <span>Hide empty sections</span>
                     </button>
                   )}
@@ -345,8 +353,13 @@ export function ProjectHeader({
                   onOpenMilestones();
                 }}
               >
-                <span>◆</span>
-                <span>Milestones ({milestones.length})</span>
+                <span className={menuStyles.itemIcon}>
+                  <ProjectMenuIcon name="milestone" />
+                </span>
+                <span>Milestones</span>
+                {milestones.length > 0 && (
+                  <span className={menuStyles.itemNote}>{milestones.length}</span>
+                )}
               </button>
 
               <button
@@ -358,7 +371,9 @@ export function ProjectHeader({
                   onOpenTemplates();
                 }}
               >
-                <span>📑</span>
+                <span className={menuStyles.itemIcon}>
+                  <ProjectMenuIcon name="template" />
+                </span>
                 <span>Template</span>
               </button>
 
@@ -368,12 +383,16 @@ export function ProjectHeader({
                 onMouseEnter={() => setIsExportSubmenuOpen(true)}
                 onClick={() => setIsExportSubmenuOpen((v) => !v)}
               >
-                <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--menu-item-gap)' }}>
-                  <span>📥</span>
-                  <span>Export</span>
+                <span className={menuStyles.itemIcon}>
+                  <ProjectMenuIcon name="export" />
                 </span>
-                <span className={menuStyles.submenuArrow}>▸</span>
+                <span>Export</span>
+                <span className={menuStyles.submenuArrow}>
+                  <ProjectMenuIcon name="chevron" />
+                </span>
               </button>
+
+              <div className={menuStyles.separator} />
 
               <button
                 type="button"
@@ -388,8 +407,10 @@ export function ProjectHeader({
                   }
                 }}
               >
-                <span>📦</span>
-                <span>{project.status === 'archived' ? 'Unarchive Project' : 'Archive Project'}</span>
+                <span className={menuStyles.itemIcon}>
+                  <ProjectMenuIcon name="archive" />
+                </span>
+                <span>{project.status === 'archived' ? 'Unarchive project' : 'Archive project'}</span>
               </button>
 
               {isSomedayEnabled && (
@@ -406,8 +427,10 @@ export function ProjectHeader({
                     }
                   }}
                 >
-                  <span>{project.is_someday === 1 ? '🚀' : '📦'}</span>
-                  <span>{project.is_someday === 1 ? 'Unpark Project' : 'Park in Someday'}</span>
+                  <span className={menuStyles.itemIcon}>
+                    <ProjectMenuIcon name="someday" />
+                  </span>
+                  <span>{project.is_someday === 1 ? 'Unpark project' : 'Park in Someday'}</span>
                 </button>
               )}
 
@@ -425,8 +448,10 @@ export function ProjectHeader({
                   }
                 }}
               >
-                <span>🗑️</span>
-                <span>Delete Project</span>
+                <span className={menuStyles.itemIcon}>
+                  <ProjectMenuIcon name="trash" />
+                </span>
+                <span>Delete project</span>
               </button>
             </div>
 
@@ -452,8 +477,7 @@ export function ProjectHeader({
                     exportProjectToCsv(project, sections, tasks);
                   }}
                 >
-                  <span>📊</span>
-                  <span>CSV Spreadsheet</span>
+                  <span>CSV spreadsheet</span>
                 </button>
                 <button
                   type="button"
@@ -464,8 +488,7 @@ export function ProjectHeader({
                     exportProjectToMarkdown(project, sections, tasks, milestones);
                   }}
                 >
-                  <span>📝</span>
-                  <span>Markdown Outline</span>
+                  <span>Markdown outline</span>
                 </button>
                 <button
                   type="button"
@@ -476,7 +499,6 @@ export function ProjectHeader({
                     exportProjectToPdf();
                   }}
                 >
-                  <span>🖨️</span>
                   <span>Print to PDF</span>
                 </button>
               </div>

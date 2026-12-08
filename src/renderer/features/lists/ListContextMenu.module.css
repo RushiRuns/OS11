@@ -86,9 +86,19 @@
 }
 
 .submenuArrow {
+  display: inline-flex;
   margin-left: auto;
   font-size: 10px;
   color: var(--text-tertiary);
+}
+
+/* A number at the right end of a row */
+.itemNote {
+  display: inline-flex;
+  margin-left: auto;
+  font-size: var(--text-sm);
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
 }
 
 .checkIcon {

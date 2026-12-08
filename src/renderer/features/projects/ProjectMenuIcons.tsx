@@ -1,0 +1,51 @@
+import React from 'react';
+
+/** Line icons for a project's menus */
+const PATHS = {
+  group: <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />,
+  milestone: <path d="M12 3l9 9-9 9-9-9z" />,
+  template: (
+    <>
+      <rect x="9" y="9" width="12" height="12" rx="2" />
+      <path d="M5 15V5a2 2 0 0 1 2-2h8" />
+    </>
+  ),
+  export: <path d="M12 3v12M7 11l5 5 5-5M5 21h14" />,
+  archive: (
+    <>
+      <rect x="3" y="4" width="18" height="5" rx="1" />
+      <path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4" />
+    </>
+  ),
+  someday: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
+  trash: <path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />,
+  pin: <path d="M12 16v6M8 3h8M9 3v7l-3 6h12l-3-6V3" />,
+  edit: <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />,
+  folder: <path d="M3 6a1 1 0 0 1 1-1h5l2 2h8a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />,
+  tools: <path d="M14.5 6a4.5 4.5 0 0 0-5 6L3 18.5l2.5 2.5 6.5-6.5a4.5 4.5 0 0 0 6-5l-3 3-3.5-3.5z" />,
+  chevron: <path d="m9 6 6 6-6 6" />,
+  check: <path d="m5 12 5 5 9-10" />,
+};
+
+export function ProjectMenuIcon({ name }: { name: keyof typeof PATHS }): React.ReactElement {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {PATHS[name]}
+    </svg>
+  );
+}

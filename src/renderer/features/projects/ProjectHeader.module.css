@@ -122,6 +122,11 @@
   color: var(--text-primary);
 }
 
+.moreBtn[aria-expanded='true'] {
+  background-color: var(--surface-hover);
+  color: var(--accent);
+}
+
 .statusBadge {
   font-size: var(--text-xs);
   padding: 2px 8px;
