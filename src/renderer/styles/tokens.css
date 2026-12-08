@@ -663,6 +663,11 @@
   --waiting-field-height: 31px;
   --anytime-menu-width: 183px;
   --area-menu-width: 240px;
+  --schedule-box-gap: 6px; /* My Day's box of timed tasks, under the header */
+  --schedule-box-padding-y: 11px;
+  --schedule-box-line: 23px;
+  --schedule-box-time-width: 72px;
+  --schedule-box-max-height: 160px; /* Six lines, then it scrolls */
   --area-tile-width: 186px; /* A project's tile on its area */
   --area-tile-height: 104px;
   --area-tile-add-width: 44px; /* The dashed tile that makes a new project */

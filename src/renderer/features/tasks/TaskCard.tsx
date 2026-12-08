@@ -8,7 +8,6 @@ import { TagPicker } from '../tags/TagPicker.js';
 import { ipc } from '../../services/ipc.js';
 import { IPC } from '@shared/ipc-channels.js';
 import { useAttachmentStore } from '../../stores/attachmentStore.js';
-import { useTaskStore } from '../../stores/taskStore.js';
 import { useOkrStore } from '../../stores/okrStore.js';
 import { useSchedulerUiStore } from '../../stores/schedulerUiStore.js';
 import { useProjectStore } from '../../stores/projectStore.js';
@@ -16,7 +15,6 @@ import { useAreaStore } from '../../stores/areaStore.js';
 import { useListStore } from '../../stores/listStore.js';
 import { useToday } from '../../hooks/useToday.js';
 import { resolveContainerBadge, resolveSmartBadges } from './task-badges.js';
-import { formatTimeRange } from '../lists/scheduler/useSchedulerLayout.js';
 import { CardGlyph, SubtaskRing } from './card-glyphs.js';
 import { formatDueLabel } from './due-label.js';
 import type { Task } from '@shared/types/task.js';
@@ -292,30 +290,8 @@ export const TaskCard = memo(function TaskCard({
     typeof task.scheduled_start_min === 'number' &&
     typeof task.scheduled_duration_min === 'number';
 
-  const scheduledTimeRange = useMemo(() => {
-    if (!hasScheduledTime) return null;
-    return formatTimeRange(task.scheduled_start_min!, task.scheduled_duration_min!);
-  }, [hasScheduledTime, task.scheduled_start_min, task.scheduled_duration_min]);
-
   const hoveredBlockId = useSchedulerUiStore(state => state.hoveredBlockId);
   const isHoveredFromBlock = hoveredBlockId === task.id;
-
-  const handleTimeChipClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    const slotActive = useTaskStore.getState().rightSlotActive;
-    if (slotActive !== 'scheduler') {
-      useTaskStore.getState().toggleRightSlotPeer('scheduler');
-    }
-    useSchedulerUiStore.getState().setSelectedBlockId(task.id);
-    setTimeout(() => {
-      const el = document.querySelector(`[data-task-id="${task.id}"]`);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        el.classList.add('os11-timeblock-flash');
-        setTimeout(() => el.classList.remove('os11-timeblock-flash'), 1200);
-      }
-    }, 150);
-  };
 
   useEffect(() => {
     loadTagsForTask(task.id);
@@ -506,31 +482,6 @@ export const TaskCard = memo(function TaskCard({
   const metadataSegments = useMemo(() => {
     const segments: React.ReactNode[] = [];
 
-    // 1. Scheduled Time
-    if (hasScheduledTime && scheduledTimeRange) {
-      segments.push(
-        <span
-          key="scheduled-time"
-          className={styles.scheduledTimeSegment}
-          onClick={handleTimeChipClick}
-          onMouseEnter={() => useSchedulerUiStore.getState().setHoveredBlockId(task.id)}
-          onMouseLeave={() => useSchedulerUiStore.getState().setHoveredBlockId(null)}
-          title="Click to view block in scheduler"
-          role="button"
-          tabIndex={0}
-          onKeyDown={e => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              handleTimeChipClick(e as any);
-            }
-          }}
-        >
-          <CardGlyph name="clock" className={styles.timeGlyph} />
-          <span>{scheduledTimeRange}</span>
-        </span>
-      );
-    }
-
     // 2. Due Date
     // A label with a time reads "Today, 5:00 PM"
     const dueText = hideDueDay ? dueInfo?.label.split(', ')[1] : dueInfo?.label;
@@ -620,9 +571,6 @@ export const TaskCard = memo(function TaskCard({
 
     return segments;
   }, [
-    hasScheduledTime,
-    scheduledTimeRange,
-    handleTimeChipClick,
     task.id,
     task.recurrence_rule,
     dueInfo,

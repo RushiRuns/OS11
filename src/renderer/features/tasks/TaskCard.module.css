@@ -443,29 +443,6 @@
   white-space: nowrap;
 }
 
-/* Scheduler Time Segment */
-.scheduledTimeSegment {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  color: var(--card-time);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-  line-height: 16px;
-  transition: opacity var(--transition-fast);
-}
-
-.scheduledTimeSegment:hover {
-  opacity: 0.85;
-}
-
-.timeGlyph {
-  color: var(--card-time);
-  display: inline-flex;
-  align-items: center;
-}
-
 .rowHighlightedFromBlock {
   background-color: var(--surface-hover) !important;
 }

@@ -12,20 +12,19 @@ export function pixelsToMinutes(pixels: number): number {
   return Math.round(pixels / PIXELS_PER_MINUTE);
 }
 
+/** Minutes after midnight as a time, for example "9:30 AM". */
+export function formatClock(minutes: number): string {
+  const wrapped = ((minutes % 1440) + 1440) % 1440;
+  const hours24 = Math.floor(wrapped / 60);
+  const mins = wrapped % 60;
+  const period = hours24 >= 12 ? 'PM' : 'AM';
+  const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
+  const padMins = mins < 10 ? `0${mins}` : `${mins}`;
+  return `${hours12}:${padMins} ${period}`;
+}
+
 export function formatTimeRange(startMin: number, durationMin: number): string {
-  const endMin = startMin + durationMin;
-
-  const formatMin = (m: number) => {
-    const wrapped = ((m % 1440) + 1440) % 1440;
-    const hours24 = Math.floor(wrapped / 60);
-    const mins = wrapped % 60;
-    const period = hours24 >= 12 ? 'PM' : 'AM';
-    const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
-    const padMins = mins < 10 ? `0${mins}` : `${mins}`;
-    return `${hours12}:${padMins} ${period}`;
-  };
-
-  return `${formatMin(startMin)} - ${formatMin(endMin)}`;
+  return `${formatClock(startMin)} - ${formatClock(startMin + durationMin)}`;
 }
 
 export function useAutoScrollToNow(containerRef: RefObject<HTMLElement | null>): void {

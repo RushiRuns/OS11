@@ -1,0 +1,44 @@
+.box {
+  flex: none;
+  max-height: var(--schedule-box-max-height);
+  overflow-y: auto;
+  box-sizing: border-box;
+  margin: var(--schedule-box-gap) var(--view-padding-x) var(--space-2);
+  padding: var(--schedule-box-padding-y) var(--space-2);
+  list-style: none;
+  background: var(--surface-raised);
+  border-radius: var(--radius-md);
+}
+
+.line {
+  display: flex;
+  width: 100%;
+  padding: 0 var(--space-2);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: var(--view-sub-size);
+  line-height: var(--schedule-box-line);
+  text-align: left;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.line:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.time {
+  flex: none;
+  width: var(--schedule-box-time-width);
+  color: var(--accent-active);
+}
+
+.title {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

@@ -33,6 +33,7 @@ import type { CustomGroup } from '@shared/types/CustomGroup.js';
 import { TaskContextMenu, type TaskContextMenuPosition } from './TaskContextMenu.js';
 import { BulkActionBar } from './BulkActionBar.js';
 import { InlineTaskCreator } from './InlineTaskCreator.js';
+import { MyDaySchedule } from '../lists/MyDaySchedule.js';
 import { useViewSearch } from '../../hooks/useViewSearch.js';
 import { ViewSearchContext } from '../search/ViewSearchContext.js';
 import { EmptyState } from '../../components/EmptyState/EmptyState.js';
@@ -1318,6 +1319,9 @@ export function TaskList({
           isHideEmpty={isHideEmpty}
           onToggleHideEmpty={() => setHideEmpty(activeListId, !isHideEmpty)}
         />
+
+        {/* Today's timed tasks. The scheduler shows the same, so not while it is open. */}
+        {isMyDay && !isSchedulerOpen && !search.isFiltering && <MyDaySchedule />}
 
         {/* Inline Task Creator (Active row rendered at top, resting trigger anchored at bottom) */}
         <InlineTaskCreator listId={activeListId} hideTrigger={isPickingTasks} />
