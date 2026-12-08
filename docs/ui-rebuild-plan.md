@@ -111,6 +111,7 @@ Update this after every step.
 | Plan 40, Settings: frame and rows | [rebuild/plans/40-settings-frame.md](rebuild/plans/40-settings-frame.md): Settings opens as a window; all nine tabs share the frame, rows and switches (`app-store.ts` changed too). Approved, built and checked by Claude 8 December 2026 (234 files, lint 9/59, main stylesheet 31,791 bytes), committed `7b8230b` |
 | Plan 41, Settings: Appearance, Modules, Keyboard | [rebuild/plans/41-settings-appearance-modules-keyboard.md](rebuild/plans/41-settings-appearance-modules-keyboard.md): waiting for the owner's approval |
 | Plan 42, Settings: Data & Backup | [rebuild/plans/42-settings-data-and-backup.md](rebuild/plans/42-settings-data-and-backup.md): waiting for the owner's approval |
+| Plan 43, Pomodoro counting and saving | [rebuild/plans/43-pomodoro-counting.md](rebuild/plans/43-pomodoro-counting.md): the owner asked to fix this before 41 and 42; waiting for their approval |
 
 ## My Day
 
@@ -152,10 +153,10 @@ Older than plan 09, seen 1 December 2026.
 
 ## Faults in Pomodoro and Settings
 
-Older than the rebuild, seen 8 December 2026. All open; not part of any plan yet.
+Older than the rebuild, seen 8 December 2026. All open.
 
-- Today's Pomodoro count is wrong: Skip and Reset count the interval as done, breaks count as focus minutes, and without auto-start the next interval is not counted when it runs.
-- The Pomodoro timer settings are forgotten on restart.
+- Today's Pomodoro count is wrong: Skip and Reset count the interval as done, breaks count as focus minutes, and without auto-start the next interval is not counted when it runs. A finished focus interval also adds 2 tomatoes to its task, and "Start Pomodoro" in the quick bar fails. Plan 43.
+- The Pomodoro timer settings are forgotten on restart. Plan 43.
 - The three "Alerts" switches in Settings > Notifications are neither saved nor used.
 
 ## How the work runs now
@@ -166,4 +167,4 @@ Since 8 December 2026 Claude does the coding instead of Antigravity, unless the 
 2. The owner approves them, with any choices made.
 3. Claude builds them, checks them in a throwaway copy of the app, commits, and writes the next two.
 
-Plans 41 and 42 are waiting for approval.
+Plans 43, 41 and 42 are waiting for approval; 43 is built first.
