@@ -291,8 +291,6 @@
   display: flex;
   flex-shrink: 0;
   flex-direction: column;
-  gap: var(--space-1);
-  margin: 0 calc(-1 * var(--space-3));
 }
 
 /* The "Add key result" bar, drawn like the "New task" bar of a list */

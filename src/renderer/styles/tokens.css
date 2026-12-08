@@ -584,6 +584,14 @@
   --goal-summary-size: calc(var(--text-base) * 2 + 4px);
   --goal-warning-text: color-mix(in srgb, var(--color-warning) 62%, var(--text-primary));
   --goal-ring-size: var(--checkbox-size);
+  --goal-kr-height: 58px;           /* a closed key result row */
+  --goal-kr-mark-width: 22px;
+  --goal-kr-mark-height: 17px;
+  --goal-kr-tick: 18px;             /* a habit's "done today" circle */
+  --goal-kr-chevron: 16px;
+  --goal-kr-number-width: 200px;    /* the "Update number" part of an open row */
+  --goal-kr-input-width: 150px;
+  --goal-kr-column-width: 220px;    /* check-ins and work move under each other below this */
   --goal-ring-stroke: 2px;
   --goal-detail-max-width: 760px;
   --goal-sheet-width: 480px;

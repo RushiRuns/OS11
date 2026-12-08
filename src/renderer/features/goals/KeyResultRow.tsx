@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { KeyResult, KRCheckIn } from '@shared/types/KeyResult.js';
-import { ProgressRing } from './ProgressRing.js';
+import { ProgressMark } from '../../components/ProgressMark/ProgressMark.js';
+import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
 import { WorkPickerPopover } from './WorkPickerPopover.js';
 import { KeyResultModal } from './KeyResultModal.js';
 import { DropdownMenu, type DropdownMenuItemConfig } from '../../components/primitives/DropdownMenu/DropdownMenu.js';
@@ -11,6 +12,8 @@ import { useProjectStore } from '../../stores/projectStore.js';
 import { useOkrMetrics } from '../../hooks/useOkrMetrics.js';
 import { useToday } from '../../hooks/useToday.js';
 import styles from './KeyResultRow.module.css';
+
+const STATUS_TEXT = { on_track: 'On track', at_risk: 'At risk', off_track: 'Off track' };
 
 function Sparkline({ entries }: { entries: KRCheckIn[] }) {
   if (entries.length < 2) return null;
@@ -77,6 +80,9 @@ export const KeyResultRow: React.FC<KeyResultRowProps> = ({ keyResult }) => {
   const checkIns = checkInsByKeyResultId[keyResult.id] || [];
   const habitLogs = habitLogsByKeyResultId[keyResult.id] || [];
   const isHabitDoneToday = habitLogs.some((l) => l.log_date === todayStr);
+  const unit = keyResult.unit ? ` ${keyResult.unit}` : '';
+  const linkedTasks = workRollup?.tasks ?? [];
+  const linkedProjects = workRollup?.projects ?? [];
 
   const handleToggleHabitToday = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -97,58 +103,58 @@ export const KeyResultRow: React.FC<KeyResultRowProps> = ({ keyResult }) => {
     }
   };
 
-  const renderSubtitle = () => {
-    let valueText = '';
+  const handleNumberKey = async (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const num = Number(quickValue);
+    if (!isNaN(num) && quickValue.trim() !== '') {
+      await recordCheckIns(
+        [
+          {
+            keyResultId: keyResult.id,
+            value: num,
+            status: keyResult.status || 'on_track',
+            note: null,
+          },
+        ],
+        todayStr
+      );
+      setQuickValue('');
+    }
+  };
+
+  const valueText = () => {
     if (keyResult.kind === 'metric') {
-      const u = keyResult.unit ? ` ${keyResult.unit}` : '';
-      valueText = `${keyResult.current_value} of ${keyResult.target_value}${u}`;
-    } else if (keyResult.kind === 'work') {
+      return `${keyResult.current_value}${unit} now · from ${keyResult.start_value} to ${keyResult.target_value}`;
+    }
+    if (keyResult.kind === 'work') {
       const done = workRollup?.done ?? 0;
       const total = workRollup?.total ?? 0;
-      valueText = `${done} of ${total} done`;
-    } else if (keyResult.kind === 'habit') {
-      const streak = habitStat?.weekStreak ?? 0;
-      const weekCount = habitStat?.weekCount ?? 0;
-      valueText =
-        streak > 0
-          ? `${weekCount} of ${keyResult.target_value} this week · ${streak} week streak`
-          : `${weekCount} of ${keyResult.target_value} this week`;
+      return `${done} of ${total} ${total === 1 ? 'task' : 'tasks'} done`;
     }
-
-    const statusNode = (() => {
-      if (!keyResult.status) {
-        return <span className={styles.statusNoCheckIn}>No check-in yet</span>;
-      }
-      switch (keyResult.status) {
-        case 'on_track':
-          return <span className={styles.statusOnTrack}>On track</span>;
-        case 'at_risk':
-          return <span className={styles.statusAtRisk}>At risk</span>;
-        case 'off_track':
-          return <span className={styles.statusOffTrack}>Off track</span>;
-        default:
-          return <span className={styles.statusNoCheckIn}>No check-in yet</span>;
-      }
-    })();
-
-    return (
-      <div className={styles.subtitle}>
-        <span>{valueText}</span>
-        <span>·</span>
-        {statusNode}
-      </div>
-    );
+    const streak = habitStat?.weekStreak ?? 0;
+    const weekText = `${habitStat?.weekCount ?? 0} of ${keyResult.target_value} this week`;
+    return streak > 0 ? `${weekText} · ${streak} week streak` : weekText;
   };
+
+  const statusClass =
+    keyResult.status === 'at_risk'
+      ? styles.atRisk
+      : keyResult.status === 'off_track'
+        ? styles.offTrack
+        : '';
 
   const menuItems: (DropdownMenuItemConfig | 'separator')[] = [
     {
       id: 'edit-kr',
       label: 'Edit',
+      icon: <ProjectMenuIcon name="edit" />,
       onClick: () => setIsEditing(true),
     },
     {
       id: 'delete-kr',
       label: 'Delete',
+      icon: <ProjectMenuIcon name="trash" />,
       danger: true,
       onClick: handleDelete,
     },
@@ -156,50 +162,38 @@ export const KeyResultRow: React.FC<KeyResultRowProps> = ({ keyResult }) => {
 
   return (
     <div className={styles.krContainer}>
-      <div className={styles.krHeader} onClick={() => setExpanded(!expanded)}>
-        <div className={styles.krLeft}>
+      <div
+        className={`${styles.krHeader} ${expanded ? styles.open : ''}`}
+        onClick={() => setExpanded(!expanded)}
+      >
+        <span className={styles.mark}>
           {keyResult.kind === 'habit' ? (
             <button
               type="button"
               className={`${styles.habitCheckBtn} ${isHabitDoneToday ? styles.habitChecked : ''}`}
               onClick={handleToggleHabitToday}
               title={isHabitDoneToday ? 'Completed today' : 'Mark completed today'}
+              aria-label={`Done today: ${keyResult.title}`}
+              aria-pressed={isHabitDoneToday}
             >
-              {isHabitDoneToday && (
-                <svg
-                  className={styles.habitCheckIcon}
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-              )}
+              {isHabitDoneToday && <ProjectMenuIcon name="check" />}
             </button>
           ) : (
-            <ProgressRing progress={progress} size={20} strokeWidth={2.2} />
+            <ProgressMark progress={progress} />
           )}
+        </span>
 
-          <div className={styles.krInfo}>
-            <div className={styles.titleRow}>
-              <span className={styles.title}>{keyResult.title}</span>
-            </div>
-            {renderSubtitle()}
-          </div>
+        <div className={styles.krInfo}>
+          <span className={styles.title}>{keyResult.title}</span>
+          <span className={styles.subtitle}>{valueText()}</span>
         </div>
 
-        <div className={styles.krRight} onClick={(e) => e.stopPropagation()}>
-          <span className={styles.progressText}>{progress}%</span>
+        {/* A click in the menu must not also open the row */}
+        <span className={styles.menu} onClick={(e) => e.stopPropagation()}>
           <DropdownMenu
             trigger={
-              <button
-                type="button"
-                className={styles.menuTriggerBtn}
-                aria-label="Key result options"
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <button type="button" className={styles.menuTriggerBtn} aria-label="Key result options">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <circle cx="12" cy="12" r="1" />
                   <circle cx="19" cy="12" r="1" />
                   <circle cx="5" cy="12" r="1" />
@@ -208,100 +202,105 @@ export const KeyResultRow: React.FC<KeyResultRowProps> = ({ keyResult }) => {
             }
             items={menuItems}
           />
-          <svg
-            className={`${styles.expandChevron} ${expanded ? styles.expandedChevron : ''}`}
-            viewBox="0 0 24 24"
-            fill="none"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            onClick={() => setExpanded(!expanded)}
-          >
-            <polyline points="9 18 15 12 9 6" />
-          </svg>
-        </div>
+        </span>
+
+        <span className={`${styles.status} ${statusClass}`}>
+          {keyResult.status ? STATUS_TEXT[keyResult.status] : 'No check-in yet'}
+        </span>
+        <span className={styles.percent}>{progress}%</span>
+
+        {/* Its click reaches the row, which opens and closes */}
+        <button
+          type="button"
+          className={styles.chevron}
+          aria-expanded={expanded}
+          aria-label={`Details of ${keyResult.title}`}
+        >
+          <ProjectMenuIcon name={expanded ? 'down' : 'chevron'} />
+        </button>
       </div>
 
-      {/* Collapsible detail pane */}
-      <div
-        className={styles.expandedWrapper}
-        data-collapsed={!expanded}
-        aria-hidden={!expanded}
-      >
+      <div className={styles.expandedWrapper} data-collapsed={!expanded} aria-hidden={!expanded}>
         <div className={styles.expandedInner}>
           <div className={styles.expandedContent}>
-          {/* Number KR inline update */}
-          {keyResult.kind === 'metric' && (
-            <div className={styles.detailSection}>
-              <div className={styles.updateNumberRow}>
-                <input
-                  type="number"
-                  className={styles.updateNumberInput}
-                  placeholder="Update number"
-                  value={quickValue}
-                  onChange={(e) => setQuickValue(e.target.value)}
-                  onKeyDown={async (e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      const num = Number(quickValue);
-                      if (!isNaN(num) && quickValue.trim() !== '') {
-                        await recordCheckIns(
-                          [
-                            {
-                              keyResultId: keyResult.id,
-                              value: num,
-                              status: keyResult.status || 'on_track',
-                              note: null,
-                            },
-                          ],
-                          todayStr
-                        );
-                        setQuickValue('');
-                      }
-                    }
-                  }}
-                />
-                {keyResult.unit && <span className={styles.subtitle}>{keyResult.unit}</span>}
+            {keyResult.kind === 'metric' && (
+              <section className={styles.numberSection}>
+                <h3 className={styles.heading}>Update number</h3>
+                <label className={styles.numberBox}>
+                  <input
+                    type="number"
+                    className={styles.numberInput}
+                    aria-label="Update number"
+                    placeholder={String(keyResult.current_value)}
+                    value={quickValue}
+                    onChange={(e) => setQuickValue(e.target.value)}
+                    onKeyDown={handleNumberKey}
+                  />
+                  {keyResult.unit && <span>{keyResult.unit}</span>}
+                </label>
+              </section>
+            )}
+
+            <section className={styles.section}>
+              <div className={styles.headingRow}>
+                <h3 className={styles.heading}>Check-ins</h3>
+                {checkIns.length >= 2 && <Sparkline entries={checkIns} />}
               </div>
-            </div>
-          )}
+              {checkIns.slice(0, 3).map((ci) => (
+                <p key={ci.id} className={styles.checkIn}>
+                  {[
+                    formatDueLabel(ci.checked_in_on)?.label ?? ci.checked_in_on,
+                    ci.value === null ? '' : `${ci.value}${unit}`,
+                    STATUS_TEXT[ci.status],
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  {ci.note && <span className={styles.note}>{ci.note}</span>}
+                </p>
+              ))}
+              {checkIns.length === 0 && <p className={styles.quiet}>No check-ins yet.</p>}
+            </section>
 
-          {/* Work / Supporting Work section */}
-          <div className={styles.detailSection}>
-            <div className={styles.sectionHeaderRow}>
-              <span className={styles.sectionTitle}>
-                {keyResult.kind === 'work' ? 'Work' : 'Supporting work'}
-              </span>
-              <WorkPickerPopover
-                keyResultId={keyResult.id}
-                trigger={<button type="button" className={styles.linkWorkBtn}>Link work</button>}
-              />
-            </div>
+            <section className={styles.section}>
+              <h3 className={styles.heading}>
+                {keyResult.kind === 'work' ? 'Linked work' : 'Supporting work'}
+              </h3>
 
-            <div className={styles.linkedList}>
-              {workRollup?.tasks.map((t) => {
+              {linkedProjects.map((p) => (
+                <div key={p.id} className={styles.linkedRow}>
+                  <span className={styles.linkedIcon}>
+                    <ProjectMenuIcon name="folder" />
+                  </span>
+                  <span className={styles.linkedName}>{p.name}</span>
+                  <span className={styles.linkedMeta}>Project</span>
+                  <button
+                    type="button"
+                    className={styles.unlinkBtn}
+                    onClick={() => handleUnlinkProject(p.id)}
+                    title="Unlink project"
+                    aria-label={`Unlink project ${p.name}`}
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <line x1="18" y1="6" x2="6" y2="18" />
+                      <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                  </button>
+                </div>
+              ))}
+
+              {linkedTasks.map((t) => {
                 const isDone = Boolean(t.is_completed);
                 return (
                   <div
                     key={t.id}
-                    className={`${styles.linkedRow} ${isDone ? styles.linkedRowCompleted : ''}`}
+                    className={`${styles.linkedRow} ${isDone ? styles.linkedRowDone : ''}`}
                   >
-                    <div className={styles.linkedTaskTitle}>
-                      {isDone && (
-                        <svg
-                          className={styles.taskCheckIcon}
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <polyline points="20 6 9 17 4 12" />
-                        </svg>
-                      )}
-                      <span>{t.title}</span>
-                    </div>
+                    <span className={styles.linkedIcon}>
+                      <span className={`${styles.taskDot} ${isDone ? styles.taskDone : ''}`}>
+                        {isDone && <ProjectMenuIcon name="check" />}
+                      </span>
+                    </span>
+                    <span className={styles.linkedName}>{t.title}</span>
                     <button
                       type="button"
                       className={styles.unlinkBtn}
@@ -318,58 +317,21 @@ export const KeyResultRow: React.FC<KeyResultRowProps> = ({ keyResult }) => {
                 );
               })}
 
-              {workRollup?.projects.map((p) => (
-                <div key={p.id} className={styles.linkedRow}>
-                  <span>Project: {p.name}</span>
-                  <button
-                    type="button"
-                    className={styles.unlinkBtn}
-                    onClick={() => handleUnlinkProject(p.id)}
-                    title="Unlink project"
-                    aria-label={`Unlink project ${p.name}`}
-                  >
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <line x1="18" y1="6" x2="6" y2="18" />
-                      <line x1="6" y1="6" x2="18" y2="18" />
-                    </svg>
+              {linkedTasks.length === 0 && linkedProjects.length === 0 && (
+                <p className={styles.quiet}>No linked tasks or projects yet.</p>
+              )}
+
+              <WorkPickerPopover
+                keyResultId={keyResult.id}
+                trigger={
+                  <button type="button" className={styles.linkWorkBtn}>
+                    Link work
                   </button>
-                </div>
-              ))}
-
-              {(!workRollup || (workRollup.tasks.length === 0 && workRollup.projects.length === 0)) && (
-                <span className={styles.subtitle}>No linked tasks or projects yet.</span>
-              )}
-            </div>
-          </div>
-
-          {/* History section (last 3 check-ins, sparkline if >= 2) */}
-          <div className={styles.detailSection}>
-            <div className={styles.historyHeaderRow}>
-              <span className={styles.sectionTitle}>History</span>
-              {checkIns.length >= 2 && <Sparkline entries={checkIns} />}
-            </div>
-            <div className={styles.checkInHistoryList}>
-              {checkIns.slice(0, 3).map((ci) => {
-                const dateLabel = formatDueLabel(ci.checked_in_on)?.label ?? ci.checked_in_on;
-                const statusLabel =
-                  ci.status === 'on_track' ? 'On track' : ci.status === 'at_risk' ? 'At risk' : 'Off track';
-                const u = keyResult.unit ? ` ${keyResult.unit}` : '';
-                return (
-                  <div key={ci.id} className={styles.checkInHistoryRow}>
-                    <span className={styles.checkInHistoryText}>
-                      {dateLabel} · {ci.value}{u} · {statusLabel}
-                      {ci.note && <span className={styles.checkInNote}> · {ci.note}</span>}
-                    </span>
-                  </div>
-                );
-              })}
-              {checkIns.length === 0 && (
-                <span className={styles.subtitle}>No check-ins yet.</span>
-              )}
-            </div>
+                }
+              />
+            </section>
           </div>
         </div>
-      </div>
       </div>
 
       {/* Edit key result modal */}
