@@ -15,6 +15,12 @@ import {
 } from '../../utils/theme.js';
 import styles from './SettingsView.module.css';
 
+const THEMES = [
+  { id: 'light', label: 'Light', halves: ['light'] },
+  { id: 'dark', label: 'Dark', halves: ['dark'] },
+  { id: 'auto', label: 'Same as system', halves: ['light', 'dark'] },
+] as const;
+
 export function AppearanceSettings(): React.ReactElement {
   const [theme, setThemeState] = useState<'auto' | 'light' | 'dark' | 'system'>('auto');
   const [accentColor, setAccentColorState] = useState(DEFAULT_ACCENT);
@@ -94,6 +100,8 @@ export function AppearanceSettings(): React.ReactElement {
     await invoke(IPC.SETTINGS.SET, { key: 'task_card_style', value: style });
   };
 
+  const isOwnColour = !ACCENT_PRESETS.some((p) => p.hex.toLowerCase() === accentColor.toLowerCase());
+
   return (
     <div>
       <div className={styles.sectionHeader}>
@@ -104,31 +112,31 @@ export function AppearanceSettings(): React.ReactElement {
       {/* Theme Mode */}
       <div className={styles.settingGroup}>
         <div className={styles.groupTitle}>Theme</div>
-        <div className={styles.themeGrid}>
-          <button
-            type="button"
-            className={`${styles.themeCard} ${theme === 'light' ? styles.themeCardActive : ''}`}
-            onClick={() => handleThemeChange('light')}
-          >
-            <span style={{ fontSize: '24px' }}>☀️</span>
-            <span>Light Mode</span>
-          </button>
-          <button
-            type="button"
-            className={`${styles.themeCard} ${theme === 'dark' ? styles.themeCardActive : ''}`}
-            onClick={() => handleThemeChange('dark')}
-          >
-            <span style={{ fontSize: '24px' }}>🌙</span>
-            <span>Dark Mode</span>
-          </button>
-          <button
-            type="button"
-            className={`${styles.themeCard} ${theme === 'auto' || theme === 'system' ? styles.themeCardActive : ''}`}
-            onClick={() => handleThemeChange('auto')}
-          >
-            <span style={{ fontSize: '24px' }}>💻</span>
-            <span>Sync with OS</span>
-          </button>
+        <div className={styles.themeRow} role="group" aria-label="Theme">
+          {THEMES.map((choice) => (
+            <button
+              key={choice.id}
+              type="button"
+              className={styles.themeChoice}
+              aria-pressed={theme === choice.id || (choice.id === 'auto' && theme === 'system')}
+              onClick={() => handleThemeChange(choice.id)}
+            >
+              {/* A small drawing of the app in that theme */}
+              <span className={styles.themeMini} aria-hidden="true">
+                {choice.halves.map((half) => (
+                  <span key={half} className={half === 'light' ? styles.miniLight : styles.miniDark}>
+                    <i />
+                    <span>
+                      <b />
+                      <b />
+                      <b />
+                    </span>
+                  </span>
+                ))}
+              </span>
+              <span>{choice.label}</span>
+            </button>
+          ))}
         </div>
       </div>
 
@@ -141,38 +149,38 @@ export function AppearanceSettings(): React.ReactElement {
             <div className={styles.settingDescription}>Buttons, selection and active marks</div>
           </div>
 
-          <div className={styles.accentGrid}>
-            {ACCENT_PRESETS.map((preset) => {
-              const isActive = accentColor.toLowerCase() === preset.hex.toLowerCase();
-              return (
-                <button
-                  key={preset.name}
-                  type="button"
-                  className={`${styles.accentCircle} ${isActive ? styles.accentCircleActive : ''}`}
-                  style={{ backgroundColor: preset.hex }}
-                  onClick={() => handleAccentChange(preset.hex)}
-                  title={preset.name}
-                >
-                  {isActive ? '✓' : ''}
-                </button>
-              );
-            })}
+          <div className={styles.accentRow} role="group" aria-label="Accent colour">
+            {ACCENT_PRESETS.map((preset) => (
+              <button
+                key={preset.name}
+                type="button"
+                className={styles.accentDot}
+                style={{ backgroundColor: preset.hex }}
+                aria-pressed={accentColor.toLowerCase() === preset.hex.toLowerCase()}
+                aria-label={preset.name}
+                title={preset.name}
+                onClick={() => handleAccentChange(preset.hex)}
+              />
+            ))}
 
-            <input
-              type="color"
-              value={customHex}
-              onChange={(e) => handleAccentChange(e.target.value)}
-              title="Custom Accent Color"
-              style={{
-                width: '32px',
-                height: '32px',
-                padding: 0,
-                border: 'none',
-                borderRadius: '50%',
-                cursor: 'pointer',
-                background: 'transparent',
-              }}
-            />
+            <label
+              className={styles.ownColour}
+              data-chosen={isOwnColour || undefined}
+              style={isOwnColour ? { backgroundColor: accentColor } : undefined}
+              title="Your own colour"
+            >
+              <input
+                type="color"
+                value={customHex}
+                aria-label="Your own colour"
+                onChange={(e) => handleAccentChange(e.target.value)}
+              />
+              {!isOwnColour && (
+                <svg width="10" height="10" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+                  <path d="M12 4v16M4 12h16" />
+                </svg>
+              )}
+            </label>
           </div>
         </div>
       </div>
@@ -231,29 +239,16 @@ export function AppearanceSettings(): React.ReactElement {
         </div>
 
         {/* Live Font Typography Preview */}
-        <div className={styles.fontPreviewContainer}>
-          <div className={styles.fontPreviewHeader}>
-            <span>Live Typography Preview</span>
-            <span className={styles.fontPreviewActiveName}>{fontFamily}</span>
-          </div>
-          <div
-            className={styles.fontPreviewBody}
-            style={{
-              fontFamily: fontFamily.includes(',') || fontFamily.startsWith("'") || fontFamily.startsWith('"')
-                ? fontFamily
-                : `'${fontFamily}', sans-serif`,
-            }}
-          >
-            <div className={styles.fontPreviewRegular}>
-              The quick brown fox jumps over the lazy dog.
-            </div>
-            <div className={styles.fontPreviewBold}>
-              Sphinx of black quartz, judge my vow.
-            </div>
-            <div className={styles.fontPreviewMeta}>
-              0123456789 &bull; Aa Bb Cc Dd Ee Ff Gg Hh Ii Jj Kk Ll Mm Nn &bull; ( ) [ ] { } &amp; % $ # @
-            </div>
-          </div>
+        <div
+          className={styles.fontSample}
+          style={{
+            fontFamily: fontFamily.includes(',') || fontFamily.startsWith("'") || fontFamily.startsWith('"')
+              ? fontFamily
+              : `'${fontFamily}', sans-serif`,
+          }}
+        >
+          The quick brown fox jumps over the lazy dog.
+          <span>0123456789 · Aa Bb Cc Dd Ee</span>
         </div>
 
         <div className={styles.settingRow}>

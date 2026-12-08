@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Button } from '../../components/Button/Button.js';
 import { useModuleStore } from '../../stores/moduleStore.js';
 import {
   useShortcutStore,
@@ -120,6 +119,9 @@ export function KeyboardSettings(): React.ReactElement {
       s.category.toLowerCase().includes(filterText.toLowerCase())
   );
 
+  // Grouped by category, in the order each one first appears
+  const categories = [...new Set(filtered.map((s) => s.category))];
+
   return (
     <div>
       <div className={styles.sectionHeader}>
@@ -147,148 +149,99 @@ export function KeyboardSettings(): React.ReactElement {
       </div>
 
       <div className={styles.settingGroup}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: 'var(--space-2)',
-            flexWrap: 'wrap',
-            gap: 'var(--space-2)',
-          }}
-        >
-          <div className={styles.groupTitle} style={{ margin: 0 }}>
-            Shortcuts
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-            <input
-              type="text"
-              placeholder="Search shortcuts..."
-              className={styles.textInput}
-              value={filterText}
-              onChange={(e) => setFilterText(e.target.value)}
-              style={{ width: '180px', fontSize: 'var(--text-xs)' }}
-            />
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => resetAllToDefault()}
-              title="Reset all customized shortcuts back to original defaults"
-            >
-              Reset All to Default
-            </Button>
-          </div>
+        <div className={styles.keyTools}>
+          <div className={styles.groupTitle}>Shortcuts</div>
+          <input
+            type="search"
+            placeholder="Search shortcuts"
+            aria-label="Search shortcuts"
+            className={`${styles.textInput} ${styles.keySearch}`}
+            value={filterText}
+            onChange={(e) => setFilterText(e.target.value)}
+          />
+          <button
+            type="button"
+            className={styles.rowButton}
+            onClick={() => resetAllToDefault()}
+            title="Reset all customized shortcuts back to original defaults"
+          >
+            Reset all
+          </button>
         </div>
 
-        <div
-          style={{
-            background: 'var(--surface-raised)',
-            borderRadius: 'var(--radius-md)',
-            border: '1px solid var(--border-subtle)',
-            overflow: 'hidden',
-          }}
-        >
-          {filtered.map((s) => {
-            const isRecording = recordingActionId === s.id;
-            const currentKeys = shortcuts[s.id] || s.defaultKeys;
-            const customized = isCustomized(s.id);
+        {categories.map((category) => (
+          <div key={category}>
+            <h3 className={styles.keyCategory}>{category}</h3>
+            {filtered
+              .filter((s) => s.category === category)
+              .map((s) => {
+                const isRecording = recordingActionId === s.id;
+                const currentKeys = shortcuts[s.id] || s.defaultKeys;
+                const customized = isCustomized(s.id);
 
-            return (
-              <div key={s.id} className={styles.shortcutRow}>
-                <div style={{ flex: 1, marginRight: 'var(--space-4)' }}>
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      fontSize: 'var(--text-sm)',
-                      color: 'var(--text-primary)',
-                      fontWeight: 'var(--weight-medium)',
-                    }}
-                  >
-                    <span>{s.label}</span>
-                    {customized && <span className={styles.badgeCustom}>Custom</span>}
-                  </div>
-                  <div style={{ fontSize: '11px', color: 'var(--text-tertiary)' }}>
-                    {s.category}
-                  </div>
-
-                  {isRecording && conflict && (
-                    <div className={styles.conflictBadge}>
-                      ⚠️ Conflict: Already assigned to &ldquo;{conflict.label}&rdquo;. Choose another key.
+                return (
+                  <div key={s.id} className={styles.keyRow}>
+                    <div className={styles.keyName}>
+                      <span>{s.label}</span>
+                      {customized && <span className={styles.badgeCustom}>Custom</span>}
+                      {isRecording && conflict && (
+                        <div className={styles.errorMessage}>
+                          Already used by &ldquo;{conflict.label}&rdquo;. Choose another key.
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
 
-                <div className={styles.shortcutActionButtons}>
-                  {isRecording ? (
-                    <>
-                      <div className={styles.recordingPill}>
-                        {recordedKeys.length > 0
-                          ? recordedKeys.join(' + ')
-                          : 'Press key combination (Esc to cancel)...'}
+                    {isRecording ? (
+                      <div className={styles.keyActions}>
+                        <span className={styles.recordingPill}>
+                          {recordedKeys.length > 0
+                            ? recordedKeys.join(' + ')
+                            : 'Press keys (Esc to cancel)'}
+                        </span>
+                        <button type="button" className={styles.linkButton} onClick={handleCancelRecording}>
+                          Cancel
+                        </button>
                       </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={handleCancelRecording}
-                        title="Cancel recording"
-                      >
-                        Cancel
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      <div
-                        style={{ display: 'flex', gap: 'var(--space-1)' }}
-                        onClick={() => handleStartRecording(s.id)}
-                        title="Click to customize shortcut"
-                      >
-                        {currentKeys.map((k, kIdx) => (
-                          <span key={kIdx} className={styles.shortcutKeyInteractive}>
-                            {k}
-                          </span>
-                        ))}
-                      </div>
-
-                      {customized && (
+                    ) : (
+                      <div className={styles.keyActions}>
+                        {customized && (
+                          <button
+                            type="button"
+                            className={styles.linkButton}
+                            onClick={() => resetShortcut(s.id)}
+                            title="Reset this shortcut to default"
+                          >
+                            Reset
+                          </button>
+                        )}
                         <button
                           type="button"
-                          className={styles.resetPillBtn}
-                          onClick={() => resetShortcut(s.id)}
-                          title="Reset this shortcut to default"
+                          className={`${styles.linkButton} ${styles.keyEdit}`}
+                          onClick={() => handleStartRecording(s.id)}
+                          aria-label={`Edit ${s.label}`}
                         >
-                          ↺ Reset
+                          Edit
                         </button>
-                      )}
+                        <span
+                          className={styles.keyCaps}
+                          onClick={() => handleStartRecording(s.id)}
+                          title="Click to customize shortcut"
+                        >
+                          {currentKeys.map((k, index) => (
+                            <kbd key={index}>{k}</kbd>
+                          ))}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+          </div>
+        ))}
 
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleStartRecording(s.id)}
-                      >
-                        Edit
-                      </Button>
-                    </>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-
-          {filtered.length === 0 && (
-            <div
-              style={{
-                padding: 'var(--space-6)',
-                textAlign: 'center',
-                color: 'var(--text-secondary)',
-                fontSize: 'var(--text-sm)',
-              }}
-            >
-              No shortcuts match your search query.
-            </div>
-          )}
-        </div>
+        {filtered.length === 0 && (
+          <div className={styles.keyEmpty}>No shortcuts match your search.</div>
+        )}
       </div>
     </div>
   );

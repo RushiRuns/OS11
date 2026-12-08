@@ -1,5 +1,6 @@
 import React from 'react';
 import { Button } from '../../components/Button/Button.js';
+import { Dialog } from '../../components/primitives/Dialog/Dialog.js';
 import styles from './DisableModuleImpactDialog.module.css';
 
 interface DisableModuleImpactDialogProps {
@@ -32,37 +33,32 @@ export function DisableModuleImpactDialog({
 
   const displayName = getModuleNameDisplay(moduleName);
 
+  const counted = `${taskCount} ${taskCount === 1 ? 'task' : 'tasks'}${
+    projectCount > 0 ? ` and ${projectCount} ${projectCount === 1 ? 'project' : 'projects'}` : ''
+  }`;
+
   return (
-    <div className={styles.overlay} onClick={onCancel} role="dialog" aria-modal="true" aria-labelledby="dialog-title">
-      <div className={styles.dialog} onClick={(e) => e.stopPropagation()}>
-        <div className={styles.header}>
-          <div className={styles.warningIcon}>⚠️</div>
-          <h3 id="dialog-title" className={styles.title}>
-            Disable {displayName}?
-          </h3>
-        </div>
+    <Dialog
+      open
+      title={`Disable ${displayName}?`}
+      description={`You have ${counted} currently categorized under ${displayName}.`}
+      className={styles.question}
+      onOpenChange={(open) => {
+        if (!open) onCancel();
+      }}
+    >
+      <p className={styles.subtext}>
+        Disabling this module hides the view from the sidebar. Your data is preserved and will reappear if re-enabled.
+      </p>
 
-        <p className={styles.description}>
-          You have{' '}
-          <strong>
-            {taskCount} {taskCount === 1 ? 'task' : 'tasks'}
-            {projectCount > 0 ? ` and ${projectCount} ${projectCount === 1 ? 'project' : 'projects'}` : ''}
-          </strong>{' '}
-          currently categorized under {displayName}.
-        </p>
-        <p className={styles.subtext}>
-          Disabling this module hides the view from the sidebar. Your data is preserved and will reappear if re-enabled.
-        </p>
-
-        <div className={styles.actions}>
-          <Button variant="ghost" onClick={onCancel}>
-            Cancel
-          </Button>
-          <Button variant="primary" onClick={onConfirm}>
-            Disable Module
-          </Button>
-        </div>
+      <div className={styles.actions}>
+        <Button variant="ghost" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button variant="primary" onClick={onConfirm}>
+          Disable Module
+        </Button>
       </div>
-    </div>
+    </Dialog>
   );
 }

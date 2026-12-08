@@ -320,359 +320,336 @@
   font-weight: var(--weight-semibold);
 }
 
-/* Theme selector cards */
-.themeGrid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+/* Appearance: theme drawings */
+.themeRow {
+  display: flex;
   gap: var(--space-3);
-  width: 100%;
+  padding: var(--space-2) 0 var(--space-1);
 }
 
-.themeCard {
+.themeChoice {
   display: flex;
+  flex: 0 1 var(--theme-mini-width);
   flex-direction: column;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
-  border: 2px solid var(--border-subtle);
-  background: var(--surface-raised);
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: var(--view-sub-size);
   cursor: pointer;
-  transition: all 0.15s ease;
-  font-size: var(--text-sm);
+}
+
+.themeChoice[aria-pressed='true'] {
   color: var(--text-primary);
-}
-
-.themeCard:hover {
-  border-color: var(--accent-border);
-}
-
-.themeCardActive {
-  border-color: var(--accent);
-  background: var(--surface-selected);
-  color: var(--accent);
   font-weight: var(--weight-semibold);
 }
 
-/* Accent color picker */
-.accentGrid {
+.themeMini {
+  display: flex;
+  width: 100%;
+  height: var(--theme-mini-height);
+  overflow: hidden;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+
+.themeChoice[aria-pressed='true'] > .themeMini {
+  border-color: var(--text-primary);
+  box-shadow: 0 0 0 1px var(--text-primary);
+}
+
+.miniLight,
+.miniDark {
+  display: flex;
+  flex: 1;
+}
+
+.miniLight {
+  background: var(--theme-mini-light);
+}
+
+.miniDark {
+  background: var(--theme-mini-dark);
+}
+
+.themeMini i {
+  flex: 0 0 28%;
+}
+
+.miniLight > i {
+  background: var(--theme-mini-light-side);
+}
+
+.miniDark > i {
+  background: var(--theme-mini-dark-side);
+}
+
+.themeMini i + span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2);
+}
+
+.themeMini b {
+  display: block;
+  width: 70%;
+  height: var(--theme-mini-line);
+  border-radius: var(--radius-full);
+}
+
+.themeMini b:nth-child(2) {
+  width: 100%;
+}
+
+.themeMini b:nth-child(3) {
+  width: 84%;
+}
+
+.miniLight b {
+  background: var(--theme-mini-light-line);
+}
+
+.miniDark b {
+  background: var(--theme-mini-dark-line);
+}
+
+/* Appearance: accent colours */
+.accentRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1);
+}
+
+.accentDot,
+.ownColour {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--accent-dot-size);
+  height: var(--accent-dot-size);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.ownColour {
+  color: var(--text-tertiary);
+  border: 1px dashed var(--border-strong);
+}
+
+.accentDot[aria-pressed='true'],
+.ownColour[data-chosen] {
+  box-shadow:
+    0 0 0 2px var(--surface-overlay),
+    0 0 0 4px var(--text-primary);
+}
+
+.ownColour[data-chosen] {
+  border-style: none;
+}
+
+/* The colour field itself is unseen; the circle is what you click */
+.ownColour > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Appearance: font preview */
+.fontSample {
+  margin: var(--space-2) 0 var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-raised);
+  border-radius: var(--radius-md);
+  font-size: var(--text-md);
+}
+
+.fontSample > span {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--text-tertiary);
+}
+
+/* Modules: presets */
+.presetGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--preset-min-width), 1fr));
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+}
+
+.presetCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  padding: var(--space-2) var(--space-3);
+  background: none;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.presetCard:hover {
+  background: var(--surface-hover);
+}
+
+.presetCard[aria-pressed='true'] {
+  border-color: var(--text-primary);
+  box-shadow: inset 0 0 0 1px var(--text-primary);
+}
+
+.presetTitle {
+  font-size: var(--view-sub-size);
+  font-weight: var(--weight-semibold);
+}
+
+.presetDesc {
+  font-size: var(--text-sm);
+  color: var(--text-tertiary);
+}
+
+/* Modules: one row each */
+.moduleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--module-row-height);
+  padding: var(--space-1) 0;
+}
+
+.moduleRow + .moduleRow {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.moduleRow > svg {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.moduleRow > .settingInfo {
+  flex: 1;
+}
+
+/* Keyboard: the shortcut list */
+.keyTools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
 }
 
-.accentCircle {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  border: 2px solid transparent;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #ffffff;
-  font-size: 14px;
-  transition: transform 0.15s ease;
+.keyTools > .groupTitle {
+  margin: 0 auto 0 0;
 }
 
-.accentCircle:hover {
-  transform: scale(1.15);
+.keySearch {
+  width: var(--key-search-width);
 }
 
-.accentCircleActive {
-  border-color: var(--text-primary);
-  box-shadow: 0 0 0 2px var(--surface-base);
-}
-
-/* Presets bar */
-.presetGrid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-3);
-  width: 100%;
-  margin-bottom: var(--space-4);
-}
-
-.presetCard {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
-  background: var(--surface-base);
-  cursor: pointer;
-  transition: all 0.15s ease;
-  text-align: left;
-}
-
-.presetCard:hover {
-  border-color: var(--accent-border);
-}
-
-.presetCardActive {
-  border-color: var(--accent);
-  background: var(--surface-selected);
-}
-
-.presetTitle {
+.keyCategory {
+  margin: 0;
+  padding: var(--space-3) 0 var(--space-1);
   font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+  color: var(--text-tertiary);
 }
 
-.presetDesc {
-  font-size: 11px;
-  color: var(--text-secondary);
-}
-
-/* Module card */
-.moduleList {
+.keyRow {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--key-row-height);
+  margin: 0 calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--view-sub-size);
+}
+
+.keyRow + .keyRow {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.keyRow:hover,
+.keyRow:focus-within {
+  background: var(--surface-hover);
+}
+
+.keyName {
+  flex: 1;
+  min-width: 0;
+}
+
+.keyActions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
   gap: var(--space-3);
 }
 
-.moduleCard {
+/* Shown on the row you point at, or reach with the keyboard */
+.keyEdit {
+  opacity: 0;
+}
+
+.keyRow:hover .keyEdit,
+.keyRow:focus-within .keyEdit {
+  opacity: 1;
+}
+
+.keyCaps {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-3) var(--space-4);
-  background: var(--surface-raised);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-}
-
-.badgeComingSoon {
-  font-size: 10px;
-  font-weight: var(--weight-bold);
-  text-transform: uppercase;
-  background: var(--surface-hover);
-  color: var(--text-tertiary);
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
-}
-
-/* Keyboard shortcut row */
-.shortcutRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--border-subtle);
-  transition: background-color var(--duration-fast, 150ms) ease;
-}
-
-.shortcutRow:last-child {
-  border-bottom: none;
-}
-
-.shortcutRow:hover {
-  background-color: var(--surface-hover);
-}
-
-.shortcutKey {
-  display: inline-flex;
-  align-items: center;
   gap: var(--space-1);
-  padding: 3px 8px;
-  background: var(--surface-base);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-  font-family: monospace;
-  font-size: 11px;
-  color: var(--text-primary);
-}
-
-.shortcutKeyInteractive {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 3px 8px;
-  background: var(--surface-base);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-  font-family: monospace;
-  font-size: 11px;
-  color: var(--text-primary);
   cursor: pointer;
-  transition: all var(--duration-fast, 150ms) ease;
-  user-select: none;
 }
 
-.shortcutKeyInteractive:hover {
-  border-color: var(--accent);
-  background: var(--surface-raised);
+.keyCaps > kbd {
+  min-width: var(--key-cap-size);
+  height: var(--key-cap-size);
+  padding: 0 var(--space-2);
+  background: var(--surface-overlay);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  line-height: calc(var(--key-cap-size) - 2px);
+  color: var(--text-secondary);
+  text-align: center;
 }
 
 .recordingPill {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 4px 10px;
-  background: var(--surface-selected, rgba(27, 136, 255, 0.12));
+  padding: var(--space-1) var(--space-2);
+  background: var(--accent-muted);
   border: 1px solid var(--accent);
   border-radius: var(--radius-sm);
-  font-size: 11px;
-  color: var(--accent);
-  font-weight: var(--weight-medium);
-  box-shadow: 0 0 0 2px var(--accent-muted, rgba(27, 136, 255, 0.2));
-  animation: pulseRecording 1.5s infinite ease-in-out;
-}
-
-@keyframes pulseRecording {
-  0%, 100% {
-    box-shadow: 0 0 0 2px var(--accent-muted, rgba(27, 136, 255, 0.2));
-  }
-  50% {
-    box-shadow: 0 0 0 4px var(--accent-muted, rgba(27, 136, 255, 0.4));
-  }
-}
-
-.conflictBadge {
-  font-size: 11px;
-  color: var(--color-danger, #ef4444);
-  background: rgba(239, 68, 68, 0.12);
-  border: 1px solid rgba(239, 68, 68, 0.35);
-  border-radius: var(--radius-sm);
-  padding: 3px 8px;
-  margin-top: 4px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.shortcutActionButtons {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.resetPillBtn {
-  background: transparent;
-  border: 1px solid var(--border-subtle);
-  color: var(--text-tertiary);
-  border-radius: var(--radius-sm);
-  padding: 2px 7px;
-  font-size: 11px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  transition: all var(--duration-fast, 150ms) ease;
-}
-
-.resetPillBtn:hover {
-  color: var(--text-primary);
-  border-color: var(--border-strong);
-  background: var(--surface-hover);
+  font-size: var(--text-xs);
+  color: var(--accent-active);
 }
 
 .badgeCustom {
-  font-size: 9px;
-  font-weight: var(--weight-bold);
-  text-transform: uppercase;
-  color: var(--accent);
-  background: rgba(27, 136, 255, 0.12);
-  border: 1px solid rgba(27, 136, 255, 0.3);
-  padding: 1px 4px;
-  border-radius: var(--radius-xs, 3px);
-  margin-left: 6px;
-}
-
-/* Background preview */
-.backgroundPreviewGrid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-3);
-  width: 100%;
-}
-
-.backgroundCard {
-  height: 80px;
-  border-radius: var(--radius-md);
-  border: 2px solid var(--border-subtle);
-  cursor: pointer;
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  align-items: flex-end;
-  padding: var(--space-2);
-  transition: all 0.15s ease;
-}
-
-.backgroundCardActive {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-muted);
-}
-
-.backgroundLabel {
-  font-size: 11px;
-  font-weight: var(--weight-semibold);
-  color: #ffffff;
-  background: rgba(0, 0, 0, 0.6);
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
-  backdrop-filter: blur(4px);
-}
-
-/* Font preview box */
-.fontPreviewContainer {
-  margin-top: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  background: var(--surface-raised);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.fontPreviewHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  margin-left: var(--space-2);
   font-size: var(--text-xs);
-  color: var(--text-tertiary);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  font-weight: var(--weight-semibold);
-  border-bottom: 1px solid var(--border-subtle);
-  padding-bottom: var(--space-1);
+  color: var(--accent-active);
 }
 
-.fontPreviewActiveName {
-  color: var(--accent);
-  font-weight: var(--weight-semibold);
-}
-
-.fontPreviewBody {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.fontPreviewRegular {
-  font-size: var(--text-md);
-  font-weight: var(--weight-regular);
-  color: var(--text-primary);
-  line-height: var(--leading-normal);
-}
-
-.fontPreviewBold {
-  font-size: var(--text-md);
-  font-weight: var(--weight-bold);
-  color: var(--text-primary);
-  line-height: var(--leading-normal);
-}
-
-.fontPreviewMeta {
-  font-size: var(--text-xs);
+.keyEmpty {
+  padding: var(--space-6);
   color: var(--text-secondary);
-  font-weight: var(--weight-regular);
+  font-size: var(--view-sub-size);
+  text-align: center;
 }
-
