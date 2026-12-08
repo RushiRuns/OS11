@@ -107,8 +107,10 @@ Update this after every step.
 | Plan 36, the key result rows | [rebuild/plans/36-key-result-rows.md](rebuild/plans/36-key-result-rows.md): flat rows with a square mark (round tick for a habit), status and percentage in columns, opening in place to "Update number", "Check-ins" and the linked work. What is saved is unchanged. Written and dry-run 8 December 2026 (230 files, 1872 tests, lint 9/59, main stylesheet 31,592 bytes). Carried out by Antigravity and checked 8 December 2026: all five files same as the plan, 230 files and 1872 tests pass, committed `ec83ff3` |
 | Plan 37, the check-in window | [rebuild/plans/37-check-in.md](rebuild/plans/37-check-in.md): a wider window with one line for each key result under "Now" and the three statuses, a note button, and only the list scrolling. What is saved is unchanged. Not built (new behaviour in the design): "-" and "+" beside a number, a note that grows. Written and dry-run 8 December 2026 (231 files, 1876 tests, lint 9/59, main stylesheet 31,616 bytes). Carried out by Antigravity and checked 8 December 2026: all six files same as the plan, 231 files and 1876 tests pass, committed `7937423` |
 | Plan 38, the key result window | [rebuild/plans/38-key-result-window.md](rebuild/plans/38-key-result-window.md): square mark, large name, "Measured by" menu, quiet rows, "-" and "+" for a habit, a switch for resetting history. What is saved is unchanged. Not built (new behaviour in the design): the button switching off when start equals target, the in-app delete question. Written and dry-run 8 December 2026 (232 files, 1881 tests, lint 9/59, main stylesheet 31,647 bytes). Carried out by Antigravity and checked 8 December 2026: the five app files same as the plan; one new test assumed LF line endings and was corrected by Claude; 232 files and 1881 tests pass, committed `50bfed0` |
-| Plan 39, the Pomodoro screen | [rebuild/plans/39-pomodoro.md](rebuild/plans/39-pomodoro.md): waiting for the owner's approval |
-| Plan 40, Settings: frame and rows | [rebuild/plans/40-settings-frame.md](rebuild/plans/40-settings-frame.md): waiting for the owner's approval |
+| Plan 39, the Pomodoro screen | [rebuild/plans/39-pomodoro.md](rebuild/plans/39-pomodoro.md): drawn tomato that fills, task chooser, quiet settings; a task chosen before starting is now kept. Approved, built and checked by Claude 8 December 2026 (233 files, 1887 tests, lint 9/59), committed `f5ac0b5` |
+| Plan 40, Settings: frame and rows | [rebuild/plans/40-settings-frame.md](rebuild/plans/40-settings-frame.md): Settings opens as a window; all nine tabs share the frame, rows and switches (`app-store.ts` changed too). Approved, built and checked by Claude 8 December 2026 (234 files, lint 9/59, main stylesheet 31,791 bytes), committed `7b8230b` |
+| Plan 41, Settings: Appearance, Modules, Keyboard | [rebuild/plans/41-settings-appearance-modules-keyboard.md](rebuild/plans/41-settings-appearance-modules-keyboard.md): waiting for the owner's approval |
+| Plan 42, Settings: Data & Backup | [rebuild/plans/42-settings-data-and-backup.md](rebuild/plans/42-settings-data-and-backup.md): waiting for the owner's approval |
 
 ## My Day
 
@@ -148,6 +150,14 @@ Older than plan 09, seen 1 December 2026.
 
 - **Fixed the same day on the owner's request:** closing the search field left keyboard focus nowhere. `ViewSearch.tsx` now gives it to the search button a frame later, once the button is back. The button's focus ring was also cut off by the box around it, so it is now drawn inside the button (`ViewSearch.module.css`). Checked on ten screens in a throwaway copy of the app; the tests have no page to move focus on, so no automated test covers it. Committed 2 December 2026.
 
+## Faults in Pomodoro and Settings
+
+Older than the rebuild, seen 8 December 2026. All open; not part of any plan yet.
+
+- Today's Pomodoro count is wrong: Skip and Reset count the interval as done, breaks count as focus minutes, and without auto-start the next interval is not counted when it runs.
+- The Pomodoro timer settings are forgotten on restart.
+- The three "Alerts" switches in Settings > Notifications are neither saved nor used.
+
 ## How the work runs now
 
 Since 8 December 2026 Claude does the coding instead of Antigravity, unless the owner says otherwise.
@@ -156,4 +166,4 @@ Since 8 December 2026 Claude does the coding instead of Antigravity, unless the 
 2. The owner approves them, with any choices made.
 3. Claude builds them, checks them in a throwaway copy of the app, commits, and writes the next two.
 
-Plans 39 and 40 are waiting for approval.
+Plans 41 and 42 are waiting for approval.

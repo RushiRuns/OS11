@@ -1,6 +1,6 @@
 # Plan 40: Settings, the frame and the rows
 
-Waiting for the owner's approval. Claude does the coding.
+Approved and built by Claude, 8 December 2026.
 
 Settings has nine tabs. This plan does what they share, so all nine change at once. Parts that only one tab has come in later plans.
 
