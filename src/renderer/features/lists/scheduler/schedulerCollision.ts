@@ -4,7 +4,8 @@ import { closestCenter, pointerWithin, type CollisionDetection } from '@dnd-kit/
  * Custom collision detection for the single shared DndContext.
  *
  * Rules (per §6.4 and design decisions):
- * 1. If pointer is inside the scheduler panel's grid rect, returns ONLY 'scheduler-grid'.
+ * 1. If pointer is inside the visible part of the scheduler's grid, returns ONLY 'scheduler-grid'.
+ *    A drag from the "To place" list has no other target.
  * 2. If active drag item is a 'time-block':
  *    - If pointer is inside 'my-day-list-drop-zone', returns ONLY 'my-day-list-drop-zone'.
  *    - Otherwise returns empty [] (outside both, drop is cancelled, cursor shows not-allowed).
@@ -35,15 +36,18 @@ export const schedulerCollisionDetection: CollisionDetection = (args) => {
     const gridRect =
       schedulerGridContainer.node.current?.getBoundingClientRect() ??
       droppableRects.get(schedulerGridContainer.id);
-    if (
-      gridRect &&
-      pointerCoordinates.x >= gridRect.left &&
-      pointerCoordinates.x <= gridRect.right &&
-      pointerCoordinates.y >= gridRect.top &&
-      pointerCoordinates.y <= gridRect.bottom
-    ) {
-      isPointerOverScheduler = true;
-    }
+    // The grid is a whole day long: only what its scroll box shows can take a drop
+    const viewRect = schedulerGridContainer.node.current
+      ?.closest?.('[data-testid="scheduler-scroll-container"]')
+      ?.getBoundingClientRect();
+    const isInside = (rect: { left: number; right: number; top: number; bottom: number }) =>
+      pointerCoordinates.x >= rect.left &&
+      pointerCoordinates.x <= rect.right &&
+      pointerCoordinates.y >= rect.top &&
+      pointerCoordinates.y <= rect.bottom;
+    isPointerOverScheduler = Boolean(
+      gridRect && isInside(gridRect) && (!viewRect || isInside(viewRect))
+    );
   }
 
   if (isPointerOverScheduler && schedulerGridContainer) {
@@ -53,6 +57,10 @@ export const schedulerCollisionDetection: CollisionDetection = (args) => {
         data: schedulerGridContainer.data.current,
       },
     ];
+  }
+
+  if (active.data?.current?.type === 'to-place') {
+    return [];
   }
 
   // 2. If active item is a time-block:

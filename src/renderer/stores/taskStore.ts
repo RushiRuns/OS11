@@ -1309,16 +1309,27 @@ export function usePlannedMinutes(): number {
   });
 }
 
+/** Today's open tasks that still need a time. Subtasks cannot be given one. */
+const isUnplaced = (t: Task, today: string): boolean =>
+  t.my_day_date === today &&
+  t.is_trashed === 0 &&
+  t.is_completed === 0 &&
+  !t.parent_task_id &&
+  t.scheduled_start_min === null;
+
+export function useUnplacedTasks(): Task[] {
+  return useTaskStore((state) => {
+    const today = toISODateOnly();
+    return Object.values(state.tasksById)
+      .filter((t) => isUnplaced(t, today))
+      .sort((a, b) => a.sort_order - b.sort_order);
+  });
+}
+
 export function useUnplacedCount(): number {
   return useTaskStore((state) => {
     const today = toISODateOnly();
-    return Object.values(state.tasksById).filter(
-      (t) =>
-        t.my_day_date === today &&
-        t.is_trashed === 0 &&
-        t.is_completed === 0 &&
-        t.scheduled_start_min === null
-    ).length;
+    return Object.values(state.tasksById).filter((t) => isUnplaced(t, today)).length;
   });
 }
 

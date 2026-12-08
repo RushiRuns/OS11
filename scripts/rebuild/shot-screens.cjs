@@ -302,6 +302,11 @@ async function run() {
       await win.getByRole('button', { name: 'Toggle scheduler panel' }).click();
       await win.locator('[aria-label="Time blocking scheduler"]').waitFor();
     });
+    await screen('my-day-to-place', async () => {
+      await myDay();
+      await win.getByRole('button', { name: 'Toggle scheduler panel' }).click();
+      await win.getByRole('button', { name: /^To place/ }).click();
+    });
     await screen('task-menu', async () => {
       await myDay();
       await row('Buy groceries').click({ button: 'right' });

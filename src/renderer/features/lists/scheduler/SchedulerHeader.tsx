@@ -2,18 +2,17 @@ import React from 'react';
 import { usePlannedMinutes, useUnplacedCount, useTaskStore } from '../../../stores/taskStore.js';
 import styles from './SchedulerPanel.module.css';
 
+export function formatPlannedTime(mins: number): string {
+  const h = Math.floor(Math.max(0, mins) / 60);
+  const m = Math.max(0, mins) % 60;
+  if (h === 0) return `${m} min planned`;
+  if (m === 0) return `${h} h planned`;
+  return `${h} h ${m} min planned`;
+}
+
 export function SchedulerHeader(): React.ReactElement {
   const plannedMinutes = usePlannedMinutes();
   const unplacedCount = useUnplacedCount();
-
-  const formatPlannedTime = (mins: number) => {
-    if (mins <= 0) return '0m planned';
-    const h = Math.floor(mins / 60);
-    const m = mins % 60;
-    if (h === 0) return `${m}m planned`;
-    if (m === 0) return `${h}h planned`;
-    return `${h}h ${m}m planned`;
-  };
 
   const handleClose = () => {
     useTaskStore.getState().toggleRightSlotPeer('scheduler');
@@ -27,9 +26,9 @@ export function SchedulerHeader(): React.ReactElement {
           <div className={styles.metaRow}>
             <span>{formatPlannedTime(plannedMinutes)}</span>
             {unplacedCount > 0 ? (
-              <span>• {unplacedCount} not placed</span>
+              <span>· {unplacedCount} to place</span>
             ) : plannedMinutes > 0 ? (
-              <span className={styles.allPlaced}>• All placed</span>
+              <span className={styles.allPlaced}>· All placed</span>
             ) : null}
           </div>
         </div>

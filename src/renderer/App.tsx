@@ -150,8 +150,8 @@ function resolveGridPlacement(
   if (activeTop === null) return null;
 
   const isTimeBlock = active.data.current?.type === 'time-block';
-  const rawId = String(active.id);
-  const taskId = isTimeBlock ? rawId.replace(/^block:/, '') : rawId;
+  // A block is dragged as `block:<id>`, a row of the "To place" list as `place:<id>`
+  const taskId = String(active.id).replace(/^(block|place):/, '');
   const task = useTaskStore.getState().tasksById[taskId];
   if (!task) return null;
 
@@ -639,7 +639,10 @@ export function App(): React.ReactElement {
         type: 'time-block',
         task: activeData.task as Task,
       });
-    } else if (activeData?.type === 'task-row' && activeData.task) {
+    } else if (
+      (activeData?.type === 'task-row' || activeData?.type === 'to-place') &&
+      activeData.task
+    ) {
       setActiveDragItem({
         type: 'task-row',
         task: activeData.task as Task,
@@ -683,7 +686,7 @@ export function App(): React.ReactElement {
       if (overIdStr === 'scheduler-grid') {
         // Completed tasks and subtasks cannot be scheduled: say so with the cursor instead of
         // silently doing nothing on drop.
-        const dragged = useTaskStore.getState().tasksById[String(active.id)];
+        const dragged = useTaskStore.getState().tasksById[String(active.id).replace(/^place:/, '')];
         notAllowed = !dragged || dragged.is_completed === 1 || dragged.parent_task_id !== null;
       }
     }
@@ -705,11 +708,18 @@ export function App(): React.ReactElement {
     }
 
     const plan = resolveGridPlacement(active, over.rect.top, delta.y);
-    let next: { startMin: number; durationMin: number; isValid: boolean } | null = null;
+    let next: { startMin: number; durationMin: number; isValid: boolean; title: string } | null =
+      null;
     if (plan?.kind === 'ok') {
+      const title = plan.task.title;
       next = plan.placed
-        ? { startMin: plan.placed.start, durationMin: plan.placed.duration, isValid: true }
-        : { startMin: Math.max(0, plan.desiredStart), durationMin: plan.duration, isValid: false };
+        ? { startMin: plan.placed.start, durationMin: plan.placed.duration, isValid: true, title }
+        : {
+            startMin: Math.max(0, plan.desiredStart),
+            durationMin: plan.duration,
+            isValid: false,
+            title,
+          };
     }
 
     const prev = ui.dragPreviewMinutes;
@@ -732,8 +742,7 @@ export function App(): React.ReactElement {
     // A project's tile on its area takes a drop just as its sidebar row does
     const overIdStr = String(over.id).replace(/^tile:/, '');
     const isTimeBlock = active.data?.current?.type === 'time-block';
-    const rawActiveId = String(active.id);
-    const activeTaskId = isTimeBlock ? rawActiveId.replace(/^block:/, '') : rawActiveId;
+    const activeTaskId = String(active.id).replace(/^(block|place):/, '');
     const task = useTaskStore.getState().tasksById[activeTaskId];
     if (!task) return;
 

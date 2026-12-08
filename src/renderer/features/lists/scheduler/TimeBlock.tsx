@@ -8,6 +8,7 @@ import { useTaskStore } from '../../../stores/taskStore.js';
 import { useSchedulerUiStore } from '../../../stores/schedulerUiStore.js';
 import { useUndoRedoStore } from '../../../hooks/useUndoRedo.js';
 import { CardGlyph } from '../../tasks/card-glyphs.js';
+import { Checkbox } from '../../../components/Checkbox/Checkbox.js';
 import styles from './SchedulerPanel.module.css';
 
 export interface TimeBlockProps {
@@ -357,6 +358,22 @@ function TimeBlockComponent({
       >
         <div className={styles.resizeGrip} />
       </div>
+
+      {/* Ticks the task off. Its clicks and keys stay off the block behind it. */}
+      <span
+        className={styles.timeBlockCheck}
+        onClick={(e) => e.stopPropagation()}
+        onDoubleClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
+      >
+        <Checkbox
+          checked={isCompleted}
+          onChange={() => useTaskStore.getState().toggleComplete(task.id).catch(console.error)}
+          ariaLabel={`Mark "${task.title}" as ${isCompleted ? 'incomplete' : 'complete'}`}
+          shape="circle"
+          size={sizeVariant === 'compact' ? 12 : 14}
+        />
+      </span>
 
       <div className={styles.timeBlockContent}>
         <div className={styles.timeBlockTitle} title={task.title}>

@@ -38,3 +38,8 @@
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
+
+/* Kept in place, unseen: where it is still says where the task would land */
+.outlined {
+  visibility: hidden;
+}

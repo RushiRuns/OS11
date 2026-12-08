@@ -194,6 +194,7 @@ export function SchedulerGrid(): React.ReactElement {
             height: `${Math.max(18, dragPreviewMinutes.durationMin * PIXELS_PER_MINUTE - 2)}px`,
           }}
         >
+          <div className={styles.ghostTitle}>{dragPreviewMinutes.title}</div>
           <div className={styles.ghostRange}>
             {formatTimeRange(dragPreviewMinutes.startMin, dragPreviewMinutes.durationMin)}
           </div>

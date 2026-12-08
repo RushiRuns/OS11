@@ -1,6 +1,7 @@
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { SchedulerHeader } from './SchedulerHeader.js';
 import { SchedulerGrid } from './SchedulerGrid.js';
+import { SchedulerToPlace } from './SchedulerToPlace.js';
 import { useAutoScrollToNow } from './useSchedulerLayout.js';
 import { useSchedulerUiStore } from '../../../stores/schedulerUiStore.js';
 import styles from './SchedulerPanel.module.css';
@@ -73,6 +74,8 @@ export function SchedulerPanel(): React.ReactElement {
       >
         <SchedulerGrid />
       </div>
+
+      <SchedulerToPlace />
     </aside>
   );
 }

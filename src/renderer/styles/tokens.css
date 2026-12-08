@@ -445,6 +445,9 @@
   --scheduler-label-size: calc(var(--text-base) - 2.5px);
   --scheduler-now-height: 1.5px;
   --scheduler-dash-width: 1.5px;
+  --scheduler-check-column: 30px; /* Where a block's name starts, after its circle */
+  --scheduler-to-place-max: 40%; /* The "To place" list at the foot of the panel */
+  --scheduler-to-place-row: 34px;
 
   /* Suggestions panel */
   --panel-section-size: calc(var(--text-base) - 1.5px);

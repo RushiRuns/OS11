@@ -221,7 +221,10 @@
   z-index: 15;
   display: flex;
   align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
   padding: var(--space-1) var(--space-2);
+  overflow: hidden;
   transition: top var(--motion-fast) var(--ease-out), height var(--motion-fast) var(--ease-out);
   animation: schedulerPreviewFadeIn var(--motion-fast) var(--ease-out);
 }
@@ -235,7 +238,19 @@
   }
 }
 
+.ghostTitle {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
+  color: var(--accent-active);
+}
+
 .ghostRange {
+  flex: none;
   font-family: var(--font-body);
   font-size: var(--text-xs);
   color: var(--accent-active);
@@ -249,6 +264,7 @@
   background-color: var(--color-danger-muted);
 }
 
+.ghostBlockInvalid .ghostTitle,
 .ghostBlockInvalid .ghostRange {
   color: var(--color-danger);
 }
@@ -404,7 +420,7 @@
 .timeBlock[data-size="compact"] .timeBlockContent {
   padding-top: 0;
   padding-bottom: 0;
-  padding-left: var(--space-2);
+  padding-left: var(--scheduler-check-column);
   justify-content: center;
 }
 
@@ -419,7 +435,7 @@
 
 /* Tight: 16 - 30m (38px) */
 .timeBlock[data-size="tight"] .timeBlockContent {
-  padding: var(--space-1) var(--space-6) var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-6) var(--space-1) var(--scheduler-check-column);
   justify-content: center;
   gap: var(--space-0-5);
 }
@@ -440,7 +456,7 @@
 
 /* Regular: 31 - 45m (58px) */
 .timeBlock[data-size="regular"] .timeBlockContent {
-  padding: var(--space-2) var(--space-6) var(--space-2) var(--space-2);
+  padding: var(--space-2) var(--space-6) var(--space-2) var(--scheduler-check-column);
   justify-content: flex-start;
   gap: var(--space-0-5);
 }
@@ -461,7 +477,7 @@
 
 /* Roomy: > 45m (78px+) */
 .timeBlock[data-size="roomy"] .timeBlockContent {
-  padding: var(--space-2) var(--space-6) var(--space-2) var(--space-2);
+  padding: var(--space-2) var(--space-6) var(--space-2) var(--scheduler-check-column);
   justify-content: flex-start;
   gap: var(--space-0-5);
 }
@@ -491,6 +507,25 @@
   font-family: var(--font-body);
   font-variant-numeric: tabular-nums;
   font-weight: var(--weight-regular);
+}
+
+/* The circle that ticks the task off */
+.timeBlockCheck {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  display: inline-flex;
+  z-index: 10;
+}
+
+.timeBlock[data-size="compact"] .timeBlockCheck,
+.timeBlock[data-size="tight"] .timeBlockCheck {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.timeBlock[data-dragging="true"] .timeBlockCheck {
+  visibility: hidden;
 }
 
 /* Remove Button */
@@ -632,6 +667,105 @@
   cursor: not-allowed !important;
 }
 
+/* "To place": today's tasks without a time */
+.toPlace {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  max-height: var(--scheduler-to-place-max);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.toPlaceToggle {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+  height: calc(var(--new-task-bar-height) - 1px);
+  padding: 0 var(--space-6);
+  background: transparent;
+  border: none;
+  font-family: var(--font-body);
+  font-size: var(--view-sub-size);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.toPlaceToggle:hover {
+  color: var(--text-primary);
+}
+
+.toPlaceChevron {
+  transition: transform var(--transition-fast);
+}
+
+.toPlaceChevronOpen {
+  transform: rotate(90deg);
+}
+
+.toPlaceHint {
+  margin-left: auto;
+  font-size: var(--text-sm);
+  color: var(--text-tertiary);
+}
+
+.toPlaceList {
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-2);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.toPlaceRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--scheduler-to-place-row);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  font-family: var(--font-body);
+  font-size: var(--view-sub-size);
+  color: var(--text-primary);
+  cursor: grab;
+  user-select: none;
+}
+
+.toPlaceRow:hover {
+  background: var(--surface-hover);
+}
+
+.toPlaceRowDragging {
+  opacity: 0.4;
+}
+
+.toPlaceTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.toPlaceFlag {
+  display: inline-flex;
+}
+
+.toPlaceRow[data-priority="1"] .toPlaceFlag {
+  color: var(--priority-low);
+}
+
+.toPlaceRow[data-priority="2"] .toPlaceFlag {
+  color: var(--priority-medium);
+}
+
+.toPlaceRow[data-priority="3"] .toPlaceFlag {
+  color: var(--priority-high);
+}
+
+.toPlaceRow[data-priority="4"] .toPlaceFlag {
+  color: var(--priority-critical);
+}
+
 /* Reduced Motion Override */
 @media (prefers-reduced-motion: reduce) {
   .timeBlock,
@@ -639,7 +773,8 @@
   .dragOverlayBlock,
   .timeBlockRemoveBtn,
   .resizeGrip,
-  .closeButton {
+  .closeButton,
+  .toPlaceChevron {
     animation: none !important;
     transition: none !important;
   }

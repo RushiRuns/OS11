@@ -26,6 +26,8 @@ export interface DragPreviewState {
   startMin: number;
   durationMin: number;
   isValid?: boolean;
+  /** Name of the task being dragged */
+  title?: string;
 }
 
 export interface SchedulerUiState {
