@@ -109,9 +109,11 @@ Update this after every step.
 | Plan 38, the key result window | [rebuild/plans/38-key-result-window.md](rebuild/plans/38-key-result-window.md): square mark, large name, "Measured by" menu, quiet rows, "-" and "+" for a habit, a switch for resetting history. What is saved is unchanged. Not built (new behaviour in the design): the button switching off when start equals target, the in-app delete question. Written and dry-run 8 December 2026 (232 files, 1881 tests, lint 9/59, main stylesheet 31,647 bytes). Carried out by Antigravity and checked 8 December 2026: the five app files same as the plan; one new test assumed LF line endings and was corrected by Claude; 232 files and 1881 tests pass, committed `50bfed0` |
 | Plan 39, the Pomodoro screen | [rebuild/plans/39-pomodoro.md](rebuild/plans/39-pomodoro.md): drawn tomato that fills, task chooser, quiet settings; a task chosen before starting is now kept. Approved, built and checked by Claude 8 December 2026 (233 files, 1887 tests, lint 9/59), committed `f5ac0b5` |
 | Plan 40, Settings: frame and rows | [rebuild/plans/40-settings-frame.md](rebuild/plans/40-settings-frame.md): Settings opens as a window; all nine tabs share the frame, rows and switches (`app-store.ts` changed too). Approved, built and checked by Claude 8 December 2026 (234 files, lint 9/59, main stylesheet 31,791 bytes), committed `7b8230b` |
-| Plan 41, Settings: Appearance, Modules, Keyboard | [rebuild/plans/41-settings-appearance-modules-keyboard.md](rebuild/plans/41-settings-appearance-modules-keyboard.md): waiting for the owner's approval |
-| Plan 42, Settings: Data & Backup | [rebuild/plans/42-settings-data-and-backup.md](rebuild/plans/42-settings-data-and-backup.md): waiting for the owner's approval |
-| Plan 43, Pomodoro counting and saving | [rebuild/plans/43-pomodoro-counting.md](rebuild/plans/43-pomodoro-counting.md): the owner asked to fix this before 41 and 42; waiting for their approval |
+| Plan 41, Settings: Appearance, Modules, Keyboard | [rebuild/plans/41-settings-appearance-modules-keyboard.md](rebuild/plans/41-settings-appearance-modules-keyboard.md): theme drawings, accent dots, module rows with switches, grouped shortcuts; the "disable module" question is now a window of its own. Approved, built and checked by Claude 8 December 2026, committed `2426304` |
+| Plan 42, Settings: Data & Backup | [rebuild/plans/42-settings-data-and-backup.md](rebuild/plans/42-settings-data-and-backup.md): the design's buttons and table, a shortened backup folder; failed exports and restores now show in red. Approved, built and checked by Claude 8 December 2026 (237 files, lint 9/59, main stylesheet 31,925 bytes), committed `33456de` |
+| Plan 43, Pomodoro counting and saving | [rebuild/plans/43-pomodoro-counting.md](rebuild/plans/43-pomodoro-counting.md): approved, built and checked by Claude 8 December 2026 (also `PomodoroView.tsx`, so lengths set on the phone show), committed `8d7c405` |
+| Plan 44, the quick bar | [rebuild/plans/44-quick-bar.md](rebuild/plans/44-quick-bar.md): waiting for the owner's approval |
+| Plan 45, quick add and mini timer | [rebuild/plans/45-quick-add-and-mini-timer.md](rebuild/plans/45-quick-add-and-mini-timer.md): waiting for the owner's approval |
 
 ## My Day
 
@@ -153,11 +155,12 @@ Older than plan 09, seen 1 December 2026.
 
 ## Faults in Pomodoro and Settings
 
-Older than the rebuild, seen 8 December 2026. All open.
+Older than the rebuild, seen 8 December 2026.
 
-- Today's Pomodoro count is wrong: Skip and Reset count the interval as done, breaks count as focus minutes, and without auto-start the next interval is not counted when it runs. A finished focus interval also adds 2 tomatoes to its task, and "Start Pomodoro" in the quick bar fails. Plan 43.
-- The Pomodoro timer settings are forgotten on restart. Plan 43.
-- The three "Alerts" switches in Settings > Notifications are neither saved nor used.
+- **Fixed (`8d7c405`):** today's Pomodoro count was wrong: Skip and Reset count the interval as done, breaks count as focus minutes, and without auto-start the next interval is not counted when it runs. A finished focus interval also adds 2 tomatoes to its task, and "Start Pomodoro" in the quick bar fails. Past numbers were left as they are.
+- **Fixed (`8d7c405`):** the Pomodoro timer settings were forgotten on restart.
+- **Open:** the three "Alerts" switches in Settings > Notifications are neither saved nor used.
+- **Open, by design of the restore:** restoring a backup only adds what is missing. A task in the Trash stays there, and later changes are not undone.
 
 ## How the work runs now
 
@@ -167,4 +170,4 @@ Since 8 December 2026 Claude does the coding instead of Antigravity, unless the 
 2. The owner approves them, with any choices made.
 3. Claude builds them, checks them in a throwaway copy of the app, commits, and writes the next two.
 
-Plans 43, 41 and 42 are waiting for approval; 43 is built first.
+Plans 44 and 45 are waiting for approval; 44 is built first.

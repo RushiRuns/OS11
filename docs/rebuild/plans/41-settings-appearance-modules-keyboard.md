@@ -1,6 +1,6 @@
 # Plan 41: Settings, the Appearance, Modules and Keyboard tabs
 
-Waiting for the owner's approval. Claude does the coding.
+Approved and built by Claude, 8 December 2026.
 
 Plan 40 changed the frame and the rows. These three tabs still have their own old parts.
 
