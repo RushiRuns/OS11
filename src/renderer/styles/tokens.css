@@ -594,7 +594,11 @@
   --goal-kr-column-width: 220px;    /* check-ins and work move under each other below this */
   --goal-ring-stroke: 2px;
   --goal-detail-max-width: 760px;
-  --goal-sheet-width: 480px;
+  --goal-sheet-width: 760px;        /* the check-in window */
+  --goal-check-now: 146px;          /* its columns: the value now, */
+  --goal-check-status: 78px;        /* each of the three statuses */
+  --goal-check-note: 36px;          /* and the note button */
+  --goal-check-radio: 14px;
   --goal-picker-width: 360px;
 
   /* ----------------------------------------------------------

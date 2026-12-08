@@ -59,6 +59,7 @@ const PATHS = {
     </>
   ),
   pause: <path d="M9 5v14M15 5v14" />,
+  note: <path d="M4 7h16M4 12h16M4 17h10" />,
   play: <path d="m8 5 11 7-11 7z" />,
 };
 

@@ -12,6 +12,8 @@ interface DialogProps {
   onOpenChange?: (open: boolean) => void;
   /** The window draws its own header and footer: no padding, and the title is only read out */
   bare?: boolean;
+  /** For a window that needs a width of its own */
+  className?: string;
 }
 
 export function Dialog({
@@ -22,6 +24,7 @@ export function Dialog({
   open,
   onOpenChange,
   bare = false,
+  className,
 }: DialogProps): React.ReactElement {
   const portalContainer = getRadixPortalContainer();
 
@@ -31,7 +34,7 @@ export function Dialog({
       <RadixDialog.Portal container={portalContainer}>
         <RadixDialog.Overlay className={styles.overlay} />
         <RadixDialog.Content
-          className={bare ? `${styles.content} ${styles.bare}` : styles.content}
+          className={[styles.content, bare ? styles.bare : '', className].filter(Boolean).join(' ')}
           {...(bare ? { 'aria-describedby': undefined } : {})}
         >
           <RadixDialog.Title className={bare ? styles.hiddenTitle : styles.title}>

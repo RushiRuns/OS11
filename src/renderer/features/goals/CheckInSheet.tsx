@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Dialog } from '../../components/primitives/Dialog/Dialog.js';
+import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
 import { useOkrStore } from '../../stores/okrStore.js';
+import { useOkrMetrics } from '../../hooks/useOkrMetrics.js';
 import { useToday } from '../../hooks/useToday.js';
 import { formatDueLabel } from '../tasks/due-label.js';
 import type { Objective, KeyResult, KeyResultStatus, CheckInEntryPayload } from '@shared/types/index.js';
@@ -18,12 +20,25 @@ interface FormKRState {
   note: string;
 }
 
+const STATUSES: { id: KeyResultStatus; label: string; fill: string }[] = [
+  { id: 'on_track', label: 'On track', fill: styles.fillOnTrack },
+  { id: 'at_risk', label: 'At risk', fill: styles.fillAtRisk },
+  { id: 'off_track', label: 'Off track', fill: styles.fillOffTrack },
+];
+
+/** "today" and "yesterday" read better without a capital in the middle of a line */
+function dayText(date: string): string {
+  const label = formatDueLabel(date)?.label ?? date;
+  return label === 'Today' || label === 'Yesterday' ? label.toLowerCase() : label;
+}
+
 export const CheckInSheet: React.FC<CheckInSheetProps> = ({
   objective,
   open,
   onOpenChange,
 }) => {
   const todayStr = useToday();
+  const metrics = useOkrMetrics(todayStr);
 
   const keyResultsById = useOkrStore((s) => s.keyResultsById);
   const checkInsByKeyResultId = useOkrStore((s) => s.checkInsByKeyResultId);
@@ -113,136 +128,168 @@ export const CheckInSheet: React.FC<CheckInSheetProps> = ({
     }
   };
 
-  const todayLabel = formatDueLabel(todayStr)?.label ?? todayStr;
+  const [year, month, day] = todayStr.split('-').map(Number);
+  const todayLabel = new Date(year, month - 1, day).toLocaleDateString(undefined, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+
+  /** The grey line under a key result's name */
+  const aboutText = (kr: KeyResult) => {
+    if (kr.kind === 'habit') {
+      const weekCount = metrics.habitStatsMap.get(kr.id)?.weekCount ?? 0;
+      return `${weekCount} of ${kr.target_value} this week`;
+    }
+    const last = (checkInsByKeyResultId[kr.id] || [])[0];
+    if (!last) return 'No check-in yet';
+    if (kr.kind === 'work') return `Last check-in: ${dayText(last.checked_in_on)}`;
+    const unit = kr.unit ? ` ${kr.unit}` : '';
+    return `Last: ${last.value}${unit}, ${dayText(last.checked_in_on)}`;
+  };
 
   return (
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
       title="Check in"
-      description={`${objective.title} · ${todayLabel}`}
+      className={styles.window}
+      bare
     >
-      <form className={styles.sheetContainer} onSubmit={handleSubmit} onKeyDown={handleKeyDown}>
-        {keyResults.map((kr, idx) => {
-          const state = formState[kr.id] || {
-            value: kr.current_value,
-            status: kr.status || 'on_track',
-            note: '',
-          };
-          const lastCheckIn = (checkInsByKeyResultId[kr.id] || [])[0];
-          const lastDateLabel = lastCheckIn
-            ? formatDueLabel(lastCheckIn.checked_in_on)?.label ?? lastCheckIn.checked_in_on
-            : null;
-          const unitSuffix = kr.unit ? ` ${kr.unit}` : '';
-          const isNoteVisible =
-            notesRevealed[kr.id] ||
-            state.status === 'at_risk' ||
-            state.status === 'off_track' ||
-            Boolean(state.note.trim());
+      <form className={styles.form} onSubmit={handleSubmit} onKeyDown={handleKeyDown}>
+        <div className={styles.head}>
+          <p className={styles.heading} aria-hidden="true">
+            Check in
+          </p>
+          <p className={styles.about}>
+            {objective.title} · {todayLabel}
+          </p>
+        </div>
 
-          return (
-            <div key={kr.id} className={styles.krCheckInCard}>
-              <div className={styles.krTitleRow}>
-                <span className={styles.krTitle}>{kr.title}</span>
-                {lastCheckIn && (
-                  <span className={styles.lastCheckInText}>
-                    Last: {lastCheckIn.value}{unitSuffix} on {lastDateLabel}
-                  </span>
+        <div className={styles.list}>
+          <div className={styles.columns} aria-hidden="true">
+            <span>Key result</span>
+            <span className={styles.centred}>Now</span>
+            {STATUSES.map((option) => (
+              <span key={option.id} className={styles.centred}>
+                {option.label}
+              </span>
+            ))}
+          </div>
+
+          {keyResults.map((kr, idx) => {
+            const state = formState[kr.id] || {
+              value: kr.current_value,
+              status: kr.status || 'on_track',
+              note: '',
+            };
+            const isNoteVisible =
+              notesRevealed[kr.id] ||
+              state.status === 'at_risk' ||
+              state.status === 'off_track' ||
+              Boolean(state.note.trim());
+            const noteClass = state.note.trim()
+              ? styles.noteFilled
+              : isNoteVisible
+                ? styles.noteOpen
+                : '';
+
+            return (
+              <div key={kr.id} className={styles.item}>
+                <div className={styles.line}>
+                  <div className={styles.name}>
+                    <span className={styles.title}>{kr.title}</span>
+                    <span className={styles.last}>{aboutText(kr)}</span>
+                  </div>
+
+                  <div className={styles.now}>
+                    {kr.kind === 'metric' ? (
+                      <>
+                        <input
+                          type="number"
+                          className={styles.numberInput}
+                          aria-label={`Value now: ${kr.title}`}
+                          value={state.value}
+                          onChange={(e) => handleChange(kr.id, { value: Number(e.target.value) })}
+                          autoFocus={idx === 0}
+                        />
+                        {kr.unit && <span className={styles.unit}>{kr.unit}</span>}
+                      </>
+                    ) : (
+                      <span className={styles.percent}>
+                        {metrics.krProgressMap.get(kr.id) ?? 0}%
+                      </span>
+                    )}
+                  </div>
+
+                  <div
+                    className={styles.statuses}
+                    role="radiogroup"
+                    aria-label={`Health of ${kr.title}`}
+                  >
+                    {STATUSES.map((option) => (
+                      <button
+                        key={option.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={state.status === option.id}
+                        aria-label={option.label}
+                        title={option.label}
+                        className={styles.statusBtn}
+                        onClick={() => handleChange(kr.id, { status: option.id })}
+                      >
+                        <span
+                          className={`${styles.radio} ${state.status === option.id ? option.fill : ''}`}
+                        />
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    className={`${styles.noteBtn} ${noteClass}`}
+                    aria-label={`Add note: ${kr.title}`}
+                    aria-expanded={isNoteVisible}
+                    title="Add note"
+                    onClick={() => setNotesRevealed((prev) => ({ ...prev, [kr.id]: true }))}
+                  >
+                    <ProjectMenuIcon name="note" />
+                  </button>
+                </div>
+
+                {isNoteVisible && (
+                  <input
+                    type="text"
+                    className={styles.noteInput}
+                    aria-label={`Note: ${kr.title}`}
+                    placeholder={
+                      state.status !== 'on_track'
+                        ? 'What is putting this at risk or off track?'
+                        : 'Add note...'
+                    }
+                    value={state.note}
+                    onChange={(e) => handleChange(kr.id, { note: e.target.value })}
+                    autoFocus={state.status === 'at_risk' || state.status === 'off_track'}
+                  />
                 )}
               </div>
+            );
+          })}
+        </div>
 
-              {/* Number Input with unit as a suffix, first one autofocused */}
-              {kr.kind === 'metric' && (
-                <div className={styles.inputRow}>
-                  <div className={styles.numberInputContainer}>
-                    <input
-                      type="number"
-                      className={styles.numberInput}
-                      value={state.value}
-                      onChange={(e) => handleChange(kr.id, { value: Number(e.target.value) })}
-                      autoFocus={idx === 0}
-                    />
-                    {kr.unit && <span className={styles.unitSuffix}>{kr.unit}</span>}
-                  </div>
-                </div>
-              )}
-
-              {/* Status 3-option Segmented Control with Dots */}
-              <div className={styles.segmentedStatus} role="radiogroup" aria-label="Health status">
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={state.status === 'on_track'}
-                  className={`${styles.statusBtn} ${state.status === 'on_track' ? styles.statusActive : ''}`}
-                  onClick={() => handleChange(kr.id, { status: 'on_track' })}
-                >
-                  <span className={`${styles.statusDot} ${styles.dotOnTrack}`} />
-                  <span>On track</span>
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={state.status === 'at_risk'}
-                  className={`${styles.statusBtn} ${state.status === 'at_risk' ? styles.statusActive : ''}`}
-                  onClick={() => handleChange(kr.id, { status: 'at_risk' })}
-                >
-                  <span className={`${styles.statusDot} ${styles.dotAtRisk}`} />
-                  <span>At risk</span>
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={state.status === 'off_track'}
-                  className={`${styles.statusBtn} ${state.status === 'off_track' ? styles.statusActive : ''}`}
-                  onClick={() => handleChange(kr.id, { status: 'off_track' })}
-                >
-                  <span className={`${styles.statusDot} ${styles.dotOffTrack}`} />
-                  <span>Off track</span>
-                </button>
-              </div>
-
-              {/* Note input revealed quietly or auto when at risk / off track */}
-              {isNoteVisible ? (
-                <input
-                  type="text"
-                  className={styles.noteInput}
-                  placeholder={
-                    state.status !== 'on_track'
-                      ? 'What is putting this at risk or off track?'
-                      : 'Add note...'
-                  }
-                  value={state.note}
-                  onChange={(e) => handleChange(kr.id, { note: e.target.value })}
-                  autoFocus={state.status === 'at_risk' || state.status === 'off_track'}
-                />
-              ) : (
-                <button
-                  type="button"
-                  className={styles.addNoteBtn}
-                  onClick={() => setNotesRevealed((prev) => ({ ...prev, [kr.id]: true }))}
-                >
-                  + Add note
-                </button>
-              )}
-            </div>
-          );
-        })}
-
-        <div className={styles.actions}>
-          <span className={styles.shortcutHint}>Ctrl+Enter to save</span>
-          <div className={styles.btnGroup}>
-            <button
-              type="button"
-              className={styles.cancelBtn}
-              onClick={() => onOpenChange(false)}
-              disabled={isSubmitting}
-            >
-              Cancel
-            </button>
-            <button type="submit" className={styles.submitBtn} disabled={isSubmitting}>
-              {isSubmitting ? 'Saving...' : 'Save check-in'}
-            </button>
-          </div>
+        <div className={styles.footer}>
+          <span className={styles.hint}>Ctrl + Enter to save</span>
+          <button
+            type="button"
+            className={styles.cancelBtn}
+            onClick={() => onOpenChange(false)}
+            disabled={isSubmitting}
+          >
+            Cancel
+          </button>
+          <button type="submit" className={styles.submitBtn} disabled={isSubmitting}>
+            {isSubmitting ? 'Saving...' : 'Save check-in'}
+          </button>
         </div>
       </form>
     </Dialog>
