@@ -120,8 +120,11 @@ Update this after every step.
 | Plan 49, the tag screen | [rebuild/plans/49-tag-screen.md](rebuild/plans/49-tag-screen.md): approved, built and checked by Claude 8 December 2026 (243 files, lint 9/59, main stylesheet 33,355 bytes), committed `e4cf975` |
 | Plan 50, Waiting For | [rebuild/plans/50-waiting-for.md](rebuild/plans/50-waiting-for.md): approved, built and checked by Claude 8 December 2026, committed `5ba3149` |
 | Plan 51, flat Anytime and "Due date" | [rebuild/plans/51-flat-anytime.md](rebuild/plans/51-flat-anytime.md): approved, built and checked by Claude 8 December 2026 (245 files, lint 9/59, main stylesheet 33,458 bytes), committed `93431fd` |
-| Plan 52, the Planned screen | [rebuild/plans/52-planned-header.md](rebuild/plans/52-planned-header.md): waiting for the owner's approval |
-| Plan 53, the area screen | [rebuild/plans/53-area-screen.md](rebuild/plans/53-area-screen.md): waiting for the owner's approval |
+| Plan 52, the Planned screen | [rebuild/plans/52-planned-header.md](rebuild/plans/52-planned-header.md): approved, built and checked by Claude 8 December 2026, committed `768a7c2` |
+| Plan 53, the area screen | [rebuild/plans/53-area-screen.md](rebuild/plans/53-area-screen.md): approved, built and checked by Claude 8 December 2026 (247 files, lint 9/59, main stylesheet 33,724 bytes), committed `8e1671e` |
+| Plan 54, the My Day schedule box | [rebuild/plans/54-my-day-schedule-box.md](rebuild/plans/54-my-day-schedule-box.md): waiting for the owner's approval |
+| Plan 55, the scheduler panel | [rebuild/plans/55-scheduler.md](rebuild/plans/55-scheduler.md): waiting for the owner's approval |
+| What is left | [rebuild/remaining-plans.md](rebuild/remaining-plans.md): 19 plans after 52 and 53, counted 8 December 2026 |
 
 ## My Day
 
@@ -179,4 +182,4 @@ Since 8 December 2026 Claude does the coding instead of Antigravity, unless the 
 2. The owner approves them, with any choices made.
 3. Claude builds them, checks them in a throwaway copy of the app, commits, and writes the next two.
 
-Plans 52 and 53 are waiting for approval; 52 is built first.
+Plans 54 and 55 are waiting for approval; 54 is built first.

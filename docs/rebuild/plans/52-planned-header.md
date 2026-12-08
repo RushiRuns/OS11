@@ -1,6 +1,8 @@
 # Plan 52: The Planned screen
 
-Waiting for the owner's approval. Claude does the coding.
+Approved and built by Claude, 8 December 2026, committed `768a7c2`.
+
+Also changed: the drop rule (`schedulerCollision.ts`), so a dropped task goes to the day the pointer is on, and a new small file, `withEmptyDays.ts`.
 
 ## Design
 

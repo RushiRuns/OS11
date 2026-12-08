@@ -1,6 +1,8 @@
 # Plan 53: The area screen
 
-Waiting for the owner's approval. Claude does the coding. Built after plan 52.
+Approved and built by Claude, 8 December 2026, committed `8e1671e`.
+
+Also changed: `App.tsx` and the drop rule (`schedulerCollision.ts`), so a task dropped on a tile goes into that project and not a neighbouring one.
 
 ## Design
 

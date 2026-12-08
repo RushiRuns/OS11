@@ -24,14 +24,14 @@ The chosen mockups on the [OS11 desktop app canvas](https://claude.ai/artifact/S
 | Inbox, Important, Anytime, Someday, Waiting For | A grey one-line description under each title | `inbox-1340` and the matching boards | Built for Inbox, Important and Anytime (plan 51); Waiting For shows its overdue count (plan 50); the Someday design has no line |
 | Anytime | Flat list by default, "Group by" moved into the three dots menu | `anytime-1340` | Built, plan 51 |
 | Waiting For | One list ordered by follow-up date, actions on hover | `waiting-1340` | Built, plan 50 |
-| Planned | Calendar opened and closed from a header icon, closed by default | `planned-1340`, `opt-planned-2-calendar` | Calendar always shown, hidden while a task is open |
+| Planned | Calendar opened and closed from a header icon, closed by default | `planned-1340`, `opt-planned-2-calendar` | Built, plan 52 |
 | Project list | Milestones box above the list | `project-list-1340` | No milestones in the list view |
 
 ## Areas, tags and notifications
 
 | Screen | To build | Board | Today in the app |
 |---|---|---|---|
-| Area | Project tiles above the tasks, each with its next task and open count; actions menu in the header | `area-1340` | Project cards with progress, below the tasks |
+| Area | Project tiles above the tasks, each with its next task and open count; actions menu in the header | `area-1340` | Built, plan 53 |
 | Tag | Columns (task, area, list, due date) and an Open / Completed switch | `tag-1340` | Built, plan 49 |
 | Tag | "New task" line | `tag-1340` | Built, plan 49 |
 | Notifications | Panel under the bell instead of a side drawer | `notifications-1340` | Built, plan 47 |
