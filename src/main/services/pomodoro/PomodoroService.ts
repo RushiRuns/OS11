@@ -35,7 +35,7 @@ export class PomodoroService {
       try {
         this.notifService.send(
           'pomodoro',
-          'Focus Mode Activated 🍅',
+          'Focus Mode Activated',
           'Do Not Disturb enabled. Enjoy your deep work session.',
           payload.task_id
         );
@@ -65,7 +65,7 @@ export class PomodoroService {
     try {
       this.notifService.send(
         'pomodoro',
-        'Interval Completed! 🍅',
+        'Interval Completed!',
         'Great focus! Take a moment to relax and recharge.'
       );
     } catch {

@@ -360,7 +360,7 @@ async function run() {
     await screen('notifications', async () => {
       await myDay();
       await win.locator('[aria-label="Notification Center"]').first().dispatchEvent('click');
-      await win.getByRole('button', { name: 'Close notification center' }).waitFor();
+      await win.getByRole('dialog', { name: 'Notifications' }).waitFor();
     });
     const collapse = async () => {
       await win.getByRole('button', { name: 'Collapse sidebar' }).click();
