@@ -519,6 +519,21 @@ async function run() {
       await main().getByText('Ship a calmer OS11').first().click();
       await see('Restyle twelve screens');
     });
+    const goalPage = async (title) => {
+      await menu('Goals');
+      await main().getByText(title).first().click();
+      await main().getByRole('button', { name: 'Goal options' }).waitFor();
+    };
+    await screen('goal-detail-menu', async () => {
+      await goalPage('Ship a calmer OS11');
+      await main().getByRole('button', { name: 'Goal options' }).click();
+      await win.getByRole('menu').first().waitFor();
+    });
+    await screen('goal-detail-rhythm', async () => {
+      await goalPage('Ship a calmer OS11');
+      await main().getByRole('button', { name: 'Check-in rhythm' }).click();
+      await win.getByRole('menu').first().waitFor();
+    });
     await screen('habits', async () => {
       await menu('Goals');
       await main().getByRole('button', { name: 'Habits' }).click();
@@ -613,6 +628,18 @@ async function run() {
         await main().getByRole('button', { name: /^Completed/ }).click();
         await main().getByRole('button', { name: /^Archived/ }).click();
       });
+    }
+
+    // A goal with no key results, also made late.
+    if (wanted('goal-detail-empty')) {
+      await call(win, 'okr:objective-create', {
+        title: 'Read twelve books',
+        period_kind: 'custom',
+        period_start: day(today, -10),
+        period_end: day(today, 80),
+        cadence: 'weekly',
+      });
+      await screen('goal-detail-empty', async () => goalPage('Read twelve books'));
     }
 
     // 8. A task left in yesterday's My Day brings up the rollover prompt on every screen, so it comes last.
