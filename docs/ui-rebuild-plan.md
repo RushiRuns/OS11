@@ -112,8 +112,10 @@ Update this after every step.
 | Plan 41, Settings: Appearance, Modules, Keyboard | [rebuild/plans/41-settings-appearance-modules-keyboard.md](rebuild/plans/41-settings-appearance-modules-keyboard.md): theme drawings, accent dots, module rows with switches, grouped shortcuts; the "disable module" question is now a window of its own. Approved, built and checked by Claude 8 December 2026, committed `2426304` |
 | Plan 42, Settings: Data & Backup | [rebuild/plans/42-settings-data-and-backup.md](rebuild/plans/42-settings-data-and-backup.md): the design's buttons and table, a shortened backup folder; failed exports and restores now show in red. Approved, built and checked by Claude 8 December 2026 (237 files, lint 9/59, main stylesheet 31,925 bytes), committed `33456de` |
 | Plan 43, Pomodoro counting and saving | [rebuild/plans/43-pomodoro-counting.md](rebuild/plans/43-pomodoro-counting.md): approved, built and checked by Claude 8 December 2026 (also `PomodoroView.tsx`, so lengths set on the phone show), committed `8d7c405` |
-| Plan 44, the quick bar | [rebuild/plans/44-quick-bar.md](rebuild/plans/44-quick-bar.md): waiting for the owner's approval |
-| Plan 45, quick add and mini timer | [rebuild/plans/45-quick-add-and-mini-timer.md](rebuild/plans/45-quick-add-and-mini-timer.md): waiting for the owner's approval |
+| Plan 44, the quick bar | [rebuild/plans/44-quick-bar.md](rebuild/plans/44-quick-bar.md): approved, built and checked by Claude 8 December 2026 (238 files, lint 9/59), committed `8660f56` |
+| Plan 45, quick add and mini timer | [rebuild/plans/45-quick-add-and-mini-timer.md](rebuild/plans/45-quick-add-and-mini-timer.md): approved, built and checked by Claude 8 December 2026 (239 files, lint 9/59, main stylesheet 32,996 bytes); "Close" on the mini timer now closes it, committed `38d10cd` |
+| Plan 46, New area window and sidebar menus | [rebuild/plans/46-new-area-and-sidebar-menus.md](rebuild/plans/46-new-area-and-sidebar-menus.md): waiting for the owner's approval |
+| Plan 47, notifications | [rebuild/plans/47-notifications.md](rebuild/plans/47-notifications.md): waiting for the owner's approval |
 
 ## My Day
 
@@ -161,6 +163,7 @@ Older than the rebuild, seen 8 December 2026.
 - **Fixed (`8d7c405`):** the Pomodoro timer settings were forgotten on restart.
 - **Open:** the three "Alerts" switches in Settings > Notifications are neither saved nor used.
 - **Open, by design of the restore:** restoring a backup only adds what is missing. A task in the Trash stays there, and later changes are not undone.
+- **Open, from reading the code, not tried:** the quick bar does not check the app lock, so it can show task titles while OS11 is locked.
 
 ## How the work runs now
 
@@ -170,4 +173,4 @@ Since 8 December 2026 Claude does the coding instead of Antigravity, unless the 
 2. The owner approves them, with any choices made.
 3. Claude builds them, checks them in a throwaway copy of the app, commits, and writes the next two.
 
-Plans 44 and 45 are waiting for approval; 44 is built first.
+Plans 46 and 47 are waiting for approval; 46 is built first.
