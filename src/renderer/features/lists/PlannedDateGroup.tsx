@@ -52,23 +52,34 @@ export const PlannedDateGroup = React.memo(function PlannedDateGroup({
   const isInvalidHover = isOver && isOverdue;
   const isValidHover = isOver && !isOverdue;
 
+  // A day with nothing on it is one short line. Its words take a dropped task, in a box shaped like a
+  // task row: the drag picks the nearest centre, and a box from edge to edge would win over the rows.
+  const isEmpty = group.taskIds.length === 0;
+
   return (
     <div
-      className={`${styles.groupHeader} ${isFirst ? styles.firstHeader : ''}`}
+      className={`${styles.groupHeader} ${isFirst ? styles.firstHeader : ''} ${
+        isEmpty ? styles.emptyDay : ''
+      }`}
       role="region"
       aria-label={`${group.label}, ${taskCount} task${taskCount === 1 ? '' : 's'}`}
     >
       <div
-        ref={setNodeRef}
+        ref={isEmpty ? undefined : setNodeRef}
         className={`${styles.date} ${isSpan ? styles.span : ''} ${
           group.kind === 'today' ? styles.today : ''
-        } ${isOverdue ? styles.overdue : ''} ${isValidHover ? styles.dropActive : ''} ${
+        } ${isOverdue ? styles.overdue : ''} ${isValidHover && !isEmpty ? styles.dropActive : ''} ${
           isInvalidHover ? styles.invalidDropActive : ''
         }`}
       >
         <span className={styles.large}>{large}</span>
         <span className={styles.small}>{small}</span>
       </div>
+      {isEmpty && (
+        <div ref={setNodeRef} className={`${styles.nothing} ${isValidHover ? styles.dropActive : ''}`}>
+          Nothing planned
+        </div>
+      )}
     </div>
   );
 });

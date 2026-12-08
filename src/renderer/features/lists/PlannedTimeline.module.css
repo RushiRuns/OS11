@@ -41,6 +41,11 @@
   border: 1px solid transparent;
 }
 
+/* A one-line row is shorter than the date beside it */
+.loneRow {
+  min-height: calc(var(--planned-date-drop) + var(--planned-day-leading) + var(--planned-word-leading));
+}
+
 /* Valid drop highlight when dragging over a task row */
 .dropActiveRow {
   background-color: var(--accent-muted);

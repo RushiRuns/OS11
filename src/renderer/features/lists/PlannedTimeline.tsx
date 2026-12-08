@@ -25,12 +25,14 @@ export interface PlannedTimelineProps {
 
 type TimelineItem =
   | { type: 'header'; group: PlannedGroup; key: string; count: number }
-  | { type: 'task'; task: Task; group: PlannedGroup; key: string };
+  | { type: 'task'; task: Task; group: PlannedGroup; key: string; isAlone: boolean };
 
 interface TaskRowDroppableProps {
   task: Task;
   group: PlannedGroup;
   parentTitle?: string;
+  /** The only row beside its date */
+  isAlone: boolean;
   isSelected: boolean;
   allTaskIds: string[];
   onSelect: (task: Task) => void;
@@ -48,6 +50,7 @@ const PlannedTaskRow = React.memo(function PlannedTaskRow({
   task,
   group,
   parentTitle,
+  isAlone,
   isSelected,
   allTaskIds,
   onSelect,
@@ -98,7 +101,7 @@ const PlannedTaskRow = React.memo(function PlannedTaskRow({
   return (
     <div
       ref={combinedRef}
-      className={`${styles.taskRowDroppable} ${
+      className={`${styles.taskRowDroppable} ${isAlone ? styles.loneRow : ''} ${
         isValidHover ? styles.dropActiveRow : ''
       } ${isInvalidHover ? styles.invalidDropRow : ''}`}
       style={{ opacity: isDragging ? 0.4 : 1 }}
@@ -109,6 +112,8 @@ const PlannedTaskRow = React.memo(function PlannedTaskRow({
         task={task}
         parentTitle={parentTitle}
         disableDrag={true}
+        // The day beside the group already says it
+        hideDueDay={group.kind === 'today' || group.kind === 'tomorrow' || group.kind === 'this-week'}
         isSelected={isSelected}
         allTaskIds={allTaskIds}
         onSelect={onSelect}
@@ -189,6 +194,7 @@ export function PlannedTimeline({
           task,
           group,
           key: `task_${task.id}`,
+          isAlone: groupTasks.length === 1,
         });
       }
     }
@@ -204,7 +210,7 @@ export function PlannedTimeline({
     estimateSize: index => {
       const item = flattenedItems[index];
       if (!item) return 44;
-      if (item.type === 'header') return 13;
+      if (item.type === 'header') return item.group.taskIds.length === 0 ? 48 : 13;
       return computeTaskItemEstimate({
         task: item.task,
         hasSubtasks: false,
@@ -358,6 +364,7 @@ export function PlannedTimeline({
                 <PlannedTaskRow
                   task={item.task}
                   group={item.group}
+                  isAlone={item.isAlone}
                   parentTitle={
                     item.task.parent_task_id
                       ? tasksById[item.task.parent_task_id]?.title

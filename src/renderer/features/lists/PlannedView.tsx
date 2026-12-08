@@ -4,6 +4,8 @@ import type { Task } from '@shared/types/task.js';
 import { useTaskStore, usePlanned } from '../../stores/taskStore.js';
 import { useToday } from '../../hooks/useToday.js';
 import { usePlannedGroups } from '../../hooks/usePlannedGroups.js';
+import { withEmptyDays } from './withEmptyDays.js';
+import { useViewGroupStore } from '../../stores/viewGroupStore.js';
 import { useCalendarDots } from '../../hooks/useCalendarDots.js';
 import { InlineTaskCreator } from '../tasks/InlineTaskCreator.js';
 import { PlannedTimeline } from './PlannedTimeline.js';
@@ -13,6 +15,9 @@ import { useViewSearch } from '../../hooks/useViewSearch.js';
 import { ViewSearch } from '../search/ViewSearch.js';
 import { ViewSearchContext } from '../search/ViewSearchContext.js';
 import styles from './PlannedView.module.css';
+
+/** Where it is remembered whether the calendar is open */
+const CALENDAR_ID = 'planned_calendar';
 
 export interface PlannedViewProps {
   onSelectTask?: (task: Task | null) => void;
@@ -49,10 +54,16 @@ export function PlannedView({
   // Month grid task dots
   const dotsByDate = useCalendarDots(plannedTasks, visibleMonth);
 
-  // Total incomplete dated task count
-  const totalPlannedCount = useMemo(() => {
-    return groups.reduce((acc, g) => acc + g.taskIds.length, 0);
-  }, [groups]);
+  const shownGroups = useMemo(() => withEmptyDays(groups, todayStr), [groups, todayStr]);
+
+  const isCalendarOpen = useViewGroupStore((state) => state.visibleMap?.[CALENDAR_ID] ?? false);
+  const setVisible = useViewGroupStore((state) => state.setVisible);
+
+  const toggleCalendar = useCallback(() => {
+    // A day picked in the calendar is forgotten with it, so new tasks go to today again
+    if (isCalendarOpen) setSelectedDate(null);
+    setVisible(CALENDAR_ID, !isCalendarOpen);
+  }, [isCalendarOpen, setVisible]);
 
   // Calendar date click handler
   const handleDateClick = useCallback((dateISO: string) => {
@@ -96,11 +107,33 @@ export function PlannedView({
         <header className={styles.headerRow}>
           <div className={styles.titleArea}>
             <h2 className={styles.title}>Planned</h2>
-            <span className={styles.countBadge} aria-label={`${totalPlannedCount} tasks`}>
-              {`(${totalPlannedCount})`}
-            </span>
+            <span className={styles.subtitle}>Everything with a date</span>
           </div>
           <div className={styles.headerControls}>
+            <button
+              type="button"
+              className={styles.calendarBtn}
+              aria-label="Calendar"
+              aria-pressed={isCalendarOpen}
+              title={isCalendarOpen ? 'Hide calendar' : 'Show calendar'}
+              disabled={isDetailOpen}
+              onClick={toggleCalendar}
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="3" y="4" width="18" height="18" rx="2" />
+                <path d="M16 2v4M8 2v4M3 10h18" />
+              </svg>
+            </button>
             <ViewSearch searchState={search} onOpenDetail={handleOpenTaskDetail} />
           </div>
         </header>
@@ -112,7 +145,7 @@ export function PlannedView({
           <InlineTaskCreator defaultDueDate={selectedDate ?? todayStr} />
 
           <PlannedTimeline
-            groups={groups}
+            groups={shownGroups}
             tasksById={tasksById}
             isLoading={loading}
             onSelectTask={onSelectTask}
@@ -122,15 +155,17 @@ export function PlannedView({
         </div>
 
         {/* Right Column: Mini Calendar (fades out when detail panel is open) */}
-        <PlannedMiniCalendar
-          month={visibleMonth}
-          dotsByDate={dotsByDate}
-          selectedDate={selectedDate}
-          onDateClick={handleDateClick}
-          onMonthChange={handleMonthChange}
-          onTodayClick={handleTodayClick}
-          isDetailOpen={isDetailOpen}
-        />
+        {isCalendarOpen && (
+          <PlannedMiniCalendar
+            month={visibleMonth}
+            dotsByDate={dotsByDate}
+            selectedDate={selectedDate}
+            onDateClick={handleDateClick}
+            onMonthChange={handleMonthChange}
+            onTodayClick={handleTodayClick}
+            isDetailOpen={isDetailOpen}
+          />
+        )}
       </div>
     </div>
   </ViewSearchContext.Provider>

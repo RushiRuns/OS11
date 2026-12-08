@@ -18,12 +18,14 @@
   justify-content: space-between;
   gap: var(--space-2) var(--space-4);
   flex-shrink: 0;
+  container: planned-head / inline-size;
 }
 
 .titleArea {
   display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
+  flex-direction: column;
+  gap: var(--view-title-gap);
+  min-width: 0;
 }
 
 .title {
@@ -36,17 +38,52 @@
   color: var(--text-primary);
 }
 
-.countBadge {
-  line-height: var(--view-title-leading); /* As on a task list, so the lines under the titles are level */
-  font-size: var(--text-sm);
-  font-weight: var(--weight-regular);
+.subtitle {
+  font-size: var(--view-sub-size);
+  line-height: var(--view-sub-leading);
   color: var(--text-tertiary);
 }
 
 .headerControls {
   display: flex;
   align-items: center;
+  gap: var(--space-2);
   margin: 0 calc(-1 * var(--space-2)) calc(-1 * var(--view-tools-drop)) auto;
+}
+
+.calendarBtn {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--view-tool-width);
+  height: var(--view-tool-height);
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: var(--view-tool-radius);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.calendarBtn:hover:not(:disabled),
+.calendarBtn[aria-pressed='true'] {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+/* No room for the calendar beside a task's details */
+.calendarBtn:disabled {
+  background: transparent;
+  color: var(--text-disabled);
+  cursor: default;
+}
+
+/* The calendar steps aside in a narrow window (see its own stylesheet), so its button does too */
+@container planned-head (max-width: 652px) {
+  .calendarBtn {
+    display: none;
+  }
 }
 
 .contentSplit {

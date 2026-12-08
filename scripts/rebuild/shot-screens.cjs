@@ -231,6 +231,13 @@ async function run() {
       await open('#work');
       await main().getByRole('tab', { name: /^Completed/ }).click();
     });
+    // Planned with its calendar open. The choice is remembered, so it is closed again afterwards.
+    await screen('planned-calendar', async () => {
+      await open('Planned');
+      const button = main().getByRole('button', { name: 'Calendar', exact: true });
+      if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
+    });
+    await win.evaluate(() => localStorage.removeItem('os11:view-group-visible'));
     // Anytime grouped by area, with its "Group by" menu open
     await screen('anytime-grouped', async () => {
       await open('Anytime');

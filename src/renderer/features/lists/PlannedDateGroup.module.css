@@ -68,6 +68,52 @@
   color: var(--color-danger);
 }
 
+/* A day with nothing on it: the date and a few words on one short line */
+.emptyDay {
+  height: calc(var(--planned-group-space) + var(--planned-empty-height));
+}
+
+.emptyDay::before {
+  top: calc(var(--planned-group-space) / 2);
+}
+
+.firstHeader.emptyDay {
+  height: calc(var(--space-3) + var(--planned-empty-height));
+}
+
+.emptyDay .date {
+  top: auto;
+  bottom: 0;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--planned-empty-height);
+}
+
+.emptyDay .large {
+  font-size: var(--planned-range-size);
+}
+
+.emptyDay:not(:has(.today)) .large {
+  color: var(--text-secondary);
+}
+
+.nothing {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--planned-gutter-width) - var(--task-row-bleed)); /* As wide as a task row */
+  right: calc(-1 * var(--task-row-bleed));
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--planned-empty-height);
+  padding-left: calc(var(--task-row-bleed) - 1px);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-size: var(--view-sub-size);
+  color: var(--text-tertiary);
+}
+
 /* Valid drop target hover */
 .dropActive {
   background-color: var(--accent-muted);
@@ -84,5 +130,9 @@
 @container planned (max-width: 860px) {
   .date {
     width: var(--planned-date-width-narrow);
+  }
+
+  .nothing {
+    left: calc(var(--planned-gutter-width-narrow) - var(--task-row-bleed));
   }
 }

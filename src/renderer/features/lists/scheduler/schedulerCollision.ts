@@ -12,6 +12,7 @@ import { closestCenter, pointerWithin, type CollisionDetection } from '@dnd-kit/
  * 3. Otherwise (task row or list drag), excludes 'scheduler-grid' and 'my-day-list-drop-zone'.
  *    - If the pointer is in the sidebar's column, returns the sidebar item under it, or nothing.
  *      Sidebar items sit side by side, and the dragged row's centre can be far from the pointer.
+ *    - On Planned, picks from what is on the same line as the pointer, so the day is the one pointed at.
  *    - Otherwise runs standard closestCenter collision for list rows.
  */
 export const schedulerCollisionDetection: CollisionDetection = (args) => {
@@ -96,8 +97,14 @@ export const schedulerCollisionDetection: CollisionDetection = (args) => {
     return pointerWithin({ ...args, droppableContainers: sidebarItems });
   }
 
+  const listContainers = filteredContainers.filter((c) => !isSidebarItem(c));
+  const onPointerLine = listContainers.filter((c) => {
+    const rect = c.data.current?.type === 'planned-group' ? droppableRects.get(c.id) : undefined;
+    return rect && pointerCoordinates.y >= rect.top && pointerCoordinates.y <= rect.bottom;
+  });
+
   return closestCenter({
     ...args,
-    droppableContainers: filteredContainers.filter((c) => !isSidebarItem(c)),
+    droppableContainers: onPointerLine.length > 0 ? onPointerLine : listContainers,
   });
 };

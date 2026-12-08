@@ -521,6 +521,7 @@
   --planned-gutter-width-narrow: 74px;
   --planned-group-space: 13px; /* Between two groups, with the line across the middle */
   --planned-date-drop: 7px; /* From the top of the first task to the date */
+  --planned-empty-height: 35px; /* A day with nothing planned */
   --planned-day-size: calc(var(--text-base) + 10px);
   --planned-day-leading: 28px;
   --planned-range-size: calc(var(--text-base) + 4px);

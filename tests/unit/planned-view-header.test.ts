@@ -21,9 +21,9 @@ describe('The top of Planned', () => {
     expect(rule(view, '.headerRow')).toContain('var(--view-padding-x)');
   });
 
-  it('shows the count in brackets, not in a pill', () => {
-    expect(tsx).toContain('{`(${totalPlannedCount})`}');
-    expect(rule(view, '.countBadge')).not.toContain('border-radius');
+  it('has a line under the title in place of the number', () => {
+    expect(tsx).toContain('Everything with a date');
+    expect(tsx).not.toContain('countBadge');
   });
 
   it('starts the list and the new task field where the title starts', () => {

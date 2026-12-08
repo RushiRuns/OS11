@@ -48,6 +48,8 @@ export interface TaskCardProps {
   exiting?: boolean;
   /** Makes the row one line, with these places and the due date after the title */
   columns?: { area: string | null; list: string | null };
+  /** Leaves the day out of the due date, keeping its time, where the row already sits under its day */
+  hideDueDay?: boolean;
 }
 
 const PRIORITY_LABELS: Record<number, string> = {
@@ -154,6 +156,7 @@ export const TaskCard = memo(function TaskCard({
   disableDrag = false,
   exiting = false,
   columns,
+  hideDueDay,
 }: TaskCardProps): React.ReactElement {
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(task.title);
@@ -529,14 +532,16 @@ export const TaskCard = memo(function TaskCard({
     }
 
     // 2. Due Date
-    if (dueInfo) {
+    // A label with a time reads "Today, 5:00 PM"
+    const dueText = hideDueDay ? dueInfo?.label.split(', ')[1] : dueInfo?.label;
+    if (dueInfo && dueText) {
       segments.push(
         <span
           key="due-date"
           className={`${styles.metaDate} ${dueInfo.isOverdue ? styles.metaDateOverdue : ''}`}
           title={`Due: ${dueInfo.label}`}
         >
-          {dueInfo.label}
+          {dueText}
         </span>
       );
     }
@@ -621,6 +626,7 @@ export const TaskCard = memo(function TaskCard({
     task.id,
     task.recurrence_rule,
     dueInfo,
+    hideDueDay,
     containerBadge,
     smartBadges,
     statusGlyphs,
