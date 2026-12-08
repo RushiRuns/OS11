@@ -729,7 +729,8 @@ export function App(): React.ReactElement {
     const { active, over, delta } = event;
     if (!over) return;
 
-    const overIdStr = String(over.id);
+    // A project's tile on its area takes a drop just as its sidebar row does
+    const overIdStr = String(over.id).replace(/^tile:/, '');
     const isTimeBlock = active.data?.current?.type === 'time-block';
     const rawActiveId = String(active.id);
     const activeTaskId = isTimeBlock ? rawActiveId.replace(/^block:/, '') : rawActiveId;

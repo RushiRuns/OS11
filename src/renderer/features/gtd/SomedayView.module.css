@@ -102,6 +102,12 @@
   gap: 4px;
 }
 
+/* Lets a long title be cut off, instead of widening the list */
+.taskList > *,
+.completedList > * {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .projectCard {
   background-color: var(--surface-base);
   border: 1px solid var(--border-subtle);

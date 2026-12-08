@@ -25,9 +25,9 @@ describe('The top of an area', () => {
     expect(rule('.container')).toContain('var(--view-padding-x)');
   });
 
-  it('draws "+ New Project" as a quiet button', () => {
-    expect(tsx).toContain('variant="ghost"');
-    expect(rule('button.newProjectHeaderBtn')).not.toContain('box-shadow');
+  it('keeps the area\'s actions in a dots menu', () => {
+    expect(tsx).toContain('aria-label="Area options"');
+    expect(tsx).not.toContain('newProjectHeaderBtn');
   });
 
   it('lets the buttons drop under the title', () => {

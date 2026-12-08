@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useCallback } from 'react';
 import { useDroppable } from '@dnd-kit/core';
-import { useArea } from '../../stores/areaStore.js';
+import { useArea, useAreaStore } from '../../stores/areaStore.js';
 import { useProjectStore } from '../../stores/projectStore.js';
 import { useTaskStore, useTasksByArea } from '../../stores/taskStore.js';
 import { useAppStore } from '../../stores/app-store.js';
@@ -8,8 +8,10 @@ import { TaskCard } from '../tasks/TaskCard.js';
 import { TaskContextMenu, type TaskContextMenuPosition } from '../tasks/TaskContextMenu.js';
 import { InlineTaskCreator } from '../tasks/InlineTaskCreator.js';
 import { CreateProjectModal } from '../projects/CreateProjectModal.js';
-import { Button } from '../../components/Button/Button.js';
-import { ProgressBar } from '../../components/ProgressBar/ProgressBar.js';
+import { DropdownMenu, type DropdownMenuItemConfig } from '../../components/primitives/DropdownMenu/DropdownMenu.js';
+import { ProgressMark } from '../../components/ProgressMark/ProgressMark.js';
+import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
+import { CreateAreaModal } from './CreateAreaModal.js';
 import { EmptyState } from '../../components/EmptyState/EmptyState.js';
 import { useCompletionLinger } from '../../hooks/useCompletionLinger.js';
 import { useViewSearch } from '../../hooks/useViewSearch.js';
@@ -26,23 +28,34 @@ export interface AreaViewProps {
   selectedTaskId?: string | null;
 }
 
-interface ProjectCardDroppableProps {
+/** The open task a project would take up next: the one due soonest, else the first in its list. */
+export function nextTaskOf(tasks: Task[]): Task | undefined {
+  const due = (t: Task) => (t.due_date ? `${t.due_date.slice(0, 10)} ${t.due_time ?? ''}` : '9999');
+  return [...tasks].sort((a, b) => due(a).localeCompare(due(b)) || a.sort_order - b.sort_order)[0];
+}
+
+interface ProjectTileProps {
   project: Project;
-  stats: { total: number; completed: number; percentage: number };
+  nextTitle?: string;
+  open: number;
+  percentage: number;
   areaId: string;
   onNavigate: (projectId: string) => void;
 }
 
-function ProjectCardDroppable({
+function ProjectTile({
   project,
-  stats,
+  nextTitle,
+  open,
+  percentage,
   areaId,
   onNavigate,
-}: ProjectCardDroppableProps): React.ReactElement {
+}: ProjectTileProps): React.ReactElement {
   const { setNodeRef, isOver } = useDroppable({
-    id: `project:${project.id}`,
+    // Its own name: the sidebar's row for this project is already `project:<id>`
+    id: `tile:project:${project.id}`,
     data: {
-      type: 'project',
+      type: 'project-tile',
       projectId: project.id,
       areaId,
     },
@@ -60,7 +73,7 @@ function ProjectCardDroppable({
           bucket: null,
         });
       } catch (err) {
-        console.error('[AreaView] Failed to drop task onto project card:', err);
+        console.error('[AreaView] Failed to drop task onto project tile:', err);
       }
     }
   };
@@ -68,46 +81,33 @@ function ProjectCardDroppable({
   return (
     <div
       ref={setNodeRef}
-      className={`${styles.projectCard} ${isOver ? styles.projectCardOver : ''}`}
+      className={`${styles.tile} ${isOver ? styles.tileOver : ''}`}
       onClick={() => onNavigate(project.id)}
       role="button"
       tabIndex={0}
+      aria-label={`${project.name}, ${open} open, ${percentage}% done`}
       onDragOver={(e) => {
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
       }}
       onDrop={handleDrop}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
           onNavigate(project.id);
         }
       }}
     >
-      <div className={styles.cardTop}>
-        <span className={styles.cardIcon}>{project.icon || '📁'}</span>
-        <div className={styles.cardInfo}>
-          <div className={styles.projectName} title={project.name}>
-            {project.name}
-          </div>
-          {project.description && (
-            <p className={styles.projectDescription}>{project.description}</p>
-          )}
-        </div>
-      </div>
-
-      <div className={styles.cardBottom}>
-        <div className={styles.cardProgressBar}>
-          <ProgressBar
-            progress={stats.percentage}
-            size="thin"
-            variant={stats.percentage >= 100 ? 'success' : 'primary'}
-            showLabel={false}
-          />
-        </div>
-        <span className={styles.cardStatsText}>
-          {stats.completed}/{stats.total} ({stats.percentage}%)
-        </span>
-      </div>
+      <span className={styles.tileName} title={project.name}>
+        {project.name}
+      </span>
+      <span className={styles.tileNext} title={nextTitle}>
+        {nextTitle}
+      </span>
+      <span className={styles.tileFoot}>
+        <ProgressMark progress={percentage} />
+        {open} open
+      </span>
     </div>
   );
 }
@@ -136,6 +136,8 @@ export function AreaView({
   );
 
   const [isCreateProjectOpen, setIsCreateProjectOpen] = useState(false);
+  const [isEditAreaOpen, setIsEditAreaOpen] = useState(false);
+  const areaCount = useAreaStore((state) => state.orderedAreaIds.length);
   const [isCompletedOpen, setIsCompletedOpen] = useState(false);
   const [focusedTaskId, setFocusedTaskId] = useState<string | null>(null);
   const [contextMenuTask, setContextMenuTask] = useState<Task | null>(null);
@@ -272,17 +274,17 @@ export function AreaView({
     [flattenedActiveItems]
   );
 
-  // Stats calculation for project cards
+  // What each project tile says: how many tasks are open, how far it is, and what comes next
   const projectStats = useMemo(() => {
     const allTasks = Object.values(tasksById).filter((t) => t.is_trashed === 0);
-    const stats: Record<string, { total: number; completed: number; percentage: number }> = {};
+    const stats: Record<string, { open: number; percentage: number; nextTitle?: string }> = {};
 
     for (const p of projects) {
       const pTasks = allTasks.filter((t) => t.project_id === p.id);
-      const total = pTasks.length;
       const completed = pTasks.filter((t) => t.is_completed === 1).length;
-      const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
-      stats[p.id] = { total, completed, percentage };
+      const percentage = pTasks.length > 0 ? Math.round((completed / pTasks.length) * 100) : 0;
+      const next = nextTaskOf(pTasks.filter((t) => t.is_completed === 0 && !t.parent_task_id));
+      stats[p.id] = { open: pTasks.length - completed, percentage, nextTitle: next?.title };
     }
     return stats;
   }, [projects, tasksById]);
@@ -299,6 +301,47 @@ export function AreaView({
       </div>
     );
   }
+
+  // As in the sidebar's right-click menu: only an empty area that is not the last one can go
+  const deleteBlockedBy =
+    areaCount <= 1
+      ? 'At least one area must always exist.'
+      : projects.length > 0 ||
+          Object.values(tasksById).some(
+            (t) => t.area_id === areaId && t.project_id === null && t.is_trashed === 0
+          )
+        ? "Move or delete this area's projects and loose tasks first."
+        : null;
+
+  const areaMenuItems: (DropdownMenuItemConfig | 'separator')[] = [
+    {
+      id: 'new-project',
+      label: 'New project',
+      icon: <ProjectMenuIcon name="plus" />,
+      onClick: () => setIsCreateProjectOpen(true),
+    },
+    {
+      id: 'edit-area',
+      label: 'Edit area',
+      icon: <ProjectMenuIcon name="edit" />,
+      onClick: () => setIsEditAreaOpen(true),
+    },
+    'separator',
+    {
+      id: 'delete-area',
+      label: 'Delete area',
+      icon: <ProjectMenuIcon name="trash" />,
+      danger: true,
+      disabled: deleteBlockedBy !== null,
+      onClick: async () => {
+        await useAreaStore.getState().deleteArea(areaId);
+        setActiveListId('smart_my_day');
+      },
+    },
+    ...(deleteBlockedBy
+      ? [{ id: 'delete-reason', label: deleteBlockedBy, heading: true }]
+      : []),
+  ];
 
   return (
     <ViewSearchContext.Provider value={search}>
@@ -322,15 +365,61 @@ export function AreaView({
                 if (target) onSelectTask?.(target);
               }}
             />
-            <Button
-              variant="ghost"
-              size="sm"
-              className={styles.newProjectHeaderBtn}
-              onClick={() => setIsCreateProjectOpen(true)}
-            >
-              + New Project
-            </Button>
+            <DropdownMenu
+              trigger={
+                <button type="button" className={styles.menuBtn} aria-label="Area options">
+                  <svg
+                    width="19"
+                    height="19"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="1" />
+                    <circle cx="19" cy="12" r="1" />
+                    <circle cx="5" cy="12" r="1" />
+                  </svg>
+                </button>
+              }
+              items={areaMenuItems}
+              align="end"
+              className={styles.areaMenu}
+            />
           </div>
+        </div>
+
+        {/* The area's projects, as small tiles above its tasks */}
+        <div className={styles.projects} role="group" aria-label="Projects">
+          {projects.map((p) => {
+            const stats = projectStats[p.id] ?? { open: 0, percentage: 0 };
+            return (
+              <ProjectTile
+                key={p.id}
+                project={p}
+                nextTitle={stats.nextTitle}
+                open={stats.open}
+                percentage={stats.percentage}
+                areaId={areaId}
+                onNavigate={(projectId) => {
+                  useProjectStore.getState().setSelectedProjectId(projectId);
+                  setActiveListId(`project:${projectId}`);
+                }}
+              />
+            );
+          })}
+
+          <button
+            type="button"
+            className={styles.addTile}
+            onClick={() => setIsCreateProjectOpen(true)}
+            aria-label="Create Project"
+          >
+            <ProjectMenuIcon name="plus" />
+          </button>
         </div>
 
         {/* Tasks Section (Directly at top level, no "Loose Tasks" header) */}
@@ -461,42 +550,11 @@ export function AreaView({
           )}
         </div>
 
-        {/* Projects Section (Placed below tasks) */}
-        <div className={styles.projectsSection}>
-          <div className={styles.sectionHeader}>
-            <h2 className={styles.sectionTitle}>Projects</h2>
-          </div>
-
-          <div className={styles.projectsGrid}>
-            {projects.map((p) => {
-              const stats = projectStats[p.id] ?? { total: 0, completed: 0, percentage: 0 };
-              return (
-                <ProjectCardDroppable
-                  key={p.id}
-                  project={p}
-                  stats={stats}
-                  areaId={areaId}
-                  onNavigate={(projectId) => {
-                    useProjectStore.getState().setSelectedProjectId(projectId);
-                    setActiveListId(`project:${projectId}`);
-                  }}
-                />
-              );
-            })}
-
-            <button
-              type="button"
-              className={styles.newProjectCard}
-              onClick={() => setIsCreateProjectOpen(true)}
-              aria-label="Create Project"
-            >
-              <span className={styles.newProjectIcon}>+</span>
-              <span className={styles.newProjectLabel}>Create Project</span>
-            </button>
-          </div>
-        </div>
-
         {/* Modals and Context Menus */}
+        {isEditAreaOpen && (
+          <CreateAreaModal open onOpenChange={setIsEditAreaOpen} areaToEdit={area} />
+        )}
+
         <CreateProjectModal
           open={isCreateProjectOpen}
           onOpenChange={setIsCreateProjectOpen}

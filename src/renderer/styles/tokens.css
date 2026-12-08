@@ -662,6 +662,13 @@
   --waiting-box-width: 285px;
   --waiting-field-height: 31px;
   --anytime-menu-width: 183px;
+  --area-menu-width: 240px;
+  --area-tile-width: 186px; /* A project's tile on its area */
+  --area-tile-height: 104px;
+  --area-tile-add-width: 44px; /* The dashed tile that makes a new project */
+  --area-tile-gap: 10px;
+  --area-tile-padding: 14px;
+  --area-tile-leading: 20px;
   --theme-mini-width: 132px;
   --theme-mini-height: 80px;
   --theme-mini-line: 5px;

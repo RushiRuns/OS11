@@ -308,11 +308,14 @@ describe('Phase 6 Views Search Integration', () => {
   });
 
   describe('AreaView search behavior', () => {
-    it('renders ViewSearch trigger immediately before + New Project button', () => {
+    it('renders ViewSearch trigger immediately before the area menu', () => {
       const html = renderToStaticMarkup(<AreaView areaId="area-1" />);
 
       expect(html).toContain('aria-label="Search Work Area"');
-      expect(html).toContain('+ New Project');
+      expect(html).toContain('aria-label="Area options"');
+      expect(html.indexOf('aria-label="Search Work Area"')).toBeLessThan(
+        html.indexOf('aria-label="Area options"')
+      );
       // Verify Projects section is rendered and loose tasks header is absent
       expect(html).toContain('Alpha Project');
       expect(html).toContain('Projects');

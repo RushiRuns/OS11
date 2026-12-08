@@ -206,16 +206,12 @@ describe('AreaView Design System & Component Integration', () => {
     expect(html).not.toContain('Loose tasks');
   });
 
-  it('renders project card with ProgressBar component and accessible attributes', () => {
+  it('renders a project tile with its name, open count and share done', () => {
     const html = renderToStaticMarkup(
       React.createElement(AreaView, { areaId: 'area-work' })
     );
     expect(html).toContain('Website Redesign');
-    expect(html).toContain('Q4 Redesign project');
-    // Design system ProgressBar renders role="progressbar" with aria values
-    expect(html).toContain('role="progressbar"');
-    expect(html).toContain('aria-valuenow="100"');
-    expect(html).toContain('1/1 (100%)');
+    expect(html).toContain('aria-label="Website Redesign, 0 open, 100% done"');
   });
 
   it('renders hierarchical subtask tree beneath parent loose task', () => {
@@ -233,12 +229,13 @@ describe('AreaView Design System & Component Integration', () => {
     expect(html).toContain('aria-label="New task trigger"');
   });
 
-  it('renders Projects section below tasks with + Create Project card button', () => {
+  it('renders the project tiles above the tasks, with a tile that creates a project', () => {
     const html = renderToStaticMarkup(
       React.createElement(AreaView, { areaId: 'area-work' })
     );
     expect(html).toContain('Projects');
     expect(html).toContain('Create Project');
+    expect(html.indexOf('Website Redesign')).toBeLessThan(html.indexOf('Parent loose task'));
     // Verifies no hardcoded inline font-size on the create project button
     expect(html).not.toContain('font-size:20px');
   });
