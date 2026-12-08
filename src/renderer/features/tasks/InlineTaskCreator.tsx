@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useTaskStore } from '../../stores/taskStore.js';
+import { useTagStore } from '../../stores/tagStore.js';
 import { playTaskCreateSound } from '../../utils/sound-effects.js';
 import { DatePicker } from '../../components/DatePicker/DatePicker.js';
 import { formatForDisplay, toISODateOnly } from '@shared/utils/date.js';
@@ -14,6 +15,8 @@ export interface InlineTaskCreatorProps {
   defaultBucket?: 'anytime' | 'someday' | null;
   defaultAreaId?: string | null;
   defaultProjectId?: string | null;
+  /** A tag the new task gets, for the creator on a tag screen */
+  defaultTagId?: string;
   customValue?: { groupId: string; sectionId: string } | null;
   initialOpen?: boolean;
   /** Set while something else takes the bar's place, such as the bar for picked tasks. */
@@ -66,6 +69,7 @@ export function InlineTaskCreator({
   defaultBucket,
   defaultAreaId,
   defaultProjectId,
+  defaultTagId,
   customValue,
   initialOpen = false,
   hideTrigger = false,
@@ -211,6 +215,10 @@ export function InlineTaskCreator({
         });
       }
 
+      if (created && defaultTagId) {
+        await useTagStore.getState().addTagToTask(created.id, defaultTagId);
+      }
+
       playTaskCreateSound();
       onTaskCreated?.(created);
       return created;
@@ -228,6 +236,7 @@ export function InlineTaskCreator({
     defaultProjectId,
     defaultAreaId,
     defaultBucket,
+    defaultTagId,
     dueDate,
     customValue,
     createTask,

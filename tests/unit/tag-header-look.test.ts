@@ -19,9 +19,9 @@ describe('The top of a tag', () => {
     expect(tsx).not.toContain('getTagShapeClass');
   });
 
-  it('shows the number of tasks under the title', () => {
-    expect(tsx).toContain('className={styles.subtitle}');
-    expect(tsx).toContain("{`${activeTasks.length} ${activeTasks.length === 1 ? 'task' : 'tasks'}`}");
+  it('shows the number of open and completed tasks under the title', () => {
+    expect(tsx).toContain("['open', 'Open', activeTasks.length]");
+    expect(tsx).toContain("['completed', 'Completed', completedTasks.length]");
   });
 
   it('has the list header\'s title size and the line under it', () => {

@@ -542,6 +542,61 @@
   font-weight: var(--weight-medium);
 }
 
+/* One line with columns, as on a tag screen */
+.columnRow {
+  align-items: center;
+  width: 100%;
+  min-height: var(--tag-row-height);
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+}
+
+.columnRow .rightControls {
+  align-self: center;
+  height: auto;
+  margin: 0 0 0 var(--task-glyph-gap);
+}
+
+.columnGlyphs {
+  flex: none;
+  margin-left: var(--task-glyph-gap);
+}
+
+.cell {
+  flex: none;
+  overflow: hidden;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cellPlace {
+  width: var(--tag-place-width);
+}
+
+.cellDue {
+  width: var(--tag-due-width);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.cellToday {
+  color: var(--card-time);
+}
+
+.cellOverdue {
+  color: var(--card-overdue);
+}
+
+@container (max-width: 640px) {
+  .cellPlace {
+    display: none;
+  }
+}
+
 /* High Contrast Mode */
 @media (prefers-contrast: more) {
   .taskCard {

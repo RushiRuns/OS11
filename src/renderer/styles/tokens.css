@@ -651,6 +651,10 @@
   --menu-reason-width: 232px;
   --notification-panel-width: 398px;
   --task-menu-width: 266px;
+  --tag-row-height: 42px;
+  --tag-head-indent: 30px; /* A row's checkbox and the space after it */
+  --tag-place-width: 140px;
+  --tag-due-width: 110px;
   --theme-mini-width: 132px;
   --theme-mini-height: 80px;
   --theme-mini-line: 5px;

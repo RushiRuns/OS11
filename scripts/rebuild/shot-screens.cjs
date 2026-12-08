@@ -227,6 +227,10 @@ async function run() {
         await see(task);
       });
     }
+    await screen('tag-completed', async () => {
+      await open('#work');
+      await main().getByRole('tab', { name: /^Completed/ }).click();
+    });
     // Finished tasks sit in a closed "Completed (n)" section.
     await screen('completed', async () => {
       await open('Completed');

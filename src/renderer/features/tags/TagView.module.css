@@ -1,7 +1,7 @@
 .tagViewContainer {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  height: calc(100% - var(--new-task-bar-height)); /* Ends above the "New task" bar */
   overflow: hidden;
   background: transparent;
 }
@@ -59,7 +59,7 @@
   padding: 0 var(--view-padding-x) var(--space-8);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  container-type: inline-size; /* "Area" and "List" give way when the list is narrow */
 }
 
 .emptyState {
@@ -105,44 +105,61 @@
   color: var(--text-secondary);
 }
 
-/* Collapsible Completed Section */
-.completedSection {
-  margin-top: 14px;
-}
-
-.completedHeader {
+/* "Open" and "Completed" under the tag's name */
+.tabs {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) 0;
-  color: var(--text-secondary);
-  font-size: 12px;
-  cursor: pointer;
-  user-select: none;
-  transition: color var(--transition-fast);
+  gap: var(--space-4);
+  margin-top: var(--space-1);
 }
 
-.completedHeader:hover {
+.tab {
+  padding: 0 0 var(--space-1);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  font-family: inherit;
+  font-size: var(--view-sub-size);
+  line-height: var(--view-sub-leading);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.tab[aria-selected='true'] {
+  border-bottom-color: var(--text-primary);
   color: var(--text-primary);
 }
 
-.completedCaret {
-  width: 12px;
-  height: 12px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 160ms var(--ease-out);
+.tabCount {
+  margin-left: var(--space-1);
+  color: var(--text-tertiary);
 }
 
-.completedCaretOpen {
-  transform: rotate(90deg);
-}
-
-.completedList {
+/* The names of the columns, level with the cells of a task row */
+.columnHead {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-top: var(--space-2);
+  flex-shrink: 0;
+  gap: var(--task-row-column-gap);
+  padding: var(--space-5) 0 var(--space-1) var(--tag-head-indent);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: var(--text-sm);
+  color: var(--text-tertiary);
 }
 
+.headTask {
+  flex: 1;
+}
+
+.headPlace {
+  width: var(--tag-place-width);
+}
+
+.headDue {
+  width: var(--tag-due-width);
+  text-align: right;
+}
+
+@container (max-width: 640px) {
+  .headPlace {
+    display: none;
+  }
+}

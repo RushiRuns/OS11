@@ -46,6 +46,8 @@ export interface TaskCardProps {
   parentTitle?: string;
   disableDrag?: boolean;
   exiting?: boolean;
+  /** Makes the row one line, with these places and the due date after the title */
+  columns?: { area: string | null; list: string | null };
 }
 
 const PRIORITY_LABELS: Record<number, string> = {
@@ -151,6 +153,7 @@ export const TaskCard = memo(function TaskCard({
   parentTitle,
   disableDrag = false,
   exiting = false,
+  columns,
 }: TaskCardProps): React.ReactElement {
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(task.title);
@@ -448,6 +451,55 @@ export const TaskCard = memo(function TaskCard({
 
   const priorityLabel = PRIORITY_LABELS[task.priority];
 
+  /** Goal and repeat marks: at the end of the second line, or beside the title in columns */
+  const statusGlyphs = useMemo(() => {
+    const trailingGlyphs: React.ReactNode[] = [];
+    if (linkedKeyResult) {
+      const tooltip = linkedObjective
+        ? `Goal: ${linkedObjective.title} › ${linkedKeyResult.title}`
+        : `Key Result: ${linkedKeyResult.title}`;
+      trailingGlyphs.push(
+        <span
+          key="goal-glyph"
+          className={styles.metaGlyphBtn}
+          role="button"
+          tabIndex={0}
+          onPointerDown={e => e.stopPropagation()}
+          onClick={e => {
+            e.stopPropagation();
+            useAppStore.getState().setActiveListId('view_goals');
+          }}
+          onKeyDown={e => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              e.stopPropagation();
+              useAppStore.getState().setActiveListId('view_goals');
+            }
+          }}
+          title={tooltip}
+          aria-label={tooltip}
+        >
+          <CardGlyph name="goal" />
+        </span>
+      );
+    }
+
+    if (task.recurrence_rule) {
+      trailingGlyphs.push(
+        <span
+          key="repeat-glyph"
+          className={styles.metaGlyph}
+          title={`Repeats: ${task.recurrence_rule}`}
+          aria-label={`Repeats: ${task.recurrence_rule}`}
+        >
+          <CardGlyph name="repeat" />
+        </span>
+      );
+    }
+
+    return trailingGlyphs;
+  }, [task.recurrence_rule, linkedKeyResult, linkedObjective]);
+
   const metadataSegments = useMemo(() => {
     const segments: React.ReactNode[] = [];
 
@@ -553,54 +605,10 @@ export const TaskCard = memo(function TaskCard({
     }
 
     // 5. Glyphs Group: Goal, Repeat
-    const trailingGlyphs: React.ReactNode[] = [];
-    if (linkedKeyResult) {
-      const tooltip = linkedObjective
-        ? `Goal: ${linkedObjective.title} › ${linkedKeyResult.title}`
-        : `Key Result: ${linkedKeyResult.title}`;
-      trailingGlyphs.push(
-        <span
-          key="goal-glyph"
-          className={styles.metaGlyphBtn}
-          role="button"
-          tabIndex={0}
-          onPointerDown={e => e.stopPropagation()}
-          onClick={e => {
-            e.stopPropagation();
-            useAppStore.getState().setActiveListId('view_goals');
-          }}
-          onKeyDown={e => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              e.stopPropagation();
-              useAppStore.getState().setActiveListId('view_goals');
-            }
-          }}
-          title={tooltip}
-          aria-label={tooltip}
-        >
-          <CardGlyph name="goal" />
-        </span>
-      );
-    }
-
-    if (task.recurrence_rule) {
-      trailingGlyphs.push(
-        <span
-          key="repeat-glyph"
-          className={styles.metaGlyph}
-          title={`Repeats: ${task.recurrence_rule}`}
-          aria-label={`Repeats: ${task.recurrence_rule}`}
-        >
-          <CardGlyph name="repeat" />
-        </span>
-      );
-    }
-
-    if (trailingGlyphs.length > 0) {
+    if (statusGlyphs.length > 0) {
       segments.push(
         <span key="trailing-glyphs" className={styles.metaGlyphsGroup}>
-          {trailingGlyphs}
+          {statusGlyphs}
         </span>
       );
     }
@@ -615,11 +623,88 @@ export const TaskCard = memo(function TaskCard({
     dueInfo,
     containerBadge,
     smartBadges,
-    linkedKeyResult,
-    linkedObjective,
+    statusGlyphs,
   ]);
 
   const cleanNotes = stripHtmlNotes(task.notes);
+
+  // Right edge: priority flag, star, details, fold arrow. In columns it sits beside the title.
+  const rowControls = (
+      <div className={styles.rightControls}>
+        {priorityLabel && (
+          <span
+            className={`${styles.priorityFlag} ${styles[`priorityFlag${task.priority}`]}`}
+            role="img"
+            title={priorityLabel}
+            aria-label={priorityLabel}
+          >
+            <CardGlyph name="flag" />
+          </span>
+        )}
+
+        <button
+          type="button"
+          className={`${styles.rightControlBtn} ${styles.starBtn} ${
+            task.is_starred === 1 ? styles.starBtnActive : ''
+          }`}
+          onPointerDown={e => e.stopPropagation()}
+          onKeyDown={keepPressKeys}
+          onClick={e => {
+            e.stopPropagation();
+            onToggleStar?.(task.id);
+          }}
+          title={task.is_starred === 1 ? 'Unstar task' : 'Star task'}
+          aria-label={task.is_starred === 1 ? 'Unstar task' : 'Star task'}
+        >
+          <CardGlyph name={task.is_starred === 1 ? 'star' : 'starOutline'} />
+        </button>
+
+        <button
+          type="button"
+          className={styles.rightControlBtn}
+          onPointerDown={e => e.stopPropagation()}
+          onKeyDown={keepPressKeys}
+          onClick={e => {
+            e.stopPropagation();
+            onOpenDetail?.(task);
+          }}
+          title="Open task details"
+          aria-label="Open task details"
+        >
+          <CardGlyph name="details" />
+        </button>
+
+        {hasSubtasks && (
+          <button
+            type="button"
+            className={`${styles.subtaskChevronBtn} ${isExpanded ? styles.subtaskChevronExpanded : ''}`}
+            onPointerDown={e => e.stopPropagation()}
+            onKeyDown={keepPressKeys}
+            onClick={e => {
+              e.stopPropagation();
+              onToggleExpand?.(task.id);
+            }}
+            aria-label={isExpanded ? 'Collapse subtasks' : 'Expand subtasks'}
+          >
+            <span className={styles.subtaskChevron}>
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </span>
+          </button>
+        )}
+      </div>
+  );
 
   return (
     <div
@@ -640,7 +725,7 @@ export const TaskCard = memo(function TaskCard({
         (isMultiSelectActive ? isMultiSelected : isSelected) ? styles.taskCardSelected : ''
       } ${isHoveredFromBlock ? styles.rowHighlightedFromBlock : ''} ${
         isSearchCursor ? styles.searchCursorRow : ''
-      }`}
+      } ${columns ? styles.columnRow : ''}`}
       aria-current={isSearchCursor ? 'true' : undefined}
       data-multiselect={isMultiSelectActive || isMultiSelected ? 'active' : 'inactive'}
       data-dragging={isDragging ? 'true' : 'false'}
@@ -822,10 +907,15 @@ export const TaskCard = memo(function TaskCard({
               </span>
             </button>
           )}
+
+          {columns && !isEditing && statusGlyphs.length > 0 && (
+            <span className={`${styles.metaGlyphsGroup} ${styles.columnGlyphs}`}>{statusGlyphs}</span>
+          )}
+          {columns && rowControls}
         </div>
 
         {/* Row 3: Unified Metadata Row: [Container] · [Smart Status] · [Scheduled Time] · [Due Date] · [Tags] · [Subtask Progress] */}
-        {metadataSegments.length > 0 && (
+        {!columns && metadataSegments.length > 0 && (
           <div className={styles.metadataRow}>
             {metadataSegments.map((segment, idx) => (
               <React.Fragment key={idx}>
@@ -841,81 +931,25 @@ export const TaskCard = memo(function TaskCard({
         )}
       </div>
 
-      {/* Right edge: priority flag, star, details, fold arrow */}
-      <div className={styles.rightControls}>
-        {priorityLabel && (
+      {columns ? (
+        <>
+          <span className={`${styles.cell} ${styles.cellPlace}`}>{columns.area ?? '—'}</span>
+          <span className={`${styles.cell} ${styles.cellPlace}`}>{columns.list ?? '—'}</span>
           <span
-            className={`${styles.priorityFlag} ${styles[`priorityFlag${task.priority}`]}`}
-            role="img"
-            title={priorityLabel}
-            aria-label={priorityLabel}
+            className={`${styles.cell} ${styles.cellDue} ${
+              dueInfo?.isOverdue
+                ? styles.cellOverdue
+                : dueInfo?.label.startsWith('Today')
+                  ? styles.cellToday
+                  : ''
+            }`}
           >
-            <CardGlyph name="flag" />
+            {dueInfo?.label ?? '—'}
           </span>
-        )}
-
-        <button
-          type="button"
-          className={`${styles.rightControlBtn} ${styles.starBtn} ${
-            task.is_starred === 1 ? styles.starBtnActive : ''
-          }`}
-          onPointerDown={e => e.stopPropagation()}
-          onKeyDown={keepPressKeys}
-          onClick={e => {
-            e.stopPropagation();
-            onToggleStar?.(task.id);
-          }}
-          title={task.is_starred === 1 ? 'Unstar task' : 'Star task'}
-          aria-label={task.is_starred === 1 ? 'Unstar task' : 'Star task'}
-        >
-          <CardGlyph name={task.is_starred === 1 ? 'star' : 'starOutline'} />
-        </button>
-
-        <button
-          type="button"
-          className={styles.rightControlBtn}
-          onPointerDown={e => e.stopPropagation()}
-          onKeyDown={keepPressKeys}
-          onClick={e => {
-            e.stopPropagation();
-            onOpenDetail?.(task);
-          }}
-          title="Open task details"
-          aria-label="Open task details"
-        >
-          <CardGlyph name="details" />
-        </button>
-
-        {hasSubtasks && (
-          <button
-            type="button"
-            className={`${styles.subtaskChevronBtn} ${isExpanded ? styles.subtaskChevronExpanded : ''}`}
-            onPointerDown={e => e.stopPropagation()}
-            onKeyDown={keepPressKeys}
-            onClick={e => {
-              e.stopPropagation();
-              onToggleExpand?.(task.id);
-            }}
-            aria-label={isExpanded ? 'Collapse subtasks' : 'Expand subtasks'}
-          >
-            <span className={styles.subtaskChevron}>
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <polyline points="9 18 15 12 9 6" />
-              </svg>
-            </span>
-          </button>
-        )}
-      </div>
+        </>
+      ) : (
+        rowControls
+      )}
 
       {isTagPickerOpen && (
         <TagPicker

@@ -12,6 +12,11 @@ import { useViewSearch } from '../../hooks/useViewSearch.js';
 import { ViewSearch } from '../search/ViewSearch.js';
 import { ViewSearchContext } from '../search/ViewSearchContext.js';
 import { SearchCollapse } from '../search/SearchCollapse.js';
+import { InlineTaskCreator } from '../tasks/InlineTaskCreator.js';
+import { useProjectStore } from '../../stores/projectStore.js';
+import { useAreaStore } from '../../stores/areaStore.js';
+import { useListStore } from '../../stores/listStore.js';
+import { useToday } from '../../hooks/useToday.js';
 import styles from './TagView.module.css';
 
 export interface TagViewProps {
@@ -26,10 +31,15 @@ export function TagView({
   selectedTaskId,
 }: TagViewProps): React.ReactElement {
   const { tagsById, loadTags } = useTagStore();
-  const { toggleComplete, toggleStar, updateTask, deleteTask, duplicateTask } = useTaskStore();
+  const { toggleComplete, toggleStar, updateTask, deleteTask, duplicateTask, tasksById } =
+    useTaskStore();
+  const projectsById = useProjectStore((state) => state.projectsById);
+  const areasById = useAreaStore((state) => state.areasById);
+  const listsById = useListStore((state) => state.listsById);
+  const today = useToday();
   const [tasks, setTasks] = useState<Task[]>([]);
   const { isLingering, isExiting, lingerVersion } = useCompletionLinger(tasks);
-  const [isCompletedOpen, setIsCompletedOpen] = useState(false);
+  const [tab, setTab] = useState<'open' | 'completed'>('open');
   const [focusedTaskId, setFocusedTaskId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -43,9 +53,6 @@ export function TagView({
     [tasks, isLingering, lingerVersion]
   );
 
-  const allActiveTaskIds = useMemo(() => activeTasks.map((t) => t.id), [activeTasks]);
-  const allCompletedTaskIds = useMemo(() => completedTasks.map((t) => t.id), [completedTasks]);
-
   // Context menu state
   const [contextMenuTask, setContextMenuTask] = useState<Task | null>(null);
   const [contextMenuPos, setContextMenuPos] = useState<TaskContextMenuPosition | null>(null);
@@ -53,7 +60,6 @@ export function TagView({
   const currentTag = tagsById[tagId];
 
   const fetchTasksForTag = useCallback(async () => {
-    setIsLoading(true);
     try {
       const result = await ipc.invoke<Task[]>(IPC.TAGS.GET_TASKS_FOR_TAG, tagId);
       setTasks(result || []);
@@ -64,10 +70,17 @@ export function TagView({
     }
   }, [tagId]);
 
+  // "Loading" only for another tag, so that a change does not blank the list
   useEffect(() => {
+    setIsLoading(true);
+    setTab('open');
     loadTags();
+  }, [tagId, loadTags]);
+
+  // Read again when a task changes elsewhere, such as in the task details
+  useEffect(() => {
     fetchTasksForTag();
-  }, [tagId, loadTags, fetchTasksForTag]);
+  }, [fetchTasksForTag, tasksById]);
 
   const handleContextMenu = (e: React.MouseEvent, task: Task) => {
     e.preventDefault();
@@ -75,37 +88,47 @@ export function TagView({
     setContextMenuPos({ x: e.clientX, y: e.clientY });
   };
 
+  /** A completed task is not in the store until it is put there, and the store changes only what it holds */
+  const keepInStore = (taskId: string) => {
+    const task = tasks.find((t) => t.id === taskId);
+    if (task && !useTaskStore.getState().tasksById[taskId]) {
+      useTaskStore.setState((state) => ({ tasksById: { ...state.tasksById, [taskId]: task } }));
+    }
+  };
+
   const handleToggleComplete = async (taskId: string) => {
+    keepInStore(taskId);
     await toggleComplete(taskId);
     fetchTasksForTag();
   };
 
   const handleToggleStar = async (taskId: string) => {
+    keepInStore(taskId);
     await toggleStar(taskId);
     fetchTasksForTag();
   };
 
   const handleUpdateTitle = async (taskId: string, newTitle: string) => {
+    keepInStore(taskId);
     await updateTask({ id: taskId, title: newTitle });
     fetchTasksForTag();
   };
 
-  // The menu's due date and priority. A completed task is not in the store until it is put there.
+  // The menu's due date and priority
   const handleMenuChange = async (changes: UpdateTaskPayload) => {
-    const task = tasks.find((t) => t.id === changes.id);
-    if (task && !useTaskStore.getState().tasksById[task.id]) {
-      useTaskStore.setState((state) => ({ tasksById: { ...state.tasksById, [task.id]: task } }));
-    }
+    keepInStore(changes.id);
     await updateTask(changes);
     fetchTasksForTag();
   };
 
   const handleDelete = async (taskId: string) => {
+    keepInStore(taskId);
     await deleteTask(taskId);
     fetchTasksForTag();
   };
 
   const handleDuplicate = async (taskId: string) => {
+    keepInStore(taskId);
     await duplicateTask(taskId);
     fetchTasksForTag();
   };
@@ -134,15 +157,30 @@ export function TagView({
     onOpenTaskDetail: handleOpenTaskDetail,
   });
 
-  const hasCompletedMatches = useMemo(() => {
-    return completedTasks.some((t) => search.results.get(t.id)?.isMatch);
-  }, [completedTasks, search.results]);
+  // A search looks through open and completed tasks alike
+  const shownTasks = search.isFiltering
+    ? searchTasks
+    : tab === 'open'
+      ? activeTasks
+      : completedTasks;
+  const shownTaskIds = shownTasks.map((t) => t.id);
 
-  const isCompletedSectionVisible = search.isFiltering
-    ? hasCompletedMatches
-    : completedTasks.length > 0;
-
-  const isCompletedExpanded = search.groupOpen('completed', isCompletedOpen, hasCompletedMatches);
+  /** The area, and the project or else the list the task is in */
+  const placeOf = (task: Task): { area: string | null; list: string | null } => {
+    const project = task.project_id ? projectsById[task.project_id] : undefined;
+    const areaId = task.area_id ?? project?.area_id;
+    const ownList =
+      task.list_id && task.list_id !== 'list_inbox' ? listsById[task.list_id]?.name : undefined;
+    let list: string | null = project?.name ?? ownList ?? null;
+    if (!list) {
+      if (task.my_day_date === today) list = 'My Day';
+      else if (task.bucket === 'anytime') list = 'Anytime';
+      else if (task.bucket === 'someday') list = 'Someday';
+      else if (task.list_id === 'list_inbox' && !areaId && !task.due_date && !task.waiting_since)
+        list = 'Inbox';
+    }
+    return { area: (areaId ? areasById[areaId]?.name : undefined) ?? null, list };
+  };
 
   return (
     <ViewSearchContext.Provider value={search}>
@@ -156,9 +194,25 @@ export function TagView({
               </span>
               {currentTag?.name ?? 'Tag'}
             </h1>
-            <span className={styles.subtitle}>
-              {`${activeTasks.length} ${activeTasks.length === 1 ? 'task' : 'tasks'}`}
-            </span>
+            <div className={styles.tabs} role="tablist" aria-label="Show tasks">
+              {(
+                [
+                  ['open', 'Open', activeTasks.length],
+                  ['completed', 'Completed', completedTasks.length],
+                ] as const
+              ).map(([id, label, count]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  className={styles.tab}
+                  aria-selected={tab === id}
+                  onClick={() => setTab(id)}
+                >
+                  {label} <span className={styles.tabCount}>{count}</span>
+                </button>
+              ))}
+            </div>
           </div>
           <div className={styles.headerControls}>
             <ViewSearch searchState={search} onOpenDetail={handleOpenTaskDetail} />
@@ -166,6 +220,7 @@ export function TagView({
         </header>
 
         <div className={styles.scrollArea}>
+          <InlineTaskCreator defaultTagId={tagId} onTaskCreated={() => fetchTasksForTag()} />
           {isLoading ? (
             <div className={styles.emptyState}>
               <span className={styles.emptyText}>Loading tasks...</span>
@@ -202,109 +257,41 @@ export function TagView({
                 in #{currentTag?.name ?? 'tag'}
               </div>
             </div>
+          ) : shownTasks.length === 0 ? (
+            <div className={styles.emptyState}>
+              <span className={styles.emptyText}>
+                {tab === 'open' ? 'No open tasks' : 'No completed tasks'}
+              </span>
+            </div>
           ) : (
             <>
-              {activeTasks.length > 0 && (
-                <div role="list" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  {activeTasks.map((task) => {
-                    const isVisible = search.isRowVisible(task.id);
-                    return (
-                      <SearchCollapse key={task.id} collapsed={!isVisible}>
-                        <TaskCard
-                          task={task}
-                          isSelected={task.id === selectedTaskId || task.id === focusedTaskId}
-                          allTaskIds={allActiveTaskIds}
-                          onSelect={(t) => setFocusedTaskId(t.id)}
-                          onOpenDetail={onSelectTask}
-                          onToggleComplete={handleToggleComplete}
-                          onToggleStar={handleToggleStar}
-                          onUpdateTitle={handleUpdateTitle}
-                          onDelete={handleDelete}
-                          onDuplicate={handleDuplicate}
-                          onContextMenu={handleContextMenu}
-                          exiting={isExiting(task.id)}
-                        />
-                      </SearchCollapse>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* Collapsible Completed Section */}
-              {isCompletedSectionVisible && (
-                <div className={styles.completedSection}>
-                  <div
-                    className={styles.completedHeader}
-                    role="button"
-                    tabIndex={0}
-                    aria-expanded={isCompletedExpanded}
-                    aria-label={`Completed tasks (${completedTasks.length})`}
-                    onClick={() => {
-                      if (search.isFiltering) {
-                        search.setGroupOverride('completed', !isCompletedExpanded);
-                      } else {
-                        setIsCompletedOpen((prev) => !prev);
-                      }
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        if (search.isFiltering) {
-                          search.setGroupOverride('completed', !isCompletedExpanded);
-                        } else {
-                          setIsCompletedOpen((prev) => !prev);
-                        }
-                      }
-                    }}
-                  >
-                    <span
-                      className={`${styles.completedCaret} ${
-                        isCompletedExpanded ? styles.completedCaretOpen : ''
-                      }`}
-                      aria-hidden="true"
-                    >
-                      <svg
-                        width="12"
-                        height="12"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <polyline points="9 18 15 12 9 6" />
-                      </svg>
-                    </span>
-                    <span>Completed ({completedTasks.length})</span>
-                  </div>
-
-                  {isCompletedExpanded && (
-                    <div className={styles.completedList} role="list" aria-label="Completed tasks">
-                      {completedTasks.map((task) => {
-                        const isVisible = search.isRowVisible(task.id);
-                        return (
-                          <SearchCollapse key={task.id} collapsed={!isVisible}>
-                            <TaskCard
-                              task={task}
-                              isSelected={task.id === selectedTaskId || task.id === focusedTaskId}
-                              allTaskIds={allCompletedTaskIds}
-                              onSelect={(t) => setFocusedTaskId(t.id)}
-                              onOpenDetail={onSelectTask}
-                              onToggleComplete={handleToggleComplete}
-                              onToggleStar={handleToggleStar}
-                              onUpdateTitle={handleUpdateTitle}
-                              onDelete={handleDelete}
-                              onDuplicate={handleDuplicate}
-                              onContextMenu={handleContextMenu}
-                            />
-                          </SearchCollapse>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
+              <div className={styles.columnHead} aria-hidden="true">
+                <span className={styles.headTask}>Task</span>
+                <span className={styles.headPlace}>Area</span>
+                <span className={styles.headPlace}>List</span>
+                <span className={styles.headDue}>Due date</span>
+              </div>
+              <div role="list" aria-label={`Tasks tagged ${tagName}`}>
+                {shownTasks.map((task) => (
+                  <SearchCollapse key={task.id} collapsed={!search.isRowVisible(task.id)}>
+                    <TaskCard
+                      task={task}
+                      columns={placeOf(task)}
+                      isSelected={task.id === selectedTaskId || task.id === focusedTaskId}
+                      allTaskIds={shownTaskIds}
+                      onSelect={(t) => setFocusedTaskId(t.id)}
+                      onOpenDetail={onSelectTask}
+                      onToggleComplete={handleToggleComplete}
+                      onToggleStar={handleToggleStar}
+                      onUpdateTitle={handleUpdateTitle}
+                      onDelete={handleDelete}
+                      onDuplicate={handleDuplicate}
+                      onContextMenu={handleContextMenu}
+                      exiting={isExiting(task.id)}
+                    />
+                  </SearchCollapse>
+                ))}
+              </div>
             </>
           )}
         </div>
