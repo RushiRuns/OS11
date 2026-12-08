@@ -574,6 +574,7 @@
   --goal-tab-height: 26px;
   --goal-tab-gap: 18px;
   --goal-menu-width: 212px;
+  --goal-period-width: 298px;       /* the list of periods */
   --goal-page-top: 26px;            /* above "Goals" on a goal's own page */
   --goal-why-width: 660px;
   --goal-why-height: 112px;         /* about five lines */

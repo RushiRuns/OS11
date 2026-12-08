@@ -45,6 +45,13 @@ const PATHS = {
   ),
   plus: <path d="M12 5v14M5 12h14" />,
   down: <path d="m6 9 6 6 6-6" />,
+  calendar: (
+    <>
+      <rect x="3" y="4" width="18" height="17" rx="2" />
+      <path d="M16 2v4M8 2v4M3 10h18" />
+    </>
+  ),
+  repeat: <path d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3" />,
   done: (
     <>
       <rect x="4" y="4" width="16" height="16" rx="3" />

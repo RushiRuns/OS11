@@ -1,9 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Dialog } from '../../components/primitives/Dialog/Dialog.js';
+import { Popover } from '../../components/Popover/Popover.js';
+import { ProgressMark } from '../../components/ProgressMark/ProgressMark.js';
+import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
 import { useOkrStore } from '../../stores/okrStore.js';
-import { currentQuarter } from '@shared/utils/okr.js';
+import { currentQuarter, daysInPeriod } from '@shared/utils/okr.js';
 import { useToday } from '../../hooks/useToday.js';
 import { PeriodSelector } from './PeriodSelector.js';
+import { periodChoice, quarterChoices } from './periodChoice.js';
 import type { Objective, ObjectivePeriodKind } from '@shared/types/index.js';
 import styles from './CreateGoalModal.module.css';
 
@@ -11,6 +15,20 @@ export interface CreateGoalModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated?: (objective: Objective) => void;
+}
+
+function dateProblem(start: string, end: string): string | null {
+  if (!start.trim() || !end.trim()) return 'Both start and end dates are required.';
+  if (end < start) return 'End date must be on or after the start date.';
+  return null;
+}
+
+/** Said only for a period that today is inside */
+function daysLeft(today: string, start: string, end: string): string | null {
+  if (today < start || today > end) return null;
+  const days = daysInPeriod(today, end) - 1;
+  if (days === 0) return 'Ends today';
+  return days === 1 ? '1 day left' : `${days} days left`;
 }
 
 export const CreateGoalModal: React.FC<CreateGoalModalProps> = ({
@@ -84,43 +102,90 @@ export const CreateGoalModal: React.FC<CreateGoalModalProps> = ({
     }
   };
 
+  const datesWrong = dateProblem(startDate, endDate);
+  const problem = datesWrong ?? error;
+  const choice = periodChoice(todayStr, startDate, endDate, periodKind);
+  const quarters = quarterChoices(todayStr);
+  const periodText = {
+    this_quarter: `This quarter · ${quarters.current.label}`,
+    next_quarter: `Next quarter · ${quarters.next.label}`,
+    custom: 'Custom dates',
+  }[choice];
+  const left = datesWrong ? null : daysLeft(todayStr, startDate, endDate);
+
   return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title="New goal"
-      description="Check in weekly. You can change this on the goal."
-    >
-      <form className={styles.modalForm} onSubmit={handleSubmit}>
-        <div className={styles.inputGroup}>
-          <label className={styles.label}>Title</label>
+    <Dialog open={open} onOpenChange={onOpenChange} title="New goal" bare>
+      <form className={styles.form} onSubmit={handleSubmit}>
+        <div className={styles.head}>
+          <span className={styles.tile} aria-hidden="true">
+            <ProgressMark progress={0} />
+          </span>
           <input
             type="text"
-            className={styles.textInput}
-            placeholder="e.g. Launch OS11 v1"
+            className={styles.nameInput}
+            aria-label="Goal title"
+            placeholder="Name the goal"
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              setError(null);
+            }}
             autoFocus
           />
         </div>
 
-        <div className={styles.inputGroup}>
-          <label className={styles.label}>Period</label>
-          <PeriodSelector
-            startDate={startDate}
-            endDate={endDate}
-            periodKind={periodKind}
-            onChange={(newStart, newEnd, newKind) => {
-              setStartDate(newStart);
-              setEndDate(newEnd);
-              setPeriodKind(newKind);
-            }}
-          />
+        <div className={styles.properties}>
+          <div className={styles.row}>
+            <span className={styles.rowLabel}>
+              <ProjectMenuIcon name="calendar" />
+              Period
+            </span>
+            <Popover
+              align="start"
+              variant="glass"
+              className={styles.periodMenu}
+              trigger={
+                <button type="button" className={styles.value} aria-label={`Period: ${periodText}`}>
+                  {periodText}
+                  <span className={styles.chevron}>
+                    <ProjectMenuIcon name="down" />
+                  </span>
+                </button>
+              }
+            >
+              <PeriodSelector
+                startDate={startDate}
+                endDate={endDate}
+                periodKind={periodKind}
+                error={datesWrong}
+                onChange={(newStart, newEnd, newKind) => {
+                  setStartDate(newStart);
+                  setEndDate(newEnd);
+                  setPeriodKind(newKind);
+                  setError(null);
+                }}
+              />
+            </Popover>
+            {left && <span className={styles.aside}>{left}</span>}
+          </div>
+
+          <div className={styles.row}>
+            <span className={styles.rowLabel}>
+              <ProjectMenuIcon name="repeat" />
+              Rhythm
+            </span>
+            <span className={styles.plain}>Check in weekly</span>
+            <span className={styles.aside}>You can change this on the goal</span>
+          </div>
         </div>
 
-        {error && <div className={styles.errorText}>{error}</div>}
-
-        <div className={styles.actions}>
+        <div className={styles.footer}>
+          <span
+            className={problem ? styles.problem : styles.hint}
+            role={error ? 'alert' : undefined}
+          >
+            {problem ?? 'Enter to create'}
+          </span>
           <button
             type="button"
             className={styles.cancelBtn}
@@ -129,7 +194,11 @@ export const CreateGoalModal: React.FC<CreateGoalModalProps> = ({
           >
             Cancel
           </button>
-          <button type="submit" className={styles.submitBtn} disabled={isSubmitting}>
+          <button
+            type="submit"
+            className={styles.submitBtn}
+            disabled={isSubmitting || Boolean(datesWrong)}
+          >
             {isSubmitting ? 'Creating...' : 'Create goal'}
           </button>
         </div>

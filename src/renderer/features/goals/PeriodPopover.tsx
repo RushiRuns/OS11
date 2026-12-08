@@ -154,18 +154,13 @@ export const PeriodPopover: React.FC<PeriodPopoverProps> = ({
             startDate={startDate}
             endDate={endDate}
             periodKind={periodKind}
+            error={errorMessage}
             onChange={(newStart, newEnd, newKind) => {
               setStartDate(newStart);
               setEndDate(newEnd);
               setPeriodKind(newKind);
             }}
           />
-
-          {errorMessage && (
-            <div className={styles.validationError} role="alert">
-              {errorMessage}
-            </div>
-          )}
 
           <div className={styles.popoverFooter}>
             <button

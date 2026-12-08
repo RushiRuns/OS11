@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
-import { currentQuarter, quarterRange } from '@shared/utils/okr.js';
 import { useToday } from '../../hooks/useToday.js';
+import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
+import { periodChoice, quarterChoices, type PeriodChoice } from './periodChoice.js';
 import type { ObjectivePeriodKind } from '@shared/types/index.js';
 import styles from './PeriodSelector.module.css';
 
@@ -9,6 +10,8 @@ export interface PeriodSelectorProps {
   endDate: string;
   periodKind: ObjectivePeriodKind;
   onChange: (start: string, end: string, kind: ObjectivePeriodKind) => void;
+  /** What is wrong with the dates, shown under them */
+  error?: string | null;
   className?: string;
 }
 
@@ -17,107 +20,68 @@ export const PeriodSelector: React.FC<PeriodSelectorProps> = ({
   endDate,
   periodKind,
   onChange,
+  error,
   className = '',
 }) => {
   const todayStr = useToday();
+  const { current, next } = useMemo(() => quarterChoices(todayStr), [todayStr]);
+  const choice = periodChoice(todayStr, startDate, endDate, periodKind);
 
-  const curQ = useMemo(() => currentQuarter(todayStr), [todayStr]);
-  const nextQ = useMemo(() => {
-    const nextQNum = ((curQ.quarter % 4) + 1) as 1 | 2 | 3 | 4;
-    const nextQYear = curQ.quarter === 4 ? curQ.year + 1 : curQ.year;
-    const range = quarterRange(nextQYear, nextQNum);
-    return {
-      quarter: nextQNum,
-      year: nextQYear,
-      label: `Q${nextQNum} ${nextQYear}`,
-      start: range.start,
-      end: range.end,
-    };
-  }, [curQ]);
+  const startIsWrong = Boolean(error) && !startDate;
+  const endIsWrong = Boolean(error) && !startIsWrong;
 
-  // Determine active segment tab
-  const activeTab: 'this_quarter' | 'next_quarter' | 'custom' = useMemo(() => {
-    if (periodKind === 'quarter') {
-      if (startDate === curQ.start && endDate === curQ.end) {
-        return 'this_quarter';
-      }
-      if (startDate === nextQ.start && endDate === nextQ.end) {
-        return 'next_quarter';
-      }
-    }
-    return 'custom';
-  }, [startDate, endDate, periodKind, curQ, nextQ]);
-
-  const handleSelectThisQuarter = () => {
-    onChange(curQ.start, curQ.end, 'quarter');
-  };
-
-  const handleSelectNextQuarter = () => {
-    onChange(nextQ.start, nextQ.end, 'quarter');
-  };
-
-  const handleSelectCustom = () => {
-    onChange(startDate, endDate, 'custom');
-  };
-
-  const handleStartDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newStart = e.target.value;
-    onChange(newStart, endDate, 'custom');
-  };
-
-  const handleEndDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newEnd = e.target.value;
-    onChange(startDate, newEnd, 'custom');
-  };
+  const row = (id: PeriodChoice, label: string, note: string | null, select: () => void) => (
+    <button type="button" className={styles.choice} aria-pressed={choice === id} onClick={select}>
+      <span className={styles.tick}>{choice === id && <ProjectMenuIcon name="check" />}</span>
+      <span className={styles.name}>{label}</span>
+      {note && <span className={styles.note}>{note}</span>}
+    </button>
+  );
 
   return (
     <div className={`${styles.periodControlWrapper} ${className}`.trim()}>
-      <div className={styles.segmentedControl} role="tablist" aria-label="Period selection">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'this_quarter'}
-          className={`${styles.segmentBtn} ${activeTab === 'this_quarter' ? styles.activeSegment : ''}`}
-          onClick={handleSelectThisQuarter}
-        >
-          This quarter ({curQ.label})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'next_quarter'}
-          className={`${styles.segmentBtn} ${activeTab === 'next_quarter' ? styles.activeSegment : ''}`}
-          onClick={handleSelectNextQuarter}
-        >
-          Next quarter ({nextQ.label})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'custom'}
-          className={`${styles.segmentBtn} ${activeTab === 'custom' ? styles.activeSegment : ''}`}
-          onClick={handleSelectCustom}
-        >
-          Custom
-        </button>
+      <div role="group" aria-label="Period selection">
+        {row('this_quarter', 'This quarter', current.label, () =>
+          onChange(current.start, current.end, 'quarter')
+        )}
+        {row('next_quarter', 'Next quarter', next.label, () =>
+          onChange(next.start, next.end, 'quarter')
+        )}
+        {row('custom', 'Custom dates', null, () => onChange(startDate, endDate, 'custom'))}
       </div>
 
-      <div className={styles.dateRow}>
-        <input
-          type="date"
-          className={styles.dateInput}
-          value={startDate}
-          onChange={handleStartDateChange}
-          aria-label="Start date"
-        />
-        <input
-          type="date"
-          className={styles.dateInput}
-          value={endDate}
-          onChange={handleEndDateChange}
-          aria-label="End date"
-        />
-      </div>
+      {choice === 'custom' && (
+        <div className={styles.dateRow}>
+          <label className={styles.dateField}>
+            Starts
+            <input
+              type="date"
+              className={styles.dateInput}
+              value={startDate}
+              onChange={(e) => onChange(e.target.value, endDate, 'custom')}
+              aria-label="Start date"
+              aria-invalid={startIsWrong}
+            />
+          </label>
+          <label className={styles.dateField}>
+            Ends
+            <input
+              type="date"
+              className={styles.dateInput}
+              value={endDate}
+              onChange={(e) => onChange(startDate, e.target.value, 'custom')}
+              aria-label="End date"
+              aria-invalid={endIsWrong}
+            />
+          </label>
+        </div>
+      )}
+
+      {error && (
+        <div className={styles.error} role="alert">
+          {error}
+        </div>
+      )}
     </div>
   );
 };

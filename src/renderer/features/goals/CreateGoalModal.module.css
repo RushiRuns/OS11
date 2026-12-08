@@ -1,151 +1,179 @@
-.modalForm {
+/* The New goal window */
+
+.form {
   display: flex;
   flex-direction: column;
+  min-height: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
   gap: var(--space-4);
-  padding: var(--space-2) 0;
+  padding: var(--dialog-padding) var(--space-16) var(--dialog-padding) var(--dialog-padding);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
-.inputGroup {
+.tile {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--project-tile-size);
+  height: var(--project-tile-size);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--menu-radius);
+}
+
+.tile svg {
+  width: var(--goal-mark-width);
+  height: var(--goal-mark-height);
+}
+
+.nameInput {
+  flex: 1;
+  min-width: 0;
+  height: var(--space-8);
+  padding: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--project-name-size);
+  font-weight: var(--weight-bold);
+}
+
+.nameInput::placeholder {
+  color: var(--text-placeholder);
+}
+
+.properties {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  padding: var(--space-2) var(--dialog-padding);
 }
 
-.label {
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  color: var(--text-secondary);
-}
-
-.textInput {
-  font-family: inherit;
-  height: 36px;
-  box-sizing: border-box;
-  background: var(--surface-base);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  padding: 0 var(--space-3);
-  font-size: var(--text-sm);
-  color: var(--text-primary);
-  outline: none;
-  transition: border-color var(--transition-fast);
-}
-
-.textInput:focus {
-  border-color: var(--accent);
-}
-
-.segmentedControl {
+.row {
   display: flex;
-  gap: var(--space-1);
-  padding: var(--space-0-5);
-  background: var(--surface-hover);
-  border-radius: var(--radius-sm);
-  width: fit-content;
+  align-items: center;
+  min-height: var(--space-10);
 }
 
-.segmentBtn {
-  font-family: inherit;
-  padding: var(--space-1) var(--space-3);
-  border: none;
+.rowLabel {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-3);
+  width: var(--project-label-width);
+  color: var(--text-secondary);
+  font-size: var(--text-base);
+}
+
+.value,
+.plain {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--menu-item-height);
+  padding: 0 var(--space-2);
+  color: var(--text-primary);
+  font-size: var(--text-base);
+}
+
+.value {
   background: transparent;
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  border-radius: var(--radius-xs);
+  border: none;
+  border-radius: var(--menu-item-radius);
   cursor: pointer;
-  transition: all var(--motion-fast) var(--ease-out);
 }
 
-.activeSegment {
-  background: var(--surface-base);
-  color: var(--text-primary);
-  box-shadow: var(--shadow-sm);
+.value:hover,
+.value[data-state='open'] {
+  background-color: var(--surface-hover);
 }
 
-.dateRow {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.dateInput {
-  font-family: inherit;
-  height: 36px;
-  box-sizing: border-box;
-  background: var(--surface-base);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  padding: 0 var(--space-3);
-  font-size: var(--text-xs);
-  color: var(--text-primary);
-  flex: 1;
-  outline: none;
-  transition: border-color var(--transition-fast);
-}
-
-.dateInput:focus {
-  border-color: var(--accent);
-}
-
-.dateRangePreview {
-  font-size: var(--text-xs);
+.chevron {
+  display: inline-flex;
   color: var(--text-tertiary);
-  margin-top: 2px;
 }
 
-.errorText {
-  font-size: var(--text-xs);
-  color: var(--color-danger);
+.aside {
+  padding-left: var(--space-2);
+  color: var(--text-tertiary);
+  font-size: var(--text-sm);
 }
 
-.actions {
+/* The menu opens outside the window, so it has to sit above it */
+.periodMenu {
+  z-index: calc(var(--z-modal) + 2);
+  width: var(--goal-period-width);
+  padding: var(--menu-padding);
+  background: var(--surface-overlay);
+  border: 1px solid var(--border-default);
+  border-radius: var(--menu-radius);
+  box-shadow: var(--shadow-popover-glass);
+}
+
+/* The ring belongs to the row you are on, not to the whole menu. Twice, to beat the app's rule */
+.periodMenu.periodMenu:focus-visible {
+  box-shadow: var(--shadow-popover-glass);
+}
+
+.footer {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
   gap: var(--space-2);
-  margin-top: var(--space-2);
-  padding-top: var(--space-3);
+  padding: var(--dialog-footer-padding-y) var(--dialog-footer-padding-x);
   border-top: 1px solid var(--border-subtle);
 }
 
-.cancelBtn {
-  font-family: inherit;
-  height: 36px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-  border-radius: var(--radius-sm);
-  padding: 0 var(--space-4);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-  transition: background var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out);
+.hint,
+.problem {
+  margin-right: auto;
+  font-size: var(--text-sm);
 }
 
-.cancelBtn:hover {
-  background: var(--surface-hover);
+.hint {
+  color: var(--text-tertiary);
+}
+
+.problem {
+  color: var(--color-danger);
+}
+
+.cancelBtn,
+.submitBtn {
+  flex-shrink: 0;
+  height: var(--dialog-button-height);
+  padding: 0 var(--dialog-button-padding);
+  border: none;
+  border-radius: var(--dialog-button-radius);
+  font-size: var(--text-base);
+  cursor: pointer;
+}
+
+.cancelBtn {
+  background: transparent;
   color: var(--text-primary);
+  font-weight: var(--weight-medium);
+}
+
+.cancelBtn:hover:not(:disabled) {
+  background-color: var(--surface-hover);
 }
 
 .submitBtn {
-  font-family: inherit;
-  height: 36px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--accent);
-  border: 1px solid var(--accent);
+  background-color: var(--accent-active);
   color: var(--text-on-accent);
-  border-radius: var(--radius-sm);
-  padding: 0 var(--space-4);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-  transition: background var(--motion-fast) var(--ease-out);
+  font-weight: var(--weight-semibold);
 }
 
-.submitBtn:hover {
-  background: var(--accent-hover);
+.submitBtn:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.submitBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
