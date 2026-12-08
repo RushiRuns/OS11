@@ -395,6 +395,14 @@
   --dialog-button-radius: 8px;
   --dialog-scrim: rgba(0, 0, 0, 0.28);
   --dialog-shadow: 0 24px 64px -20px rgba(0, 0, 0, 0.32), 0 4px 14px rgba(0, 0, 0, 0.08);
+  --dialog-wide: 540px;             /* the New project window */
+
+  /* New project window */
+  --project-tile-size: 52px;        /* the button that holds the project's icon */
+  --project-tile-icon: 26px;
+  --project-name-size: 22px;
+  --project-label-width: 132px;     /* where the values start */
+  --project-menu-width: 250px;
 
   /* List header */
   --view-padding-x: 34px; /* Where a list's title and checkboxes start */

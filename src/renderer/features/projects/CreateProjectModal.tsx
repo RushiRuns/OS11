@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Dialog } from '../../components/primitives/Dialog/Dialog.js';
+import { DropdownMenu } from '../../components/primitives/DropdownMenu/DropdownMenu.js';
+import type { DropdownMenuItemConfig } from '../../components/primitives/DropdownMenu/DropdownMenu.js';
+import { Popover } from '../../components/Popover/Popover.js';
 import { useProjectStore } from '../../stores/projectStore.js';
 import { useListStore } from '../../stores/listStore.js';
 import { useAreaStore } from '../../stores/areaStore.js';
@@ -9,6 +12,7 @@ import { KeyResultPickerPopover } from '../goals/KeyResultPickerPopover.js';
 import type { Project, ProjectViewMode } from '@shared/types/index.js';
 import { EmojiPicker } from '../../components/EmojiPicker/EmojiPicker.js';
 import { renderViewIcon, CheckIcon } from './ProjectViewIcons.js';
+import { ProjectMenuIcon } from './ProjectMenuIcons.js';
 import styles from './CreateProjectModal.module.css';
 
 interface CreateProjectModalProps {
@@ -39,6 +43,44 @@ const ALL_VIEWS: Array<{ id: ProjectViewMode; label: string }> = [
   { id: 'table', label: 'Table' },
 ];
 
+/** A property that has a row only once it is set, or added with "Add property" */
+type ExtraProperty = 'folder' | 'keyResult' | 'color' | 'someday';
+
+function PropertyRow({
+  icon,
+  label,
+  children,
+}: {
+  icon: React.ComponentProps<typeof ProjectMenuIcon>['name'];
+  label: string;
+  children: React.ReactNode;
+}): React.ReactElement {
+  return (
+    <div className={styles.row}>
+      <span className={styles.rowLabel}>
+        <ProjectMenuIcon name={icon} />
+        {label}
+      </span>
+      <div className={styles.rowValue}>{children}</div>
+    </div>
+  );
+}
+
+/** The quiet button that shows a value and opens its choices */
+const ValueButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement>>(
+  ({ children, ...props }, ref) => (
+    <button ref={ref} type="button" className={styles.value} {...props}>
+      <span className={styles.valueText}>{children}</span>
+      <span className={styles.chevron}>
+        <ProjectMenuIcon name="down" />
+      </span>
+    </button>
+  )
+);
+ValueButton.displayName = 'ValueButton';
+
+const tick = (on: boolean): React.ReactNode => (on ? <ProjectMenuIcon name="check" /> : null);
+
 export function CreateProjectModal({
   open,
   onOpenChange,
@@ -67,6 +109,7 @@ export function CreateProjectModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCreatingFolder, setIsCreatingFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
+  const [extras, setExtras] = useState<ExtraProperty[]>([]);
 
   const keyResultsById = useOkrStore((s) => s.keyResultsById);
   const objectivesById = useOkrStore((s) => s.objectivesById);
@@ -90,7 +133,14 @@ export function CreateProjectModal({
       setGroupId(projectToEdit.group_id ?? '');
       setAreaId(projectToEdit.area_id ?? orderedAreaIds[0] ?? 'area_default');
       setKeyResultId(projectToEdit.key_result_id ?? null);
-      setIsSomeday(projectToEdit.is_someday === 1 || projectToEdit.status === 'parked');
+      const parked = projectToEdit.is_someday === 1 || projectToEdit.status === 'parked';
+      setIsSomeday(parked);
+      const set: ExtraProperty[] = [];
+      if (projectToEdit.group_id) set.push('folder');
+      if (projectToEdit.key_result_id) set.push('keyResult');
+      if (projectToEdit.color && projectToEdit.color !== PRESET_COLORS[0]) set.push('color');
+      if (parked) set.push('someday');
+      setExtras(set);
       setShowEmojiPicker(false);
       setIsSubmitting(false);
       setIsCreatingFolder(false);
@@ -106,6 +156,7 @@ export function CreateProjectModal({
       setAreaId(initialAreaId ?? orderedAreaIds[0] ?? 'area_default');
       setKeyResultId(null);
       setIsSomeday(false);
+      setExtras(initialGroupId ? ['folder'] : []);
       setShowEmojiPicker(false);
       setIsSubmitting(false);
       setIsCreatingFolder(false);
@@ -140,14 +191,6 @@ export function CreateProjectModal({
       }
     } else {
       setSelectedViews([...selectedViews, viewId]);
-    }
-  };
-
-  const handleSelectOrSetDefault = (viewId: ProjectViewMode) => {
-    if (!selectedViews.includes(viewId)) {
-      setSelectedViews([...selectedViews, viewId]);
-    } else {
-      setDefaultView(viewId);
     }
   };
 
@@ -198,260 +241,315 @@ export function CreateProjectModal({
     }
   };
 
+  const area = areasById[areaId];
+  const keyResult = keyResultId ? keyResultsById[keyResultId] : undefined;
+  const objective = keyResult ? objectivesById[keyResult.objective_id] : undefined;
+  const viewNames = ALL_VIEWS.filter((v) => selectedViews.includes(v.id))
+    .map((v) => v.label)
+    .join(', ');
+
+  const areaItems: DropdownMenuItemConfig[] = orderedAreaIds.map((id) => ({
+    id,
+    label: areasById[id]?.name ?? id,
+    icon: areasById[id]?.icon || '📁',
+    note: tick(id === areaId),
+    onClick: () => setAreaId(id),
+  }));
+
+  const folderItems: DropdownMenuItemConfig[] = [
+    { id: 'no-folder', label: 'No folder', note: tick(!groupId), onClick: () => setGroupId('') },
+    ...orderedGroupIds.map((id) => ({
+      id,
+      label: listGroupsById[id]?.name ?? id,
+      note: tick(id === groupId),
+      onClick: () => setGroupId(id),
+    })),
+  ];
+
+  const addExtra = (property: ExtraProperty) => setExtras((current) => [...current, property]);
+  const addItems: DropdownMenuItemConfig[] = [];
+  if (!extras.includes('folder')) {
+    addItems.push({
+      id: 'folder',
+      label: 'Folder',
+      icon: <ProjectMenuIcon name="folder" />,
+      note: 'No folder',
+      onClick: () => addExtra('folder'),
+    });
+  }
+  if (!extras.includes('keyResult')) {
+    addItems.push({
+      id: 'keyResult',
+      label: 'Key result (goal)',
+      icon: <ProjectMenuIcon name="target" />,
+      note: 'None',
+      onClick: () => addExtra('keyResult'),
+    });
+  }
+  if (!extras.includes('color')) {
+    addItems.push({
+      id: 'color',
+      label: 'Colour',
+      icon: <ProjectMenuIcon name="colour" />,
+      note: 'Blue',
+      onClick: () => addExtra('color'),
+    });
+  }
+  if (isSomedayEnabled && !extras.includes('someday')) {
+    addItems.push({
+      id: 'someday',
+      label: 'Park in Someday',
+      icon: <ProjectMenuIcon name="someday" />,
+      note: 'On hold',
+      onClick: () => {
+        addExtra('someday');
+        setIsSomeday(true);
+      },
+    });
+  }
+
   return (
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title={projectToEdit ? 'Edit Project' : 'Create Project'}
-      description={projectToEdit ? 'Update project details, appearance, and default view.' : 'Create a new structured project with sections, milestones, and views.'}
+      title={projectToEdit ? 'Edit project' : 'New project'}
+      bare
     >
       <form onSubmit={handleSubmit} className={styles.form}>
-        <div className={styles.fieldGroup}>
-          <label className={styles.label}>Project Name</label>
-          <div className={styles.inputRow}>
-            <div style={{ position: 'relative' }}>
-              <button
-                type="button"
-                className={styles.emojiSelectButton}
-                onClick={() => setShowEmojiPicker((v) => !v)}
-                title="Choose icon"
-              >
-                {icon}
-              </button>
-              {showEmojiPicker && (
-                <EmojiPicker
-                  selectedEmoji={icon}
-                  onSelect={(selected) => {
-                    setIcon(selected);
-                    setShowEmojiPicker(false);
-                  }}
-                  onClose={() => setShowEmojiPicker(false)}
-                />
-              )}
-            </div>
+        <div className={styles.head}>
+          <div className={styles.iconWrap}>
+            <button
+              type="button"
+              className={styles.iconButton}
+              onClick={() => setShowEmojiPicker((v) => !v)}
+              title="Choose icon"
+              aria-label="Choose icon"
+            >
+              {icon}
+            </button>
+            {showEmojiPicker && (
+              <EmojiPicker
+                selectedEmoji={icon}
+                onSelect={(selected) => {
+                  setIcon(selected);
+                  setShowEmojiPicker(false);
+                }}
+                onClose={() => setShowEmojiPicker(false)}
+              />
+            )}
+          </div>
+          <div className={styles.headText}>
             <input
               type="text"
-              className={styles.textInput}
-              placeholder="e.g. Website Redesign, Mobile App v2..."
+              className={styles.nameInput}
+              aria-label="Project name"
+              placeholder="Project name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               autoFocus
               required
             />
+            <input
+              type="text"
+              className={styles.descriptionInput}
+              aria-label="Description"
+              placeholder="Add a description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
           </div>
         </div>
 
-        {/* Group / Folder */}
-        <div className={styles.fieldGroup}>
-          <div className={styles.labelRow}>
-            <label className={styles.label}>Folder / Group (Optional)</label>
-            {!isCreatingFolder && (
-              <button
-                type="button"
-                className={styles.inlineActionBtn}
-                onClick={() => setIsCreatingFolder(true)}
-              >
-                + New Folder
-              </button>
-            )}
-          </div>
-          {isCreatingFolder ? (
-            <div className={styles.inlineFolderCreate}>
-              <input
-                type="text"
-                className={styles.textInput}
-                placeholder="Folder name..."
-                value={newFolderName}
-                onChange={(e) => setNewFolderName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleQuickCreateFolder(e);
-                  } else if (e.key === 'Escape') {
-                    e.preventDefault();
-                    setIsCreatingFolder(false);
-                  }
-                }}
-                autoFocus
+        <div className={styles.properties}>
+          {orderedAreaIds.length >= 2 && (
+            <PropertyRow icon="area" label="Area">
+              <DropdownMenu
+                align="start"
+                className={styles.menu}
+                items={areaItems}
+                trigger={
+                  <ValueButton aria-label={`Area: ${area?.name ?? 'none'}`}>
+                    {area?.icon || '📁'} {area?.name ?? 'Choose an area'}
+                  </ValueButton>
+                }
               />
-              <button
-                type="button"
-                className={styles.inlineConfirmBtn}
-                onClick={handleQuickCreateFolder}
-                disabled={!newFolderName.trim()}
-              >
-                Add
-              </button>
-              <button
-                type="button"
-                className={styles.inlineCancelBtn}
-                onClick={() => setIsCreatingFolder(false)}
-              >
-                Cancel
-              </button>
-            </div>
-          ) : (
-            <select
-              className={styles.selectInput}
-              value={groupId}
-              onChange={(e) => setGroupId(e.target.value)}
+            </PropertyRow>
+          )}
+
+          <PropertyRow icon="group" label="Views">
+            <Popover
+              align="start"
+              variant="glass"
+              className={styles.viewsMenu}
+              trigger={<ValueButton aria-label={`Views: ${viewNames}`}>{viewNames}</ValueButton>}
             >
-              <option value="">No folder (Root)</option>
-              {orderedGroupIds.map((id) => (
-                <option key={id} value={id}>
-                  📁 {listGroupsById[id]?.name ?? id}
-                </option>
-              ))}
-            </select>
+              <div role="group" aria-label="Available project views">
+                {ALL_VIEWS.map((v) => {
+                  const isSelected = selectedViews.includes(v.id);
+                  const isDefault = defaultView === v.id;
+                  const isOnlySelected = isSelected && selectedViews.length === 1;
+
+                  return (
+                    <div key={v.id} className={styles.viewRow}>
+                      <button
+                        type="button"
+                        className={styles.viewToggle}
+                        onClick={() => handleToggleViewSelection(v.id)}
+                        disabled={isOnlySelected}
+                        title={isOnlySelected ? 'At least one view must be enabled' : undefined}
+                        aria-pressed={isSelected}
+                      >
+                        <span className={styles.viewTick}>{isSelected && <CheckIcon size={13} />}</span>
+                        <span className={styles.viewIcon}>{renderViewIcon(v.id, 15)}</span>
+                        <span>{v.label}</span>
+                      </button>
+                      {isSelected &&
+                        (isDefault ? (
+                          <span className={styles.viewDefault}>Default</span>
+                        ) : (
+                          <button
+                            type="button"
+                            className={styles.makeDefault}
+                            onClick={() => setDefaultView(v.id)}
+                            aria-label={`Make ${v.label} the default view`}
+                          >
+                            Make default
+                          </button>
+                        ))}
+                    </div>
+                  );
+                })}
+              </div>
+            </Popover>
+          </PropertyRow>
+
+          {extras.includes('folder') && (
+            <PropertyRow icon="folder" label="Folder">
+              {isCreatingFolder ? (
+                <>
+                  <input
+                    type="text"
+                    className={styles.folderInput}
+                    aria-label="Folder name"
+                    placeholder="Folder name"
+                    value={newFolderName}
+                    onChange={(e) => setNewFolderName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleQuickCreateFolder(e);
+                      } else if (e.key === 'Escape') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setIsCreatingFolder(false);
+                      }
+                    }}
+                    autoFocus
+                  />
+                  <button
+                    type="button"
+                    className={styles.textButton}
+                    onClick={handleQuickCreateFolder}
+                    disabled={!newFolderName.trim()}
+                  >
+                    Add
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.textButton}
+                    onClick={() => setIsCreatingFolder(false)}
+                  >
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <>
+                  <DropdownMenu
+                    align="start"
+                    className={styles.menu}
+                    items={folderItems}
+                    trigger={
+                      <ValueButton aria-label={`Folder: ${listGroupsById[groupId]?.name ?? 'No folder'}`}>
+                        {listGroupsById[groupId]?.name ?? 'No folder'}
+                      </ValueButton>
+                    }
+                  />
+                  <button
+                    type="button"
+                    className={styles.textButton}
+                    onClick={() => setIsCreatingFolder(true)}
+                  >
+                    New folder
+                  </button>
+                </>
+              )}
+            </PropertyRow>
+          )}
+
+          {extras.includes('keyResult') && (
+            <PropertyRow icon="target" label="Key result">
+              <KeyResultPickerPopover
+                value={keyResultId}
+                onChange={setKeyResultId}
+                trigger={
+                  <ValueButton>
+                    {keyResult
+                      ? `${objective?.title ? objective.title + ' › ' : ''}${keyResult.title}`
+                      : 'None'}
+                  </ValueButton>
+                }
+              />
+            </PropertyRow>
+          )}
+
+          {extras.includes('color') && (
+            <PropertyRow icon="colour" label="Colour">
+              <div className={styles.swatches}>
+                {PRESET_COLORS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    className={`${styles.swatch} ${color === c ? styles.swatchActive : ''}`}
+                    style={{ backgroundColor: c }}
+                    onClick={() => setColor(c)}
+                    aria-label={`Color ${c}`}
+                    aria-pressed={color === c}
+                  />
+                ))}
+              </div>
+            </PropertyRow>
+          )}
+
+          {isSomedayEnabled && extras.includes('someday') && (
+            <PropertyRow icon="someday" label="Someday">
+              <label className={styles.checkRow}>
+                <input
+                  type="checkbox"
+                  checked={isSomeday}
+                  onChange={(e) => setIsSomeday(e.target.checked)}
+                />
+                Parked: on hold, hidden from active focus
+              </label>
+            </PropertyRow>
+          )}
+
+          {addItems.length > 0 && (
+            <DropdownMenu
+              align="start"
+              className={styles.menu}
+              items={addItems}
+              trigger={
+                <button type="button" className={styles.addButton}>
+                  <ProjectMenuIcon name="plus" />
+                  Add property
+                </button>
+              }
+            />
           )}
         </div>
 
-        {orderedAreaIds.length >= 2 && (
-          <div className={styles.fieldGroup}>
-            <label className={styles.label}>Area</label>
-            <select
-              className={styles.selectInput}
-              value={areaId}
-              onChange={(e) => setAreaId(e.target.value)}
-            >
-              {orderedAreaIds.map((id) => (
-                <option key={id} value={id}>
-                  {areasById[id]?.icon || '📁'} {areasById[id]?.name ?? id}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        <div className={styles.fieldGroup}>
-          <label className={styles.label}>Key Result (Goal)</label>
-          <KeyResultPickerPopover
-            value={keyResultId}
-            onChange={setKeyResultId}
-            trigger={
-              <button
-                type="button"
-                className={styles.selectInput}
-                style={{
-                  textAlign: 'left',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  cursor: 'pointer',
-                }}
-              >
-                <span>
-                  {keyResultId && keyResultsById[keyResultId]
-                    ? `${objectivesById[keyResultsById[keyResultId].objective_id]?.title ? objectivesById[keyResultsById[keyResultId].objective_id].title + ' › ' : ''}${keyResultsById[keyResultId].title}`
-                    : 'None (No Key Result)'}
-                </span>
-                <span style={{ opacity: 0.5 }}>▾</span>
-              </button>
-            }
-          />
-        </div>
-
-        <div className={styles.fieldGroup}>
-          <label className={styles.label}>Color</label>
-          <div className={styles.colorSwatches}>
-            {PRESET_COLORS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                className={`${styles.colorSwatch} ${color === c ? styles.colorSwatchActive : ''}`}
-                style={{ backgroundColor: c }}
-                onClick={() => setColor(c)}
-                aria-label={`Color ${c}`}
-              />
-            ))}
-          </div>
-        </div>
-
-        <div className={styles.fieldGroup}>
-          <div className={styles.labelRow}>
-            <label className={styles.label}>Views</label>
-            <span className={styles.viewsHint}>Tap checkbox to toggle. Tap label to set default.</span>
-          </div>
-          <div className={styles.viewChips} role="group" aria-label="Available project views">
-            {ALL_VIEWS.map((v) => {
-              const isSelected = selectedViews.includes(v.id);
-              const isDefault = defaultView === v.id;
-              const isOnlySelected = isSelected && selectedViews.length === 1;
-
-              return (
-                <div
-                  key={v.id}
-                  className={`${styles.viewChip} ${isSelected ? styles.viewChipActive : ''}`}
-                >
-                  <button
-                    type="button"
-                    className={`${styles.viewChipCheckbox} ${
-                      isSelected ? styles.viewChipCheckboxActive : ''
-                    } ${isOnlySelected ? styles.viewChipCheckboxDisabled : ''}`}
-                    onClick={() => handleToggleViewSelection(v.id)}
-                    disabled={isOnlySelected}
-                    title={
-                      isOnlySelected
-                        ? 'At least one view must be enabled'
-                        : isSelected
-                        ? `Remove ${v.label} view`
-                        : `Enable ${v.label} view`
-                    }
-                    aria-label={`Toggle ${v.label} view`}
-                    aria-pressed={isSelected}
-                  >
-                    {isSelected && <CheckIcon size={11} />}
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.viewChipMain}
-                    onClick={() => handleSelectOrSetDefault(v.id)}
-                    title={
-                      isSelected
-                        ? isDefault
-                          ? `${v.label} is the default view`
-                          : `Click to set ${v.label} as default view`
-                        : `Enable ${v.label} view`
-                    }
-                  >
-                    <span className={styles.viewChipIcon}>{renderViewIcon(v.id, 14)}</span>
-                    <span className={styles.viewChipLabel}>{v.label}</span>
-                    {isDefault && <span className={styles.defaultBadge}>Default</span>}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className={styles.fieldGroup}>
-          <label className={styles.label}>Description (Optional)</label>
-          <input
-            type="text"
-            className={styles.textInput}
-            placeholder="Brief description of the project..."
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-          />
-        </div>
-
-        {isSomedayEnabled && (
-          <div className={styles.fieldGroup}>
-            <label className={styles.checkboxRow}>
-              <input
-                type="checkbox"
-                className={styles.checkboxInput}
-                checked={isSomeday}
-                onChange={(e) => setIsSomeday(e.target.checked)}
-              />
-              <span className={styles.checkboxLabel}>
-                Park project in Someday / Maybe (on hold, hidden from active focus)
-              </span>
-            </label>
-          </div>
-        )}
-
-        <div className={styles.actions}>
+        <div className={styles.footer}>
+          <span className={styles.hint}>{projectToEdit ? 'Enter to save' : 'Enter to create'}</span>
           <button
             type="button"
             className={styles.cancelBtn}
@@ -467,7 +565,7 @@ export function CreateProjectModal({
           >
             {isSubmitting
               ? projectToEdit ? 'Saving...' : 'Creating...'
-              : projectToEdit ? 'Save Changes' : 'Create Project'}
+              : projectToEdit ? 'Save changes' : 'Create project'}
           </button>
         </div>
       </form>

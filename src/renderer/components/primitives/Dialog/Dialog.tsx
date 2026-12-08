@@ -10,6 +10,8 @@ interface DialogProps {
   children: React.ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** The window draws its own header and footer: no padding, and the title is only read out */
+  bare?: boolean;
 }
 
 export function Dialog({
@@ -19,6 +21,7 @@ export function Dialog({
   children,
   open,
   onOpenChange,
+  bare = false,
 }: DialogProps): React.ReactElement {
   const portalContainer = getRadixPortalContainer();
 
@@ -27,8 +30,13 @@ export function Dialog({
       {trigger && <RadixDialog.Trigger asChild>{trigger}</RadixDialog.Trigger>}
       <RadixDialog.Portal container={portalContainer}>
         <RadixDialog.Overlay className={styles.overlay} />
-        <RadixDialog.Content className={styles.content}>
-          <RadixDialog.Title className={styles.title}>{title}</RadixDialog.Title>
+        <RadixDialog.Content
+          className={bare ? `${styles.content} ${styles.bare}` : styles.content}
+          {...(bare ? { 'aria-describedby': undefined } : {})}
+        >
+          <RadixDialog.Title className={bare ? styles.hiddenTitle : styles.title}>
+            {title}
+          </RadixDialog.Title>
           {description && (
             <RadixDialog.Description className={styles.description}>
               {description}

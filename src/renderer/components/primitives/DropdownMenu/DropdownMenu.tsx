@@ -7,6 +7,8 @@ export interface DropdownMenuItemConfig {
   id: string;
   label: string;
   icon?: React.ReactNode;
+  /** Shown at the right end of the row */
+  note?: React.ReactNode;
   danger?: boolean;
   disabled?: boolean;
   onClick?: () => void;
@@ -20,6 +22,7 @@ interface DropdownMenuProps {
   align?: 'start' | 'center' | 'end';
   side?: 'top' | 'right' | 'bottom' | 'left';
   compact?: boolean;
+  className?: string;
 }
 
 export function DropdownMenu({
@@ -30,6 +33,7 @@ export function DropdownMenu({
   align = 'end',
   side = 'bottom',
   compact = false,
+  className,
 }: DropdownMenuProps): React.ReactElement {
   const portalContainer = getRadixPortalContainer();
 
@@ -38,7 +42,7 @@ export function DropdownMenu({
       <RadixDropdownMenu.Trigger asChild>{trigger}</RadixDropdownMenu.Trigger>
       <RadixDropdownMenu.Portal container={portalContainer}>
         <RadixDropdownMenu.Content
-          className={styles.content}
+          className={className ? `${styles.content} ${className}` : styles.content}
           align={align}
           side={side}
           sideOffset={4}
@@ -61,6 +65,7 @@ export function DropdownMenu({
               >
                 {item.icon && <span>{item.icon}</span>}
                 <span>{item.label}</span>
+                {item.note && <span className={styles.note}>{item.note}</span>}
               </RadixDropdownMenu.Item>
             );
           })}

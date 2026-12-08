@@ -54,6 +54,14 @@
   color: var(--text-secondary);
 }
 
+.note {
+  display: inline-flex;
+  margin-left: auto;
+  padding-left: var(--space-4);
+  color: var(--text-tertiary);
+  font-size: var(--text-sm);
+}
+
 .itemDanger,
 .itemDanger svg {
   color: var(--color-danger);

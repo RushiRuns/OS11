@@ -30,6 +30,21 @@ const PATHS = {
   tools: <path d="M14.5 6a4.5 4.5 0 0 0-5 6L3 18.5l2.5 2.5 6.5-6.5a4.5 4.5 0 0 0 6-5l-3 3-3.5-3.5z" />,
   chevron: <path d="m9 6 6 6-6 6" />,
   check: <path d="m5 12 5 5 9-10" />,
+  area: <path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5" />,
+  target: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="4" />
+    </>
+  ),
+  colour: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 3v9h9" />
+    </>
+  ),
+  plus: <path d="M12 5v14M5 12h14" />,
+  down: <path d="m6 9 6 6 6-6" />,
 };
 
 export function ProjectMenuIcon({ name }: { name: keyof typeof PATHS }): React.ReactElement {
