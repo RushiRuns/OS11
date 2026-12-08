@@ -643,9 +643,27 @@ async function run() {
       await win.getByRole('button', { name: 'Create goal' }).click();
       await win.getByText('Goal title is required.').waitFor();
     });
-    await screen('pomodoro', async () => {
+    async function pomodoro() {
       await menu('Pomodoro');
-      await see('Pomodoro Focus Timer');
+      await see('Start focus');
+    }
+    await screen('pomodoro', pomodoro);
+    await screen('pomodoro-running', async () => {
+      await pomodoro();
+      await win.getByRole('button', { name: 'Choose a task' }).click();
+      await win.getByRole('option').first().click();
+      await win.getByRole('button', { name: 'Start focus' }).click();
+      await see('Pause');
+    });
+    await screen('pomodoro-choose', async () => {
+      await pomodoro();
+      await win.getByRole('button', { name: 'Choose a task' }).click();
+      await win.getByRole('option').first().waitFor();
+    });
+    await screen('pomodoro-settings', async () => {
+      await pomodoro();
+      await win.getByRole('button', { name: 'Timer settings' }).click();
+      await win.getByText('Intervals before a long break').waitFor();
     });
     await screen('dashboard', async () => {
       await menu('Dashboard');

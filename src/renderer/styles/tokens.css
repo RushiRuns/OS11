@@ -605,6 +605,19 @@
   --goal-switch-height: 20px;
   --goal-picker-width: 360px;
 
+  /* Pomodoro */
+  --pomodoro-top: 50px;             /* from the line under the header to "Focus" */
+  --pomodoro-tomato-width: 194px;
+  --pomodoro-small-width: 26px;     /* one interval of the cycle */
+  --pomodoro-tiny-width: 14px;
+  --pomodoro-time-size: calc(var(--text-base) * 4.5);
+  --pomodoro-field-width: 360px;
+  --pomodoro-field-height: 40px;
+  --pomodoro-button-width: 160px;
+  --pomodoro-button-height: 42px;
+  --pomodoro-list-height: 240px;    /* the task list scrolls past this */
+  --pomodoro-settings-width: 328px;
+
   /* ----------------------------------------------------------
      MOTION
      All transitions in the app use one of these.

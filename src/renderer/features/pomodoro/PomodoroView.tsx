@@ -1,88 +1,184 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { DndContext, useDroppable, type DragEndEvent } from '@dnd-kit/core';
 import { usePomodoroStore } from '../../stores/pomodoroStore.js';
 import { useTaskStore } from '../../stores/taskStore.js';
 import { playPomodoroSound } from '../../utils/audio.js';
 import { invoke } from '../../services/ipc.js';
 import { IPC } from '../../../shared/ipc-channels.js';
-import type { PomodoroStats, PomodoroSound } from '../../../shared/types/index.js';
+import type { PomodoroStats, PomodoroSound, PomodoroType } from '../../../shared/types/index.js';
+import { Popover } from '../../components/Popover/Popover.js';
+import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
+import { Tomato } from './Tomato.js';
+import { TaskPicker } from './TaskPicker.js';
 import styles from './PomodoroView.module.css';
 
-interface TimerCardInnerProps {
-  linkedTaskId: string | null;
-  onLinkTask: (taskId: string | null) => void;
-  onDragEndTask: (taskId: string) => void;
+const KIND: Record<PomodoroType, string> = {
+  work: 'Focus',
+  short_break: 'Short break',
+  long_break: 'Long break',
+};
+
+const minutes = (values: number[]) => values.map((v) => ({ value: v, label: `${v} minutes` }));
+
+const FOCUS_LENGTHS = minutes([15, 20, 25, 30, 45, 50, 60]);
+const SHORT_BREAKS = minutes([3, 5, 10]);
+const LONG_BREAKS = minutes([10, 15, 20, 30]);
+const CYCLE_LENGTHS = [2, 3, 4, 5].map((v) => ({ value: v, label: String(v) }));
+const SOUNDS: { value: PomodoroSound; label: string }[] = [
+  { value: 'chime', label: 'Chime' },
+  { value: 'bell', label: 'Bell' },
+  { value: 'digital', label: 'Digital' },
+  { value: 'calm', label: 'Calm' },
+  { value: 'none', label: 'No sound' },
+];
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+function ToolIcon({ children }: { children: React.ReactNode }): React.ReactElement {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
 }
 
-function TimerCardInner({
-  linkedTaskId,
-  onLinkTask,
-  onDragEndTask,
-}: TimerCardInnerProps): React.ReactElement {
-  const { isOver, setNodeRef } = useDroppable({
-    id: 'pomodoro-card-drop',
-  });
+interface ChoiceProps<T extends string | number> {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (value: T) => void;
+}
 
-  const {
-    activeSession,
-    sessionCount,
-    settings,
-    startSession,
-    pauseSession,
-    resumeSession,
-    skipSession,
-    resetTimer,
-  } = usePomodoroStore();
+function Choice<T extends string | number>({
+  label,
+  value,
+  options,
+  onChange,
+}: ChoiceProps<T>): React.ReactElement {
+  return (
+    <span className={styles.choice}>
+      <select
+        className={styles.select}
+        aria-label={label}
+        value={value}
+        onChange={(e) => {
+          const picked = options.find((o) => String(o.value) === e.target.value);
+          if (picked) onChange(picked.value);
+        }}
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      <ProjectMenuIcon name="down" />
+    </span>
+  );
+}
 
-  const tasksById = useTaskStore((state) => state.tasksById);
-  const linkedTask = linkedTaskId ? tasksById[linkedTaskId] : null;
+function TimerSettings(): React.ReactElement {
+  const { settings, updateSettings } = usePomodoroStore();
 
-  // Compute remaining time & progress
-  const duration = activeSession
-    ? activeSession.durationSeconds
-    : settings.workMinutes * 60;
-  const elapsed = activeSession ? activeSession.elapsedSeconds : 0;
-  const remaining = Math.max(0, duration - elapsed);
-  const minutes = Math.floor(remaining / 60);
-  const seconds = remaining % 60;
-  const timeFormatted = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+  return (
+    <>
+      <p className={styles.settingsHeading}>Timer settings</p>
+      <div className={styles.settingsRow}>
+        <span>Focus</span>
+        <Choice
+          label="Focus"
+          value={settings.workMinutes}
+          options={FOCUS_LENGTHS}
+          onChange={(workMinutes) => updateSettings({ workMinutes })}
+        />
+      </div>
+      <div className={styles.settingsRow}>
+        <span>Short break</span>
+        <Choice
+          label="Short break"
+          value={settings.breakMinutes}
+          options={SHORT_BREAKS}
+          onChange={(breakMinutes) => updateSettings({ breakMinutes })}
+        />
+      </div>
+      <div className={styles.settingsRow}>
+        <span>Long break</span>
+        <Choice
+          label="Long break"
+          value={settings.longBreakMinutes}
+          options={LONG_BREAKS}
+          onChange={(longBreakMinutes) => updateSettings({ longBreakMinutes })}
+        />
+      </div>
+      <div className={styles.settingsRow}>
+        <span>Intervals before a long break</span>
+        <Choice
+          label="Intervals before a long break"
+          value={settings.sessionsBeforeLongBreak}
+          options={CYCLE_LENGTHS}
+          onChange={(sessionsBeforeLongBreak) => updateSettings({ sessionsBeforeLongBreak })}
+        />
+      </div>
+      <div className={styles.settingsRow}>
+        <span>Sound</span>
+        <span className={styles.soundControls}>
+          <Choice
+            label="Sound"
+            value={settings.soundAlert}
+            options={SOUNDS}
+            onChange={(soundAlert) => updateSettings({ soundAlert })}
+          />
+          <button
+            type="button"
+            className={styles.playSound}
+            onClick={() => playPomodoroSound(settings.soundAlert)}
+            aria-label="Play the sound"
+            title="Play the sound"
+          >
+            <ProjectMenuIcon name="play" />
+          </button>
+        </span>
+      </div>
+      <label className={styles.settingsRow}>
+        <span>Start breaks and focus automatically</span>
+        <input
+          type="checkbox"
+          role="switch"
+          className={styles.switch}
+          checked={settings.autoStart}
+          onChange={(e) => updateSettings({ autoStart: e.target.checked })}
+        />
+      </label>
+    </>
+  );
+}
 
-  const progress = duration > 0 ? (duration - elapsed) / duration : 0;
-  const radius = 100;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference * (1 - progress);
+/** The whole timer takes a dropped task. */
+function DropZone({
+  onDropTask,
+  children,
+}: {
+  onDropTask: (taskId: string) => void;
+  children: React.ReactNode;
+}): React.ReactElement {
+  const { isOver, setNodeRef } = useDroppable({ id: 'pomodoro-card-drop' });
 
-  const sessionType = activeSession?.type ?? 'work';
-  const isPaused = activeSession?.isPaused ?? false;
-  const isRunning = activeSession !== null && !isPaused;
-
-  const strokeColor =
-    sessionType === 'work'
-      ? '#ef4444'
-      : sessionType === 'short_break'
-        ? '#10b981'
-        : '#3b82f6';
-
-  const badgeClass =
-    sessionType === 'work'
-      ? styles.badgeWork
-      : sessionType === 'short_break'
-        ? styles.badgeBreak
-        : styles.badgeLongBreak;
-
-  const badgeLabel =
-    sessionType === 'work'
-      ? 'Focus Session'
-      : sessionType === 'short_break'
-        ? 'Short Break'
-        : 'Long Break';
-
-  // Handle native HTML5 drag and drop as well
+  // Native HTML5 drag and drop as well
   const handleNativeDrop = (e: React.DragEvent) => {
     e.preventDefault();
     const taskId = e.dataTransfer.getData('text/plain');
-    if (taskId && tasksById[taskId]) {
-      onDragEndTask(taskId);
+    if (taskId && useTaskStore.getState().tasksById[taskId]) {
+      onDropTask(taskId);
     }
   };
 
@@ -91,167 +187,14 @@ function TimerCardInner({
     e.dataTransfer.dropEffect = 'link';
   };
 
-  const incompleteTasks = useMemo(() => {
-    return Object.values(tasksById).filter((t) => !t.completed_at);
-  }, [tasksById]);
-
   return (
     <div
       ref={setNodeRef}
-      className={`${styles.timerCard} ${isOver ? styles.timerCardDroppable : ''}`}
+      className={`${styles.timer} ${isOver ? styles.timerOver : ''}`}
       onDrop={handleNativeDrop}
       onDragOver={handleNativeDragOver}
     >
-      {/* Session type badge */}
-      <div className={`${styles.sessionTypeBadge} ${badgeClass}`}>
-        <span>{sessionType === 'work' ? '🍅' : '☕'}</span>
-        <span>{badgeLabel}</span>
-      </div>
-
-      {/* Circular Progress Ring */}
-      <div className={styles.ringContainer}>
-        <svg className={styles.svgRing} viewBox="0 0 240 240">
-          <circle
-            className={styles.circleBackground}
-            cx="120"
-            cy="120"
-            r={radius}
-          />
-          <circle
-            className={styles.circleProgress}
-            cx="120"
-            cy="120"
-            r={radius}
-            stroke={strokeColor}
-            strokeDasharray={circumference}
-            strokeDashoffset={strokeDashoffset}
-          />
-        </svg>
-
-        <div className={styles.timeDisplay}>
-          <span className={styles.timeText}>{timeFormatted}</span>
-          {/* Cycle dots: filled for completed sessions in current cycle */}
-          <div className={styles.cycleDots} title={`Session ${sessionCount} of ${settings.sessionsBeforeLongBreak} in cycle`}>
-            {Array.from({ length: settings.sessionsBeforeLongBreak }).map((_, i) => (
-              <span
-                key={i}
-                className={`${styles.dot} ${i < sessionCount ? styles.dotFilled : ''}`}
-              />
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Linked Task Box or Picker */}
-      {linkedTask ? (
-        <div className={styles.linkedTaskBox}>
-          <div className={styles.taskInfo}>
-            <span>🎯</span>
-            <span className={styles.taskTitle}>{linkedTask.title}</span>
-            {linkedTask.pomodoro_count > 0 && (
-              <span style={{ color: '#ef4444', fontWeight: 600 }}>
-                🍅 ×{linkedTask.pomodoro_count}
-              </span>
-            )}
-          </div>
-          <button
-            type="button"
-            className={styles.unlinkBtn}
-            onClick={() => onLinkTask(null)}
-            title="Unlink task"
-          >
-            ✕ Unlink
-          </button>
-        </div>
-      ) : (
-        <div className={styles.linkedTaskBox}>
-          <div className={styles.taskInfo} style={{ width: '100%' }}>
-            <span style={{ color: 'var(--text-tertiary)' }}>🎯 Link Task:</span>
-            <select
-              className={styles.settingsInput}
-              style={{ flex: 1, textOverflow: 'ellipsis' }}
-              value=""
-              onChange={(e) => {
-                if (e.target.value) {
-                  onLinkTask(e.target.value);
-                }
-              }}
-            >
-              <option value="">Select task or drop here...</option>
-              {incompleteTasks.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.title}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      )}
-
-      {/* Primary Timer Controls */}
-      <div className={styles.controls}>
-        {!activeSession ? (
-          <button
-            type="button"
-            className={`${styles.mainBtn} ${styles.btnStart}`}
-            onClick={() => startSession(linkedTaskId, 'work')}
-          >
-            ▶ Start Focus
-          </button>
-        ) : isRunning ? (
-          <>
-            <button
-              type="button"
-              className={`${styles.mainBtn} ${styles.btnPause}`}
-              onClick={pauseSession}
-            >
-              ⏸ Pause
-            </button>
-            <button
-              type="button"
-              className={styles.secondaryBtn}
-              onClick={skipSession}
-              title="Skip interval"
-            >
-              ⏭ Skip
-            </button>
-            <button
-              type="button"
-              className={styles.secondaryBtn}
-              onClick={resetTimer}
-              title="Stop & Reset"
-            >
-              ⏹ Reset
-            </button>
-          </>
-        ) : (
-          <>
-            <button
-              type="button"
-              className={`${styles.mainBtn} ${styles.btnResume}`}
-              onClick={resumeSession}
-            >
-              ▶ Resume
-            </button>
-            <button
-              type="button"
-              className={styles.secondaryBtn}
-              onClick={skipSession}
-              title="Skip interval"
-            >
-              ⏭ Skip
-            </button>
-            <button
-              type="button"
-              className={styles.secondaryBtn}
-              onClick={resetTimer}
-              title="Stop & Reset"
-            >
-              ⏹ Reset
-            </button>
-          </>
-        )}
-      </div>
+      {children}
     </div>
   );
 }
@@ -259,16 +202,24 @@ function TimerCardInner({
 export function PomodoroView(): React.ReactElement {
   const {
     activeSession,
+    sessionCount,
     settings,
     isFocusMode,
     isMiniWindowOpen,
+    startSession,
+    pauseSession,
+    resumeSession,
+    skipSession,
+    resetTimer,
     linkTask,
-    updateSettings,
     toggleFocusMode,
     toggleMiniWindow,
   } = usePomodoroStore();
+  const tasksById = useTaskStore((state) => state.tasksById);
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  // The task chosen before a timer exists to hold it
+  const [chosenTaskId, setChosenTaskId] = useState<string | null>(null);
   const [stats, setStats] = useState<PomodoroStats>({
     totalSessions: 0,
     totalMinutes: 0,
@@ -292,184 +243,169 @@ export function PomodoroView(): React.ReactElement {
     loadStats();
   }, [activeSession?.id]);
 
+  const chosen = chosenTaskId ? tasksById[chosenTaskId] : undefined;
+  const openChoice = chosen && !chosen.completed_at && !chosen.is_trashed ? chosen.id : null;
+  const taskId = activeSession ? activeSession.taskId : openChoice;
+  const taskTitle = taskId
+    ? (tasksById[taskId]?.title ?? activeSession?.taskTitle ?? null)
+    : null;
+
+  const chooseTask = (id: string | null) => {
+    setChosenTaskId(id);
+    linkTask(id);
+  };
+
   const handleDndDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (over && over.id === 'pomodoro-card-drop') {
-      const taskId = String(active.id);
-      linkTask(taskId);
+      chooseTask(String(active.id));
     }
   };
 
-  const handleLinkTask = (taskId: string | null) => {
-    linkTask(taskId);
-  };
+  // Time left, and how much of the tomato it has filled
+  const type = activeSession?.type ?? 'work';
+  const duration = activeSession ? activeSession.durationSeconds : settings.workMinutes * 60;
+  const elapsed = activeSession ? activeSession.elapsedSeconds : 0;
+  const remaining = Math.max(0, duration - elapsed);
+  const time = `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
+  const share = duration > 0 ? elapsed / duration : 0;
+  const isRunning = activeSession !== null && !activeSession.isPaused;
+
+  // Where this interval stands in the cycle
+  const length = settings.sessionsBeforeLongBreak;
+  const done =
+    type === 'long_break' ? length : Math.min(sessionCount, type === 'work' ? length - 1 : length);
+  const cycleText =
+    type === 'work'
+      ? `Interval ${done + 1} of ${length} · ${done + 1 >= length ? 'long' : 'short'} break next`
+      : type === 'short_break'
+        ? `Interval ${done} of ${length} done · focus next`
+        : `All ${length} intervals done · focus next`;
+
+  const intervalsToday = stats.completed_count ?? stats.totalSessions;
+  const minutesToday = stats.totalMinutes ?? Math.round((stats.total_seconds ?? 0) / 60);
 
   return (
     <DndContext onDragEnd={handleDndDragEnd}>
-      <div className={styles.container}>
-        {/* Top Header & Quick Actions */}
+      <div className={styles.page}>
         <header className={styles.header}>
-          <div className={styles.titleWrap}>
-            <h1 className={styles.title}>Pomodoro Focus Timer</h1>
+          <div className={styles.titleColumn}>
+            <h1 className={styles.title}>Pomodoro</h1>
             <p className={styles.subtitle}>
-              Interval deep work blocks, cycle tracking, and distraction-free execution
+              {plural(intervalsToday, 'interval')} · {plural(minutesToday, 'minute')} of focus today
             </p>
           </div>
 
-          <div className={styles.topActions}>
+          <div className={styles.tools}>
             <button
               type="button"
-              className={`${styles.iconBtn} ${isFocusMode ? styles.iconBtnActive : ''}`}
+              className={`${styles.tool} ${isFocusMode ? styles.toolOn : ''}`}
               onClick={() => toggleFocusMode()}
-              title="Full-screen Focus Mode (Ctrl+Shift+F)"
+              aria-label="Focus mode"
+              aria-pressed={isFocusMode}
+              title="Focus mode (Ctrl+Shift+F)"
             >
-              🎯 {isFocusMode ? 'Exit Focus' : 'Focus Mode'}
+              <ToolIcon>
+                <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" />
+                <circle cx="12" cy="12" r="3" />
+              </ToolIcon>
             </button>
 
             <button
               type="button"
-              className={`${styles.iconBtn} ${isMiniWindowOpen ? styles.iconBtnActive : ''}`}
+              className={`${styles.tool} ${isMiniWindowOpen ? styles.toolOn : ''}`}
               onClick={() => toggleMiniWindow()}
-              title="Toggle floating mini timer window"
+              aria-label="Mini window"
+              aria-pressed={isMiniWindowOpen}
+              title="Mini window"
             >
-              🗖 Mini Window
+              <ToolIcon>
+                <rect x="3.5" y="5" width="17" height="14" rx="2.5" />
+                <rect x="12" y="12" width="5" height="4" rx="1" />
+              </ToolIcon>
             </button>
 
-            <button
-              type="button"
-              className={`${styles.iconBtn} ${isSettingsOpen ? styles.iconBtnActive : ''}`}
-              onClick={() => setIsSettingsOpen((prev) => !prev)}
-              title="Configure Pomodoro durations & alert sounds"
+            <Popover
+              open={isSettingsOpen}
+              onOpenChange={setIsSettingsOpen}
+              align="end"
+              sideOffset={16}
+              showArrow={false}
+              className={styles.settingsPanel}
+              trigger={
+                <button
+                  type="button"
+                  className={`${styles.tool} ${isSettingsOpen ? styles.toolOn : ''}`}
+                  aria-label="Timer settings"
+                  title="Timer settings"
+                >
+                  <ToolIcon>
+                    <path d="M6 4v8M6 16v4M12 4v3M12 11v9M18 4v10M18 18v2M3.5 12h5M9.5 11h5M15.5 14h5" />
+                  </ToolIcon>
+                </button>
+              }
             >
-              ⚙️ Settings
-            </button>
+              <TimerSettings />
+            </Popover>
           </div>
         </header>
 
-        {/* Center Timer Card */}
-        <TimerCardInner
-          linkedTaskId={activeSession?.taskId ?? null}
-          onLinkTask={handleLinkTask}
-          onDragEndTask={handleLinkTask}
-        />
+        <DropZone onDropTask={chooseTask}>
+          <p className={styles.kind}>{KIND[type]}</p>
+          <Tomato share={share} className={styles.tomatoLarge} />
+          <div className={styles.time} role="timer">
+            {time}
+          </div>
 
-        {/* Settings Drawer */}
-        {isSettingsOpen && (
-          <div className={styles.settingsDrawer}>
-            <div className={styles.settingsRow}>
-              <span className={styles.settingsLabel}>Focus Duration</span>
-              <select
-                className={styles.settingsInput}
-                value={settings.workMinutes}
-                onChange={(e) => updateSettings({ workMinutes: Number(e.target.value) })}
+          <div className={styles.cycle}>
+            <span className={styles.cycleMarks}>
+              {Array.from({ length }, (_, i) => {
+                const current = type === 'work' && i === done;
+                return (
+                  <Tomato
+                    key={i}
+                    share={i < done ? 1 : current ? share : 0}
+                    faded={i >= done && !(current && share > 0)}
+                    className={styles.tomatoSmall}
+                  />
+                );
+              })}
+            </span>
+            <span className={styles.cycleText}>{cycleText}</span>
+          </div>
+
+          <TaskPicker taskId={taskId} title={taskTitle} onChoose={chooseTask} />
+
+          <div className={styles.controls}>
+            {!activeSession ? (
+              <button
+                type="button"
+                className={styles.mainButton}
+                onClick={() => startSession(taskId, 'work')}
               >
-                <option value={15}>15 minutes</option>
-                <option value={20}>20 minutes</option>
-                <option value={25}>25 minutes (Default)</option>
-                <option value={30}>30 minutes</option>
-                <option value={45}>45 minutes</option>
-                <option value={50}>50 minutes</option>
-                <option value={60}>60 minutes</option>
-              </select>
-            </div>
-
-            <div className={styles.settingsRow}>
-              <span className={styles.settingsLabel}>Short Break</span>
-              <select
-                className={styles.settingsInput}
-                value={settings.breakMinutes}
-                onChange={(e) => updateSettings({ breakMinutes: Number(e.target.value) })}
-              >
-                <option value={3}>3 minutes</option>
-                <option value={5}>5 minutes (Default)</option>
-                <option value={10}>10 minutes</option>
-              </select>
-            </div>
-
-            <div className={styles.settingsRow}>
-              <span className={styles.settingsLabel}>Long Break</span>
-              <select
-                className={styles.settingsInput}
-                value={settings.longBreakMinutes}
-                onChange={(e) => updateSettings({ longBreakMinutes: Number(e.target.value) })}
-              >
-                <option value={10}>10 minutes</option>
-                <option value={15}>15 minutes (Default)</option>
-                <option value={20}>20 minutes</option>
-                <option value={30}>30 minutes</option>
-              </select>
-            </div>
-
-            <div className={styles.settingsRow}>
-              <span className={styles.settingsLabel}>Cycle Length</span>
-              <select
-                className={styles.settingsInput}
-                value={settings.sessionsBeforeLongBreak}
-                onChange={(e) =>
-                  updateSettings({ sessionsBeforeLongBreak: Number(e.target.value) })
-                }
-              >
-                <option value={2}>2 sessions</option>
-                <option value={3}>3 sessions</option>
-                <option value={4}>4 sessions (Default)</option>
-                <option value={5}>5 sessions</option>
-              </select>
-            </div>
-
-            <div className={styles.settingsRow}>
-              <span className={styles.settingsLabel}>Sound Alert</span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <select
-                  className={styles.settingsInput}
-                  value={settings.soundAlert}
-                  onChange={(e) =>
-                    updateSettings({ soundAlert: e.target.value as PomodoroSound })
-                  }
-                >
-                  <option value="chime">Chime (Warm synth)</option>
-                  <option value="bell">Bell (Tibetan bell)</option>
-                  <option value="digital">Digital (Modern beep)</option>
-                  <option value="calm">Calm (Zen tone)</option>
-                  <option value="none">Mute (No sound)</option>
-                </select>
+                <ProjectMenuIcon name="play" />
+                Start focus
+              </button>
+            ) : (
+              <>
                 <button
                   type="button"
-                  className={styles.secondaryBtn}
-                  onClick={() => playPomodoroSound(settings.soundAlert)}
-                  title="Test alert tone"
+                  className={styles.mainButton}
+                  onClick={isRunning ? pauseSession : resumeSession}
                 >
-                  ▶ Test
+                  <ProjectMenuIcon name={isRunning ? 'pause' : 'play'} />
+                  {isRunning ? 'Pause' : 'Resume'}
                 </button>
-              </div>
-            </div>
-
-            <div className={styles.settingsRow}>
-              <span className={styles.settingsLabel}>Auto-start Breaks & Intervals</span>
-              <input
-                type="checkbox"
-                checked={settings.autoStart}
-                onChange={(e) => updateSettings({ autoStart: e.target.checked })}
-              />
-            </div>
+                <button type="button" className={styles.quietButton} onClick={skipSession}>
+                  Skip
+                </button>
+                <button type="button" className={styles.quietButton} onClick={resetTimer}>
+                  Reset
+                </button>
+              </>
+            )}
           </div>
-        )}
-
-        {/* Today's Stats Cards */}
-        <div className={styles.statsGrid}>
-          <div className={styles.statCard}>
-            <span className={styles.statValue}>
-              {stats.completed_count ?? stats.totalSessions} 🍅
-            </span>
-            <span className={styles.statLabel}>Completed Intervals Today</span>
-          </div>
-
-          <div className={styles.statCard}>
-            <span className={styles.statValue}>
-              {stats.totalMinutes ?? Math.round((stats.total_seconds ?? 0) / 60)} min
-            </span>
-            <span className={styles.statLabel}>Total Focus Time Today</span>
-          </div>
-        </div>
+        </DropZone>
       </div>
     </DndContext>
   );
