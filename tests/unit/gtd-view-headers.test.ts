@@ -24,10 +24,11 @@ describe.each(['AnytimeView', 'SomedayView', 'WaitingForView'])('The top of %s',
   });
 });
 
-// Waiting For and Anytime have a line under their titles in place of the number
-describe.each(['SomedayView'])('The count at the top of %s', (name) => {
-  it('is in brackets, not in a pill', () => {
-    expect(read(`${name}.tsx`)).toMatch(/className=\{styles\.badge\}>\{`\(\$\{[^}]+\}\)`\}</);
-    expect(rule(read(`${name}.module.css`), '.badge')).not.toContain('border-radius');
+// Waiting For and Anytime have a line under their titles, and Someday its two tabs: no number
+describe('The top of SomedayView, under its title', () => {
+  it('has the tabs and no count', () => {
+    const view = read('SomedayView.tsx');
+    expect(view).toContain('role="tablist"');
+    expect(view).not.toContain('styles.badge');
   });
 });

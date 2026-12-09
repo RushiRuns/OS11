@@ -227,6 +227,15 @@ async function run() {
         await see(task);
       });
     }
+    await screen('someday-projects', async () => {
+      await open('Someday');
+      await main().getByRole('tab', { name: 'Projects' }).click();
+    });
+    await screen('tag-options', async () => {
+      await open('#work');
+      await main().getByRole('button', { name: 'Tag options' }).click();
+      await win.getByRole('menuitem', { name: 'Edit tag' }).waitFor();
+    });
     await screen('tag-completed', async () => {
       await open('#work');
       await main().getByRole('tab', { name: /^Completed/ }).click();

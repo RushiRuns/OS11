@@ -21,9 +21,32 @@
 .headerControls {
   display: flex;
   align-items: center;
+  gap: var(--space-1);
   min-width: 0;
   max-width: 100%;
   margin: 0 calc(-1 * var(--space-2)) calc(-1 * var(--view-tools-drop)) auto;
+}
+
+/* The three dots, as on an area */
+.menuBtn {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--view-tool-width);
+  height: var(--view-tool-height);
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: var(--view-tool-radius);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.menuBtn:hover,
+.menuBtn[data-state='open'] {
+  background: var(--surface-hover);
+  color: var(--text-primary);
 }
 
 .titleArea {

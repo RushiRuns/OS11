@@ -17,6 +17,10 @@ import { useProjectStore } from '../../stores/projectStore.js';
 import { useAreaStore } from '../../stores/areaStore.js';
 import { useListStore } from '../../stores/listStore.js';
 import { useToday } from '../../hooks/useToday.js';
+import { useAppStore } from '../../stores/app-store.js';
+import { DropdownMenu, type DropdownMenuItemConfig } from '../../components/primitives/DropdownMenu/DropdownMenu.js';
+import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
+import { TagEditModal } from './TagEditModal.js';
 import styles from './TagView.module.css';
 
 export interface TagViewProps {
@@ -58,6 +62,25 @@ export function TagView({
   const [contextMenuPos, setContextMenuPos] = useState<TaskContextMenuPosition | null>(null);
 
   const currentTag = tagsById[tagId];
+  const [isEditingTag, setIsEditingTag] = useState(false);
+
+  // The same two things as the tag's right-click menu in the sidebar
+  const tagMenuItems: (DropdownMenuItemConfig | 'separator')[] = [
+    { id: 'edit-tag', label: 'Edit tag', icon: <ProjectMenuIcon name="edit" />, onClick: () => setIsEditingTag(true) },
+    'separator',
+    {
+      id: 'delete-tag',
+      label: 'Delete tag',
+      icon: <ProjectMenuIcon name="trash" />,
+      danger: true,
+      onClick: async () => {
+        if (!currentTag) return;
+        if (!window.confirm(`Delete tag #${currentTag.name}? It will be removed from all tasks.`)) return;
+        useAppStore.getState().setActiveListId('smart_my_day');
+        await useTagStore.getState().deleteTag(currentTag.id);
+      },
+    },
+  ];
 
   const fetchTasksForTag = useCallback(async () => {
     try {
@@ -216,8 +239,24 @@ export function TagView({
           </div>
           <div className={styles.headerControls}>
             <ViewSearch searchState={search} onOpenDetail={handleOpenTaskDetail} />
+            <DropdownMenu
+              trigger={
+                <button type="button" className={styles.menuBtn} aria-label="Tag options">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="1" />
+                    <circle cx="19" cy="12" r="1" />
+                    <circle cx="5" cy="12" r="1" />
+                  </svg>
+                </button>
+              }
+              items={tagMenuItems}
+              align="end"
+            />
           </div>
         </header>
+        {isEditingTag && currentTag && (
+          <TagEditModal open onOpenChange={setIsEditingTag} tagToEdit={currentTag} />
+        )}
 
         <div className={styles.scrollArea}>
           <InlineTaskCreator defaultTagId={tagId} onTaskCreated={() => fetchTasksForTag()} />

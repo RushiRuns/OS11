@@ -9,13 +9,28 @@ import { TaskContextMenu, type TaskContextMenuPosition } from '../tasks/TaskCont
 import { EmptyState } from '../../components/EmptyState/EmptyState.js';
 import { InlineTaskCreator } from '../tasks/InlineTaskCreator.js';
 import { useCompletionLinger } from '../../hooks/useCompletionLinger.js';
-import { Button } from '../../components/Button/Button.js';
+import { useAppStore } from '../../stores/app-store.js';
+import { formatDueLabel } from '../tasks/due-label.js';
+import { toISODateOnly } from '@shared/utils/date.js';
 import { useViewSearch } from '../../hooks/useViewSearch.js';
 import { ViewSearch } from '../search/ViewSearch.js';
 import { ViewSearchContext } from '../search/ViewSearchContext.js';
 import { SearchCollapse } from '../search/SearchCollapse.js';
 import styles from './SomedayView.module.css';
 import { RollingCount } from '../tasks/RollingCount.js';
+
+/** The box that Someday has in the sidebar */
+const BOX_ICON = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3" y="4" width="18" height="5" rx="1" />
+    <path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4" />
+  </svg>
+);
+
+function lastReviewed(project: Project): string {
+  const label = project.reviewed_at && formatDueLabel(toISODateOnly(new Date(project.reviewed_at)))?.label;
+  return `Last reviewed: ${label || 'never'}`;
+}
 
 interface SomedayViewProps {
   onSelectTask?: (task: Task | null) => void;
@@ -78,6 +93,11 @@ export function SomedayView({
     await updateProject(project.id, { is_someday: 0, status: 'active' });
   };
 
+  const handleOpenProject = (project: Project) => {
+    useProjectStore.getState().setSelectedProjectId(project.id);
+    useAppStore.getState().setActiveListId(`project:${project.id}`);
+  };
+
   const handleContextMenu = (e: React.MouseEvent, task: Task) => {
     e.preventDefault();
     e.stopPropagation();
@@ -90,41 +110,38 @@ export function SomedayView({
     setContextMenuTask(null);
   };
 
-  const totalCount = tasks.length + somedayProjects.length;
-
   return (
     <ViewSearchContext.Provider value={search}>
       <div className={styles.container}>
         <header className={styles.header}>
           <div className={styles.titleArea}>
             <h1 className={styles.title}>Someday / Maybe</h1>
-            <span className={styles.badge}>{`(${totalCount})`}</span>
-          </div>
-
-          <div className={styles.headerControls}>
-            <div className={styles.segmentedControl} role="tablist" aria-label="Someday views">
+            <div className={styles.tabs} role="tablist" aria-label="Someday views">
               <button
                 type="button"
                 role="tab"
+                className={styles.tab}
                 aria-selected={activeTab === 'tasks'}
-                className={`${styles.segmentedBtn} ${activeTab === 'tasks' ? styles.segmentedBtnActive : ''}`}
                 onClick={() => setActiveTab('tasks')}
               >
-                Tasks ({tasks.length})
+                Tasks
               </button>
               <button
                 type="button"
                 role="tab"
+                className={styles.tab}
                 aria-selected={activeTab === 'projects'}
-                className={`${styles.segmentedBtn} ${activeTab === 'projects' ? styles.segmentedBtnActive : ''}`}
                 onClick={() => {
                   search.close();
                   setActiveTab('projects');
                 }}
               >
-                Projects ({somedayProjects.length})
+                Projects
               </button>
             </div>
+          </div>
+
+          <div className={styles.headerControls}>
             {activeTab === 'tasks' && (
               <ViewSearch searchState={search} onOpenDetail={handleOpenTaskDetail} />
             )}
@@ -161,8 +178,8 @@ export function SomedayView({
               </div>
             ) : tasks.length === 0 && visibleCompletedTasks.length === 0 ? (
               <EmptyState
-                icon="📦"
-                title="No Someday Tasks"
+                icon={BOX_ICON}
+                title="No someday tasks"
                 description="Park ideas, aspirational goals, or deferred tasks here until you are ready to review them."
               />
             ) : (
@@ -285,35 +302,25 @@ export function SomedayView({
             )
           ) : somedayProjects.length === 0 ? (
             <EmptyState
-              icon="📁"
-              title="No Parked Projects"
+              icon={BOX_ICON}
+              title="No parked projects"
               description="Projects marked as Someday are paused and hidden from active sidebar counts."
             />
           ) : (
             somedayProjects.map((project) => (
-              <div key={project.id} className={styles.projectCard}>
-                <div className={styles.projectInfo}>
-                  <span className={styles.projectIcon}>{project.icon || '📁'}</span>
-                  <div>
-                    <div className={styles.projectName}>{project.name}</div>
-                    <div className={styles.projectMeta}>
-                      Parked • Last reviewed:{' '}
-                      {project.reviewed_at
-                        ? new Date(project.reviewed_at).toLocaleDateString()
-                        : 'Never'}
-                    </div>
-                  </div>
-                </div>
-
-                <div className={styles.projectActions}>
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    onClick={() => handleUnparkProject(project)}
-                  >
-                    Unpark (Make Active)
-                  </Button>
-                </div>
+              <div key={project.id} className={styles.projectRow}>
+                <button type="button" className={styles.projectOpen} onClick={() => handleOpenProject(project)}>
+                  <span className={styles.projectIcon} aria-hidden="true">
+                    {project.icon || BOX_ICON}
+                  </span>
+                  <span className={styles.projectText}>
+                    <span className={styles.projectName}>{project.name}</span>
+                    <span className={styles.projectMeta}>{lastReviewed(project)}</span>
+                  </span>
+                </button>
+                <button type="button" className={styles.makeActive} onClick={() => handleUnparkProject(project)}>
+                  Make active
+                </button>
               </div>
             ))
           )}
