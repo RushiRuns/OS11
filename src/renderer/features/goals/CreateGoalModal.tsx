@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Dialog } from '../../components/primitives/Dialog/Dialog.js';
 import { Popover } from '../../components/Popover/Popover.js';
+import {
+  DropdownMenu,
+  type DropdownMenuItemConfig,
+} from '../../components/primitives/DropdownMenu/DropdownMenu.js';
+import { useAreaStore } from '../../stores/areaStore.js';
 import { ProgressMark } from '../../components/ProgressMark/ProgressMark.js';
 import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
 import { useOkrStore } from '../../stores/okrStore.js';
@@ -8,7 +13,7 @@ import { currentQuarter, daysInPeriod } from '@shared/utils/okr.js';
 import { useToday } from '../../hooks/useToday.js';
 import { PeriodSelector } from './PeriodSelector.js';
 import { periodChoice, quarterChoices } from './periodChoice.js';
-import type { Objective, ObjectivePeriodKind } from '@shared/types/index.js';
+import type { Objective, ObjectiveCadence, ObjectivePeriodKind } from '@shared/types/index.js';
 import styles from './CreateGoalModal.module.css';
 
 export interface CreateGoalModalProps {
@@ -16,6 +21,15 @@ export interface CreateGoalModalProps {
   onOpenChange: (open: boolean) => void;
   onCreated?: (objective: Objective) => void;
 }
+
+const RHYTHMS: { id: ObjectiveCadence; label: string; value: string }[] = [
+  { id: 'daily', label: 'Daily', value: 'Check in daily' },
+  { id: 'weekly', label: 'Weekly', value: 'Check in weekly' },
+  { id: 'biweekly', label: 'Every 2 weeks', value: 'Check in every 2 weeks' },
+  { id: 'monthly', label: 'Monthly', value: 'Check in monthly' },
+];
+
+const tick = (on: boolean): React.ReactNode => (on ? <ProjectMenuIcon name="check" /> : null);
 
 function dateProblem(start: string, end: string): string | null {
   if (!start.trim() || !end.trim()) return 'Both start and end dates are required.';
@@ -38,8 +52,15 @@ export const CreateGoalModal: React.FC<CreateGoalModalProps> = ({
 }) => {
   const todayStr = useToday();
   const createObjective = useOkrStore((s) => s.createObjective);
+  const areasById = useAreaStore((s) => s.areasById);
+  const orderedAreaIds = useAreaStore((s) => s.orderedAreaIds);
 
   const [title, setTitle] = useState('');
+  const [why, setWhy] = useState('');
+  const [cadence, setCadence] = useState<ObjectiveCadence>('weekly');
+  const [periodOpen, setPeriodOpen] = useState(false);
+  const [showArea, setShowArea] = useState(false);
+  const [areaId, setAreaId] = useState<string | null>(null);
   const curQ = currentQuarter(todayStr);
 
   const [startDate, setStartDate] = useState(curQ.start);
@@ -53,6 +74,11 @@ export const CreateGoalModal: React.FC<CreateGoalModalProps> = ({
     if (open) {
       const q = currentQuarter(todayStr);
       setTitle('');
+      setWhy('');
+      setCadence('weekly');
+      setPeriodOpen(false);
+      setShowArea(false);
+      setAreaId(null);
       setStartDate(q.start);
       setEndDate(q.end);
       setPeriodKind('quarter');
@@ -86,8 +112,10 @@ export const CreateGoalModal: React.FC<CreateGoalModalProps> = ({
         period_kind: periodKind,
         period_start: startDate,
         period_end: endDate,
-        cadence: 'weekly',
+        cadence,
         status: 'active',
+        notes: why.trim() || null,
+        area_id: areaId,
       });
 
       setTitle('');
@@ -103,7 +131,8 @@ export const CreateGoalModal: React.FC<CreateGoalModalProps> = ({
   };
 
   const datesWrong = dateProblem(startDate, endDate);
-  const problem = datesWrong ?? error;
+  // While the period menu is open, it says what is wrong with the dates itself
+  const problem = datesWrong ? (periodOpen ? null : datesWrong) : error;
   const choice = periodChoice(todayStr, startDate, endDate, periodKind);
   const quarters = quarterChoices(todayStr);
   const periodText = {
@@ -112,6 +141,23 @@ export const CreateGoalModal: React.FC<CreateGoalModalProps> = ({
     custom: 'Custom dates',
   }[choice];
   const left = datesWrong ? null : daysLeft(todayStr, startDate, endDate);
+  const rhythm = RHYTHMS.find((r) => r.id === cadence) ?? RHYTHMS[1];
+  const rhythmItems: DropdownMenuItemConfig[] = RHYTHMS.map((r) => ({
+    id: r.id,
+    label: r.label,
+    note: tick(r.id === cadence),
+    onClick: () => setCadence(r.id),
+  }));
+  const areaName = (areaId && areasById[areaId]?.name) || 'No area';
+  const areaItems: DropdownMenuItemConfig[] = [
+    { id: 'none', label: 'No area', note: tick(!areaId), onClick: () => setAreaId(null) },
+    ...orderedAreaIds.map((id) => ({
+      id,
+      label: areasById[id]?.name ?? id,
+      note: tick(id === areaId),
+      onClick: () => setAreaId(id),
+    })),
+  ];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="New goal" bare>
@@ -120,18 +166,35 @@ export const CreateGoalModal: React.FC<CreateGoalModalProps> = ({
           <span className={styles.tile} aria-hidden="true">
             <ProgressMark progress={0} />
           </span>
-          <input
-            type="text"
-            className={styles.nameInput}
-            aria-label="Goal title"
-            placeholder="Name the goal"
-            value={title}
-            onChange={(e) => {
-              setTitle(e.target.value);
-              setError(null);
-            }}
-            autoFocus
-          />
+          <div className={styles.names}>
+            <input
+              type="text"
+              className={styles.nameInput}
+              aria-label="Goal title"
+              placeholder="Name the goal"
+              value={title}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                setError(null);
+              }}
+              autoFocus
+            />
+            <textarea
+              className={styles.why}
+              aria-label="Why this matters"
+              placeholder="Why this matters"
+              rows={1}
+              value={why}
+              onChange={(e) => setWhy(e.target.value)}
+              onKeyDown={(e) => {
+                // Enter creates, as the footer says; Shift and Enter starts a new line
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }}
+            />
+          </div>
         </div>
 
         <div className={styles.properties}>
@@ -144,6 +207,8 @@ export const CreateGoalModal: React.FC<CreateGoalModalProps> = ({
               align="start"
               variant="glass"
               className={styles.periodMenu}
+              open={periodOpen}
+              onOpenChange={setPeriodOpen}
               trigger={
                 <button type="button" className={styles.value} aria-label={`Period: ${periodText}`}>
                   {periodText}
@@ -174,9 +239,53 @@ export const CreateGoalModal: React.FC<CreateGoalModalProps> = ({
               <ProjectMenuIcon name="repeat" />
               Rhythm
             </span>
-            <span className={styles.plain}>Check in weekly</span>
-            <span className={styles.aside}>You can change this on the goal</span>
+            <DropdownMenu
+              align="start"
+              className={styles.menu}
+              items={rhythmItems}
+              trigger={
+                <button
+                  type="button"
+                  className={styles.value}
+                  aria-label={`Rhythm: ${rhythm.value}`}
+                >
+                  {rhythm.value}
+                  <span className={styles.chevron}>
+                    <ProjectMenuIcon name="down" />
+                  </span>
+                </button>
+              }
+            />
           </div>
+
+          {orderedAreaIds.length > 0 && showArea && (
+            <div className={styles.row}>
+              <span className={styles.rowLabel}>
+                <ProjectMenuIcon name="area" />
+                Area
+              </span>
+              <DropdownMenu
+                align="start"
+                className={styles.menu}
+                items={areaItems}
+                trigger={
+                  <button type="button" className={styles.value} aria-label={`Area: ${areaName}`}>
+                    {areaName}
+                    <span className={styles.chevron}>
+                      <ProjectMenuIcon name="down" />
+                    </span>
+                  </button>
+                }
+              />
+            </div>
+          )}
+
+          {orderedAreaIds.length > 0 && !showArea && (
+            <button type="button" className={styles.addProperty} onClick={() => setShowArea(true)}>
+              <ProjectMenuIcon name="plus" />
+              Add property
+            </button>
+          )}
         </div>
 
         <div className={styles.footer}>

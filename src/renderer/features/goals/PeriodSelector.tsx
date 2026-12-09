@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { useToday } from '../../hooks/useToday.js';
 import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
+import { DateField } from '../../components/DateField/DateField.js';
 import { periodChoice, quarterChoices, type PeriodChoice } from './periodChoice.js';
 import type { ObjectivePeriodKind } from '@shared/types/index.js';
 import styles from './PeriodSelector.module.css';
@@ -52,28 +53,24 @@ export const PeriodSelector: React.FC<PeriodSelectorProps> = ({
 
       {choice === 'custom' && (
         <div className={styles.dateRow}>
-          <label className={styles.dateField}>
-            Starts
-            <input
-              type="date"
-              className={styles.dateInput}
+          <div className={styles.dateField}>
+            <span aria-hidden="true">Starts</span>
+            <DateField
               value={startDate}
-              onChange={(e) => onChange(e.target.value, endDate, 'custom')}
-              aria-label="Start date"
+              label="Start date"
+              onChange={(date) => onChange(date, endDate, 'custom')}
               aria-invalid={startIsWrong}
             />
-          </label>
-          <label className={styles.dateField}>
-            Ends
-            <input
-              type="date"
-              className={styles.dateInput}
+          </div>
+          <div className={styles.dateField}>
+            <span aria-hidden="true">Ends</span>
+            <DateField
               value={endDate}
-              onChange={(e) => onChange(startDate, e.target.value, 'custom')}
-              aria-label="End date"
+              label="End date"
+              onChange={(date) => onChange(startDate, date, 'custom')}
               aria-invalid={endIsWrong}
             />
-          </label>
+          </div>
         </div>
       )}
 

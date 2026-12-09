@@ -786,7 +786,12 @@ async function run() {
       await newGoal();
       await win.getByRole('button', { name: /^Period:/ }).click();
       await win.getByRole('button', { name: 'Custom dates' }).click();
-      await win.getByLabel('End date').fill('2020-01-01');
+      // Four months back is before the start of any quarter.
+      await win.getByRole('button', { name: /^End date:/ }).click();
+      for (let i = 0; i < 4; i++) {
+        await win.getByRole('button', { name: 'Previous month' }).click();
+      }
+      await win.locator('[data-date]').nth(10).click();
       await win.getByRole('alert').first().waitFor();
     });
     await screen('goal-new-untitled', async () => {

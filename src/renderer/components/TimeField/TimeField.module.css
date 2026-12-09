@@ -21,6 +21,10 @@
   border-color: var(--accent);
 }
 
+.box[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
 .empty {
   color: var(--text-tertiary);
 }
@@ -41,7 +45,7 @@
   box-shadow: var(--shadow-popover-glass);
   color: var(--text-primary);
   /* Above the date pop-up and the boxes that hold these */
-  z-index: var(--z-modal);
+  z-index: calc(var(--z-modal) + 3);
 }
 
 .calendarPopup {

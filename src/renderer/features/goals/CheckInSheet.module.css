@@ -111,14 +111,49 @@
   font-variant-numeric: tabular-nums;
 }
 
-.numberInput {
+/* "−", the number and "+" in one box */
+.stepper {
+  display: flex;
   box-sizing: border-box;
+  align-items: stretch;
   width: 100%;
   height: var(--space-8);
-  padding: 0 var(--space-2);
-  background: transparent;
+  overflow: hidden;
   border: 1px solid var(--border-default);
   border-radius: var(--dialog-button-radius);
+}
+
+.stepper:focus-within {
+  border-color: var(--accent);
+}
+
+.stepBtn {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-8);
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.stepBtn:hover {
+  background-color: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.numberInput {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  padding: 0 var(--space-1);
+  background: transparent;
+  border: none;
+  border-right: 1px solid var(--border-subtle);
+  border-left: 1px solid var(--border-subtle);
   outline: none;
   color: var(--text-primary);
   font-family: var(--font-body);
@@ -134,7 +169,6 @@
   margin: 0;
 }
 
-.numberInput:focus,
 .noteInput:focus {
   border-color: var(--accent);
 }
@@ -220,11 +254,16 @@
 }
 
 .noteInput {
+  display: block;
   box-sizing: border-box;
+  field-sizing: content;
   width: 100%;
-  height: var(--space-10);
+  min-height: var(--space-10);
+  max-height: var(--goal-why-height); /* A very long note scrolls */
   margin-top: var(--space-2);
-  padding: 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  line-height: var(--leading-normal);
+  resize: none;
   background: transparent;
   border: 1px solid var(--border-default);
   border-radius: var(--dialog-button-radius);

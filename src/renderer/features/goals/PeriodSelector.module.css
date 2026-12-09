@@ -69,26 +69,13 @@
   font-size: var(--text-sm);
 }
 
-.dateInput {
-  width: 100%;
-  min-width: 0;
-  height: var(--space-8);
+
+/* Two dates share the narrow menu, so each box is tighter and never wraps */
+.dateField button {
+  gap: var(--space-1);
   padding: 0 var(--space-2);
-  background: transparent;
-  border: 1px solid var(--border-default);
-  border-radius: var(--dialog-button-radius);
-  color: var(--text-primary);
-  font-family: var(--font-body);
   font-size: var(--text-sm);
-  outline: none;
-}
-
-.dateInput:focus {
-  border-color: var(--accent);
-}
-
-.dateInput[aria-invalid='true'] {
-  border-color: var(--color-danger);
+  white-space: nowrap;
 }
 
 .error {

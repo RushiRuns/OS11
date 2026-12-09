@@ -93,6 +93,11 @@ export const PeriodPopover: React.FC<PeriodPopoverProps> = ({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    // The calendar of a date field opens outside this box: its keys are its own
+    const target = e.target as HTMLElement;
+    if (!e.currentTarget.contains(target)) return;
+    // Enter on a button presses that button
+    if (e.key === 'Enter' && target.closest('button')) return;
     if (e.key === 'Enter') {
       e.preventDefault();
       if (canSave) {

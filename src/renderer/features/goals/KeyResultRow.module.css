@@ -279,6 +279,7 @@
 
 .note {
   display: block;
+  white-space: pre-line; /* A note can have more than one line */
 }
 
 .linkedRow {

@@ -30,8 +30,33 @@
   height: var(--goal-mark-height);
 }
 
-.nameInput {
+/* The name, with the reason under it */
+.names {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.why {
+  field-sizing: content;
+  width: 100%;
+  max-height: var(--goal-why-height);
+  padding: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  resize: none;
+}
+
+.why::placeholder {
+  color: var(--text-placeholder);
+}
+
+.nameInput {
   min-width: 0;
   height: var(--space-8);
   padding: 0;
@@ -70,8 +95,7 @@
   font-size: var(--text-base);
 }
 
-.value,
-.plain {
+.value {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -84,6 +108,7 @@
 .value {
   background: transparent;
   border: none;
+  font-family: var(--font-body);
   border-radius: var(--menu-item-radius);
   cursor: pointer;
 }
@@ -104,7 +129,36 @@
   font-size: var(--text-sm);
 }
 
-/* The menu opens outside the window, so it has to sit above it */
+.addProperty {
+  display: flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--space-10);
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: var(--text-tertiary);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  cursor: pointer;
+}
+
+.addProperty:hover {
+  color: var(--text-primary);
+}
+
+/* The menus open outside the window, so they have to sit above it */
+.menu {
+  z-index: calc(var(--z-modal) + 2);
+  min-width: var(--goal-menu-width);
+  box-shadow: var(--shadow-popover-glass);
+}
+
+.menu svg {
+  display: block;
+}
+
 .periodMenu {
   z-index: calc(var(--z-modal) + 2);
   width: var(--goal-period-width);
@@ -116,6 +170,7 @@
 }
 
 /* The ring belongs to the row you are on, not to the whole menu. Twice, to beat the app's rule */
+.menu.menu:focus-visible,
 .periodMenu.periodMenu:focus-visible {
   box-shadow: var(--shadow-popover-glass);
 }

@@ -14,6 +14,20 @@ export interface CheckInSheetProps {
   onOpenChange: (open: boolean) => void;
 }
 
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "2026-12-09" as "Wed, 9 Dec" */
+export function checkInDay(date: string): string {
+  const [year, month, day] = date.split('-').map(Number);
+  return `${WEEKDAYS[new Date(year, month - 1, day).getDay()]}, ${day} ${MONTHS[month - 1]}`;
+}
+
+/** One more or one less, without the long tail that adding decimals can leave */
+export function stepValue(value: number, by: number): number {
+  return Math.round((value + by) * 1000) / 1000;
+}
+
 interface FormKRState {
   value: number;
   status: KeyResultStatus;
@@ -128,12 +142,6 @@ export const CheckInSheet: React.FC<CheckInSheetProps> = ({
     }
   };
 
-  const [year, month, day] = todayStr.split('-').map(Number);
-  const todayLabel = new Date(year, month - 1, day).toLocaleDateString(undefined, {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  });
 
   /** The grey line under a key result's name */
   const aboutText = (kr: KeyResult) => {
@@ -162,7 +170,7 @@ export const CheckInSheet: React.FC<CheckInSheetProps> = ({
             Check in
           </p>
           <p className={styles.about}>
-            {objective.title} · {todayLabel}
+            {objective.title} · {checkInDay(todayStr)}
           </p>
         </div>
 
@@ -205,14 +213,32 @@ export const CheckInSheet: React.FC<CheckInSheetProps> = ({
                   <div className={styles.now}>
                     {kr.kind === 'metric' ? (
                       <>
-                        <input
-                          type="number"
-                          className={styles.numberInput}
-                          aria-label={`Value now: ${kr.title}`}
-                          value={state.value}
-                          onChange={(e) => handleChange(kr.id, { value: Number(e.target.value) })}
-                          autoFocus={idx === 0}
-                        />
+                        <span className={styles.stepper}>
+                          <button
+                            type="button"
+                            className={styles.stepBtn}
+                            aria-label={`One less: ${kr.title}`}
+                            onClick={() => handleChange(kr.id, { value: stepValue(state.value, -1) })}
+                          >
+                            <ProjectMenuIcon name="minus" />
+                          </button>
+                          <input
+                            type="number"
+                            className={styles.numberInput}
+                            aria-label={`Value now: ${kr.title}`}
+                            value={state.value}
+                            onChange={(e) => handleChange(kr.id, { value: Number(e.target.value) })}
+                            autoFocus={idx === 0}
+                          />
+                          <button
+                            type="button"
+                            className={styles.stepBtn}
+                            aria-label={`One more: ${kr.title}`}
+                            onClick={() => handleChange(kr.id, { value: stepValue(state.value, 1) })}
+                          >
+                            <ProjectMenuIcon name="plus" />
+                          </button>
+                        </span>
                         {kr.unit && <span className={styles.unit}>{kr.unit}</span>}
                       </>
                     ) : (
@@ -258,8 +284,8 @@ export const CheckInSheet: React.FC<CheckInSheetProps> = ({
                 </div>
 
                 {isNoteVisible && (
-                  <input
-                    type="text"
+                  <textarea
+                    rows={1}
                     className={styles.noteInput}
                     aria-label={`Note: ${kr.title}`}
                     placeholder={

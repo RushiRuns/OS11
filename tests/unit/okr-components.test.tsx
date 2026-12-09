@@ -62,8 +62,9 @@ describe('OKR UI Components', () => {
           onChange={() => {}}
         />
       );
-      expect(html).toContain('value="2026-11-01"');
-      expect(html).toContain('value="2026-11-30"');
+      // The app's own date boxes, not the system's date fields
+      expect(html).toContain('1 Nov 2026');
+      expect(html).toContain('30 Nov 2026');
     });
   });
 
