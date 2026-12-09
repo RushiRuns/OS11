@@ -14,6 +14,8 @@ interface DialogProps {
   bare?: boolean;
   /** For a window that needs a width of its own */
   className?: string;
+  /** A short question has its answers as buttons, so it needs no close button */
+  hideClose?: boolean;
 }
 
 export function Dialog({
@@ -25,6 +27,7 @@ export function Dialog({
   onOpenChange,
   bare = false,
   className,
+  hideClose = false,
 }: DialogProps): React.ReactElement {
   const portalContainer = getRadixPortalContainer();
 
@@ -46,15 +49,17 @@ export function Dialog({
             </RadixDialog.Description>
           )}
           {children}
-          <RadixDialog.Close asChild>
-            <button
-              type="button"
-              className={styles.closeButton}
-              aria-label="Close dialog"
-            >
-              ✕
-            </button>
-          </RadixDialog.Close>
+          {!hideClose && (
+            <RadixDialog.Close asChild>
+              <button
+                type="button"
+                className={styles.closeButton}
+                aria-label="Close dialog"
+              >
+                ✕
+              </button>
+            </RadixDialog.Close>
+          )}
         </RadixDialog.Content>
       </RadixDialog.Portal>
     </RadixDialog.Root>

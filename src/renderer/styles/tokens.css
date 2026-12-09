@@ -400,6 +400,7 @@
   --dialog-scrim: rgba(0, 0, 0, 0.28);
   --dialog-shadow: 0 24px 64px -20px rgba(0, 0, 0, 0.32), 0 4px 14px rgba(0, 0, 0, 0.08);
   --dialog-wide: 540px;             /* the New project window */
+  --dialog-confirm-width: 420px;    /* the "delete this?" box */
 
   /* New project window */
   --project-tile-size: 52px;        /* the button that holds the project's icon */

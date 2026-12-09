@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type { Objective } from '@shared/types/index.js';
 import { ProgressMark } from '../../components/ProgressMark/ProgressMark.js';
 import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
@@ -8,6 +8,7 @@ import { useOkrMetrics } from '../../hooks/useOkrMetrics.js';
 import { useToday } from '../../hooks/useToday.js';
 import { formatDueLabel } from '../tasks/due-label.js';
 import { HighlightMark } from '../search/HighlightMark.js';
+import { DeleteGoalDialog } from './DeleteGoalDialog.js';
 import { currentQuarter, type DueResult } from '@shared/utils/okr.js';
 import { localDayOfTimestamp } from '@shared/utils/date.js';
 import styles from './GoalRow.module.css';
@@ -22,7 +23,7 @@ export interface GoalRowProps {
 }
 
 /** "today" reads better than "Today" in the middle of a line */
-function dayText(date: string, today: string): string {
+export function dayText(date: string, today: string): string {
   const [year, month, day] = today.split('-').map(Number);
   const label = formatDueLabel(date, null, 1, new Date(year, month - 1, day))?.label ?? date;
   return ['Today', 'Tomorrow', 'Yesterday'].includes(label) ? label.toLowerCase() : label;
@@ -69,6 +70,7 @@ export const GoalRow: React.FC<GoalRowProps> = ({
   const updateObjective = useOkrStore((s) => s.updateObjective);
   const deleteObjective = useOkrStore((s) => s.deleteObjective);
   const keyResultsById = useOkrStore((s) => s.keyResultsById);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const keyResults = Object.values(keyResultsById).filter(
     (kr) => kr.objective_id === objective.id
@@ -86,11 +88,6 @@ export const GoalRow: React.FC<GoalRowProps> = ({
     await updateObjective(objective.id, { status: newStatus });
   };
 
-  const handleDelete = async () => {
-    if (window.confirm(`Delete goal "${objective.title}"?`)) {
-      await deleteObjective(objective.id);
-    }
-  };
 
   const menuItems: (DropdownMenuItemConfig | 'separator')[] = [
     {
@@ -119,7 +116,7 @@ export const GoalRow: React.FC<GoalRowProps> = ({
       label: 'Delete goal',
       icon: <ProjectMenuIcon name="trash" />,
       danger: true,
-      onClick: handleDelete,
+      onClick: () => setConfirmDelete(true),
     },
   ];
 
@@ -162,6 +159,7 @@ export const GoalRow: React.FC<GoalRowProps> = ({
 
 
   return (
+    <>
     <div className={`${styles.goalRow} ${isPast ? styles.past : ''}`} onClick={onClick}>
       <ProgressMark progress={progress} className={styles.mark} />
 
@@ -213,6 +211,15 @@ export const GoalRow: React.FC<GoalRowProps> = ({
         />
       </span>
     </div>
+    {/* Outside the row, so that a click in the box does not open the goal */}
+    <DeleteGoalDialog
+      open={confirmDelete}
+      onOpenChange={setConfirmDelete}
+      title={objective.title}
+      keyResultCount={keyResults.length}
+      onConfirm={() => void deleteObjective(objective.id)}
+    />
+    </>
   );
 };
 

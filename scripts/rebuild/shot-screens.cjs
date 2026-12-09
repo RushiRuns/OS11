@@ -685,6 +685,12 @@ async function run() {
       await main().getByRole('button', { name: 'Check-in rhythm' }).click();
       await win.getByRole('menu').first().waitFor();
     });
+    await screen('goal-delete', async () => {
+      await goalPage('Ship a calmer OS11');
+      await main().getByRole('button', { name: 'Goal options' }).click();
+      await win.getByRole('menuitem', { name: 'Delete goal' }).click();
+      await win.getByRole('dialog').getByText('You can undo this').waitFor();
+    });
     await screen('goal-detail-period', async () => {
       await goalPage('Ship a calmer OS11');
       await main().getByRole('button', { name: 'Edit period dates' }).click();
@@ -900,6 +906,12 @@ async function run() {
         await menu('Goals');
         await main().getByRole('button', { name: /^Completed/ }).click();
         await main().getByRole('button', { name: /^Archived/ }).click();
+      });
+      await screen('goals-sections-completed', async () => {
+        await menu('Goals');
+        await main().getByRole('button', { name: /^Completed/ }).click();
+        await main().getByText('Move to the new laptop').click();
+        await main().getByRole('button', { name: 'Reopen', exact: true }).waitFor();
       });
     }
 

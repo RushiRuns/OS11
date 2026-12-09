@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import * as RadixPopover from '@radix-ui/react-popover';
 import { getRadixPortalContainer } from '../../components/primitives/portal.js';
 import { PeriodSelector } from './PeriodSelector.js';
+import { periodChoice } from './periodChoice.js';
+import { useToday } from '../../hooks/useToday.js';
 import { formatDueLabel } from '../tasks/due-label.js';
 import { currentQuarter } from '@shared/utils/okr.js';
 import type { Objective, ObjectivePeriodKind } from '@shared/types/index.js';
@@ -44,6 +46,9 @@ export const PeriodPopover: React.FC<PeriodPopoverProps> = ({
   const [periodKind, setPeriodKind] = useState<ObjectivePeriodKind>(objective.period_kind);
   const [isSaving, setIsSaving] = useState(false);
   const chipRef = useRef<HTMLButtonElement>(null);
+  const todayStr = useToday();
+  // Only dates you set yourself wait for "Save"
+  const isCustom = periodChoice(todayStr, startDate, endDate, periodKind) === 'custom';
 
   useEffect(() => {
     if (open) {
@@ -164,27 +169,34 @@ export const PeriodPopover: React.FC<PeriodPopoverProps> = ({
               setStartDate(newStart);
               setEndDate(newEnd);
               setPeriodKind(newKind);
+              // A quarter is a whole answer: it saves at once
+              if (newKind === 'quarter') {
+                void onSave({ period_start: newStart, period_end: newEnd, period_kind: newKind });
+                handleCancel();
+              }
             }}
           />
 
-          <div className={styles.popoverFooter}>
-            <button
-              type="button"
-              className={styles.cancelBtn}
-              onClick={handleCancel}
-              disabled={isSaving}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              className={styles.saveBtn}
-              onClick={handleSave}
-              disabled={!canSave}
-            >
-              {isSaving ? 'Saving...' : 'Save'}
-            </button>
-          </div>
+          {isCustom && (
+            <div className={styles.popoverFooter}>
+              <button
+                type="button"
+                className={styles.cancelBtn}
+                onClick={handleCancel}
+                disabled={isSaving}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className={styles.saveBtn}
+                onClick={handleSave}
+                disabled={!canSave}
+              >
+                {isSaving ? 'Saving...' : 'Save'}
+              </button>
+            </div>
+          )}
         </RadixPopover.Content>
       </RadixPopover.Portal>
     </RadixPopover.Root>

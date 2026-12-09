@@ -1,8 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import type { Objective, ObjectiveCadence, ObjectivePeriodKind, KeyResultKind } from '@shared/types/index.js';
 import { KeyResultRow } from './KeyResultRow.js';
 import { KeyResultModal } from './KeyResultModal.js';
 import { CheckInSheet } from './CheckInSheet.js';
+import { DeleteGoalDialog } from './DeleteGoalDialog.js';
+import { dayText } from './GoalRow.js';
+import { localDayOfTimestamp } from '@shared/utils/date.js';
 import { GoalDropdownMenu, type GoalDropdownOption } from './GoalDropdownMenu.js';
 import { PeriodPopover } from './PeriodPopover.js';
 import { DropdownMenu, type DropdownMenuItemConfig } from '../../components/primitives/DropdownMenu/DropdownMenu.js';
@@ -37,6 +40,10 @@ export const GoalDetail: React.FC<GoalDetailProps> = ({ objectiveId, onBack }) =
   const [notes, setNotes] = useState(objective?.notes || '');
   const [isAddingKr, setIsAddingKr] = useState(false);
   const [checkInOpen, setCheckInOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  // Set by Esc, so that leaving the name box does not save what was typed
+  const cancelRename = useRef(false);
 
   useEffect(() => {
     if (objective) {
@@ -74,7 +81,9 @@ export const GoalDetail: React.FC<GoalDetailProps> = ({ objectiveId, onBack }) =
   const isDueOrOverdue = due?.isDue || due?.isOverdue;
 
   const handleTitleBlur = async () => {
-    const trimmed = title.trim();
+    setRenaming(false);
+    const trimmed = cancelRename.current ? '' : title.trim();
+    cancelRename.current = false;
     if (trimmed && trimmed !== objective.title) {
       await updateObjective(objective.id, { title: trimmed });
     } else {
@@ -84,6 +93,11 @@ export const GoalDetail: React.FC<GoalDetailProps> = ({ objectiveId, onBack }) =
 
   const handleTitleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
+      e.currentTarget.blur();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      cancelRename.current = true;
       e.currentTarget.blur();
     }
   };
@@ -111,11 +125,27 @@ export const GoalDetail: React.FC<GoalDetailProps> = ({ objectiveId, onBack }) =
   };
 
   const handleDelete = async () => {
-    if (window.confirm(`Delete goal "${objective.title}"?`)) {
-      await deleteObjective(objective.id);
-      onBack();
-    }
+    await deleteObjective(objective.id);
+    onBack();
   };
+
+  // A goal that is not running says so, and offers the way back
+  const stopped = (() => {
+    switch (objective.status) {
+      case 'paused':
+        return { label: 'Paused', icon: 'pause' as const, action: 'Resume' };
+      case 'completed': {
+        const on = objective.completed_at
+          ? ` ${dayText(localDayOfTimestamp(objective.completed_at), todayStr)}`
+          : '';
+        return { label: `Completed${on}`, icon: 'done' as const, action: 'Reopen' };
+      }
+      case 'archived':
+        return { label: 'Archived', icon: 'archive' as const, action: 'Unarchive' };
+      default:
+        return null;
+    }
+  })();
 
   const handleSaveKr = async (payload: {
     objective_id: string;
@@ -194,7 +224,7 @@ export const GoalDetail: React.FC<GoalDetailProps> = ({ objectiveId, onBack }) =
       label: 'Delete goal',
       icon: <ProjectMenuIcon name="trash" />,
       danger: true,
-      onClick: handleDelete,
+      onClick: () => setConfirmDelete(true),
     },
   ];
 
@@ -213,11 +243,17 @@ export const GoalDetail: React.FC<GoalDetailProps> = ({ objectiveId, onBack }) =
               className={styles.titleInput}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
+              onFocus={() => setRenaming(true)}
               onBlur={handleTitleBlur}
               onKeyDown={handleTitleKeyDown}
               placeholder="Goal title"
               aria-label="Goal title"
             />
+            {renaming && (
+              <span className={styles.renameHint}>
+                <kbd className={styles.renameKey}>Enter</kbd> saves
+              </span>
+            )}
           </div>
 
           <textarea
@@ -231,6 +267,13 @@ export const GoalDetail: React.FC<GoalDetailProps> = ({ objectiveId, onBack }) =
           />
 
           <div className={styles.metaRow}>
+          {stopped && (
+            <span className={styles.stopped}>
+              <ProjectMenuIcon name={stopped.icon} />
+              {stopped.label}
+            </span>
+          )}
+
           {/* Period Pill (Editable Popover) */}
           <PeriodPopover
             objective={objective}
@@ -286,6 +329,16 @@ export const GoalDetail: React.FC<GoalDetailProps> = ({ objectiveId, onBack }) =
               onClick={() => setCheckInOpen(true)}
             >
               Check in
+            </button>
+          )}
+
+          {stopped && (
+            <button
+              type="button"
+              className={styles.checkInBtn}
+              onClick={() => handleStatusChange('active')}
+            >
+              {stopped.action}
             </button>
           )}
 
@@ -375,6 +428,14 @@ export const GoalDetail: React.FC<GoalDetailProps> = ({ objectiveId, onBack }) =
         </span>
         <span>Add key result</span>
       </button>
+
+      <DeleteGoalDialog
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title={objective.title}
+        keyResultCount={keyResults.length}
+        onConfirm={() => void handleDelete()}
+      />
 
       {/* Add key result modal */}
       <KeyResultModal

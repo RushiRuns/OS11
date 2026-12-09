@@ -4,6 +4,7 @@ import { ProgressMark } from '../../components/ProgressMark/ProgressMark.js';
 import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
 import { WorkPickerPopover } from './WorkPickerPopover.js';
 import { KeyResultModal } from './KeyResultModal.js';
+import { ConfirmDialog } from '../../components/ConfirmDialog/ConfirmDialog.js';
 import { DropdownMenu, type DropdownMenuItemConfig } from '../../components/primitives/DropdownMenu/DropdownMenu.js';
 import { formatDueLabel } from '../tasks/due-label.js';
 import { useOkrStore } from '../../stores/okrStore.js';
@@ -58,6 +59,7 @@ export interface KeyResultRowProps {
 export const KeyResultRow: React.FC<KeyResultRowProps> = ({ keyResult }) => {
   const [expanded, setExpanded] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [quickValue, setQuickValue] = useState('');
 
   const todayStr = useToday();
@@ -97,11 +99,6 @@ export const KeyResultRow: React.FC<KeyResultRowProps> = ({ keyResult }) => {
     await updateProject(projectId, { key_result_id: null });
   };
 
-  const handleDelete = async () => {
-    if (window.confirm(`Delete key result "${keyResult.title}"?`)) {
-      await deleteKeyResult(keyResult.id);
-    }
-  };
 
   const handleNumberKey = async (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key !== 'Enter') return;
@@ -156,7 +153,7 @@ export const KeyResultRow: React.FC<KeyResultRowProps> = ({ keyResult }) => {
       label: 'Delete',
       icon: <ProjectMenuIcon name="trash" />,
       danger: true,
-      onClick: handleDelete,
+      onClick: () => setConfirmDelete(true),
     },
   ];
 
@@ -333,6 +330,21 @@ export const KeyResultRow: React.FC<KeyResultRowProps> = ({ keyResult }) => {
           </div>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title="Delete this key result?"
+        confirmLabel="Delete"
+        onConfirm={() => void deleteKeyResult(keyResult.id)}
+      >
+        <p>
+          <strong>{keyResult.title}</strong> and its{' '}
+          {keyResult.kind === 'habit' ? 'ticked days' : 'check-ins'} will be deleted. Linked tasks and
+          projects are kept.
+        </p>
+        <p>You can&apos;t undo this.</p>
+      </ConfirmDialog>
 
       {/* Edit key result modal */}
       <KeyResultModal

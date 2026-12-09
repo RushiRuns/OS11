@@ -62,8 +62,10 @@
 }
 
 .titleInput {
-  flex: 1;
-  min-width: 0;
+  field-sizing: content; /* As wide as the name, so the hint can sit beside it */
+  flex: 0 1 auto;
+  min-width: var(--goal-menu-width);
+  max-width: 100%;
   padding: 0 var(--space-0-5);
   background: transparent;
   border: 1px solid transparent;
@@ -103,6 +105,42 @@
   color: var(--text-primary);
 }
 
+.renameHint {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-tertiary);
+  font-size: var(--text-sm);
+}
+
+.renameKey {
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  font-family: inherit;
+  font-size: var(--text-xs);
+}
+
+/* "Paused", "Completed 18 Nov" or "Archived", before the chips */
+.stopped {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-right: var(--space-1);
+  padding: 0 var(--space-3) 0 var(--space-2);
+  border-right: 1px solid var(--border-default);
+  color: var(--text-primary);
+  font-size: var(--goal-small-size);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.stopped svg {
+  width: var(--goal-chip-icon);
+  height: var(--goal-chip-icon);
+}
+
 /* The chips for the period, the rhythm and the area */
 .metaRow {
   display: flex;
@@ -138,6 +176,11 @@
 .metaPill:disabled {
   color: var(--text-tertiary);
   cursor: default;
+}
+
+/* An archived goal reads as plain text, with no menus to open */
+.metaPill:disabled .metaChipChevron {
+  display: none;
 }
 
 .metaChipIcon,

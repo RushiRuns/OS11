@@ -1,0 +1,71 @@
+/* Twice, to beat the width that every bare window gets */
+.window.window {
+  max-width: var(--dialog-confirm-width);
+}
+
+.body {
+  padding: var(--dialog-padding) var(--dialog-padding) var(--dialog-padding-bottom);
+  color: var(--text-secondary);
+  font-size: var(--dialog-text-size);
+  line-height: var(--dialog-text-leading);
+  overflow-wrap: anywhere;
+}
+
+.body p {
+  margin: 0 0 var(--space-2);
+}
+
+.body p:last-child {
+  margin-bottom: 0;
+}
+
+.body strong {
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+}
+
+.body .heading {
+  color: var(--text-primary);
+  font-size: var(--dialog-title-size);
+  font-weight: var(--dialog-title-weight);
+  line-height: var(--dialog-title-leading);
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--dialog-footer-padding-y) var(--dialog-footer-padding-x);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.cancelBtn,
+.dangerBtn {
+  height: var(--dialog-button-height);
+  padding: 0 var(--dialog-button-padding);
+  border: none;
+  border-radius: var(--dialog-button-radius);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  cursor: pointer;
+}
+
+.cancelBtn {
+  background: transparent;
+  color: var(--text-primary);
+  font-weight: var(--weight-medium);
+}
+
+.cancelBtn:hover {
+  background-color: var(--surface-hover);
+}
+
+.dangerBtn {
+  background-color: var(--color-danger);
+  color: var(--text-on-accent);
+  font-weight: var(--weight-semibold);
+}
+
+.dangerBtn:hover {
+  opacity: 0.9;
+}
