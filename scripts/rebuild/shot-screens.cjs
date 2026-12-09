@@ -685,6 +685,11 @@ async function run() {
       await main().getByRole('button', { name: 'Check-in rhythm' }).click();
       await win.getByRole('menu').first().waitFor();
     });
+    await screen('goal-habit-week', async () => {
+      await goalPage('Look after my health');
+      await main().getByRole('button', { name: /^Details of / }).first().click();
+      await main().getByRole('region', { name: 'This week' }).waitFor();
+    });
     await screen('goal-delete', async () => {
       await goalPage('Ship a calmer OS11');
       await main().getByRole('button', { name: 'Goal options' }).click();

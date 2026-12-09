@@ -1,0 +1,141 @@
+/* A habit's week: a count, "Done today" and a box for each day */
+
+/* A whole line of the opened row, with the other parts under it */
+.week {
+  display: flex;
+  flex: 0 0 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  align-self: stretch;
+  gap: var(--space-3);
+}
+
+.count,
+.summary {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.count strong {
+  margin-right: var(--space-1);
+  color: var(--text-primary);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+}
+
+.todayBtn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--dialog-button-height);
+  padding: 0 var(--dialog-button-padding);
+  background: var(--surface-base);
+  border: 1px solid var(--border-default);
+  border-radius: var(--dialog-button-radius);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--goal-small-size);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.todayBtn:hover:not(:disabled),
+.todayBtn[aria-pressed='true'] {
+  background: var(--surface-hover);
+}
+
+.todayBtn svg {
+  width: var(--space-3);
+  height: var(--space-3);
+  color: var(--accent-active);
+}
+
+.todayBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.dayName,
+.todayName {
+  color: var(--text-tertiary);
+  font-size: var(--text-sm);
+}
+
+.todayName {
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+}
+
+.box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--goal-habit-day);
+  height: var(--goal-habit-day);
+  padding: 0;
+  background: var(--surface-base);
+  border: 1px solid var(--border-default);
+  border-radius: var(--dialog-button-radius);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.box:hover:not(:disabled) {
+  border-color: var(--accent-active);
+}
+
+.box:disabled {
+  border-style: dashed;
+  color: var(--text-tertiary);
+  cursor: default;
+}
+
+.box svg {
+  width: var(--space-5);
+  height: var(--space-5);
+}
+
+.box[aria-pressed='true'] {
+  background: var(--accent-active);
+  border-color: var(--accent-active);
+  border-style: solid;
+  color: var(--text-on-accent);
+}
+
+/* Today has a ring of its own */
+.boxToday {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 1px;
+}
+
+.box:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

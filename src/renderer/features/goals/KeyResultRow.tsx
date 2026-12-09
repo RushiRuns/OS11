@@ -4,6 +4,7 @@ import { ProgressMark } from '../../components/ProgressMark/ProgressMark.js';
 import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
 import { WorkPickerPopover } from './WorkPickerPopover.js';
 import { KeyResultModal } from './KeyResultModal.js';
+import { HabitWeek } from './HabitWeek.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog/ConfirmDialog.js';
 import { DropdownMenu, type DropdownMenuItemConfig } from '../../components/primitives/DropdownMenu/DropdownMenu.js';
 import { formatDueLabel } from '../tasks/due-label.js';
@@ -81,6 +82,9 @@ export const KeyResultRow: React.FC<KeyResultRowProps> = ({ keyResult }) => {
 
   const checkIns = checkInsByKeyResultId[keyResult.id] || [];
   const habitLogs = habitLogsByKeyResultId[keyResult.id] || [];
+  const isGoalActive = useOkrStore(
+    (s) => s.objectivesById[keyResult.objective_id]?.status === 'active'
+  );
   const isHabitDoneToday = habitLogs.some((l) => l.log_date === todayStr);
   const unit = keyResult.unit ? ` ${keyResult.unit}` : '';
   const linkedTasks = workRollup?.tasks ?? [];
@@ -101,6 +105,12 @@ export const KeyResultRow: React.FC<KeyResultRowProps> = ({ keyResult }) => {
 
 
   const handleNumberKey = async (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape' && quickValue !== '') {
+      e.preventDefault();
+      e.stopPropagation();
+      setQuickValue('');
+      return;
+    }
     if (e.key !== 'Enter') return;
     e.preventDefault();
     const num = Number(quickValue);
@@ -169,6 +179,7 @@ export const KeyResultRow: React.FC<KeyResultRowProps> = ({ keyResult }) => {
               type="button"
               className={`${styles.habitCheckBtn} ${isHabitDoneToday ? styles.habitChecked : ''}`}
               onClick={handleToggleHabitToday}
+              disabled={!isGoalActive}
               title={isHabitDoneToday ? 'Completed today' : 'Mark completed today'}
               aria-label={`Done today: ${keyResult.title}`}
               aria-pressed={isHabitDoneToday}
@@ -220,6 +231,16 @@ export const KeyResultRow: React.FC<KeyResultRowProps> = ({ keyResult }) => {
       <div className={styles.expandedWrapper} data-collapsed={!expanded} aria-hidden={!expanded}>
         <div className={styles.expandedInner}>
           <div className={styles.expandedContent}>
+            {keyResult.kind === 'habit' && (
+              <HabitWeek
+                keyResult={keyResult}
+                today={todayStr}
+                weekCount={habitStat?.weekCount ?? 0}
+                weekStreak={habitStat?.weekStreak ?? 0}
+                periodCount={habitStat?.periodCount ?? 0}
+              />
+            )}
+
             {keyResult.kind === 'metric' && (
               <section className={styles.numberSection}>
                 <h3 className={styles.heading}>Update number</h3>
@@ -235,6 +256,12 @@ export const KeyResultRow: React.FC<KeyResultRowProps> = ({ keyResult }) => {
                   />
                   {keyResult.unit && <span>{keyResult.unit}</span>}
                 </label>
+                {quickValue !== '' && (
+                  <p className={styles.numberHint}>
+                    Enter saves a check-in and keeps {STATUS_TEXT[keyResult.status || 'on_track']}
+                    <span>Esc cancels</span>
+                  </p>
+                )}
               </section>
             )}
 

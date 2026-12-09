@@ -602,6 +602,7 @@
   --goal-kr-chevron: 16px;
   --goal-kr-number-width: 200px;    /* the "Update number" part of an open row */
   --goal-kr-input-width: 150px;
+  --goal-habit-day: 56px;           /* one day of a habit's week */
   --goal-kr-column-width: 220px;    /* check-ins and work move under each other below this */
   --goal-ring-stroke: 2px;
   --goal-detail-max-width: 760px;

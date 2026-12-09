@@ -50,8 +50,13 @@
   cursor: pointer;
 }
 
-.habitCheckBtn:hover {
+.habitCheckBtn:hover:not(:disabled) {
   border-color: var(--accent-active);
+}
+
+.habitCheckBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .habitChecked {
@@ -235,6 +240,17 @@
 
 .numberBox:focus-within {
   border-color: var(--accent);
+}
+
+.numberHint {
+  margin: var(--space-2) 0 0;
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+}
+
+.numberHint span {
+  display: block;
 }
 
 .numberInput {

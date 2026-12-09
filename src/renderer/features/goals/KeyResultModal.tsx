@@ -132,6 +132,8 @@ export const KeyResultModal: React.FC<KeyResultModalProps> = ({
   };
 
   const numbersMatch = kind === 'metric' && startValue === targetValue;
+  const daysWrong =
+    kind === 'habit' && !(Number.isInteger(targetValue) && targetValue >= 1 && targetValue <= 7);
   const direction = numbersMatch
     ? 'Start and target must differ'
     : `Goes ${targetValue > startValue ? 'up' : 'down'} from ${startValue} to ${targetValue}`;
@@ -292,6 +294,7 @@ export const KeyResultModal: React.FC<KeyResultModalProps> = ({
                   min="1"
                   max="7"
                   className={styles.stepInput}
+                  aria-invalid={daysWrong}
                   value={targetValue}
                   onChange={(e) => setTargetValue(Number(e.target.value))}
                 />
@@ -304,7 +307,9 @@ export const KeyResultModal: React.FC<KeyResultModalProps> = ({
                   <ProjectMenuIcon name="plus" />
                 </button>
               </span>
-              <span className={styles.aside}>days a week</span>
+              <span className={daysWrong ? styles.asideWrong : styles.aside}>
+                {daysWrong ? '1 to 7 days a week' : 'days a week'}
+              </span>
             </div>
           )}
         </div>
@@ -333,7 +338,11 @@ export const KeyResultModal: React.FC<KeyResultModalProps> = ({
           <button type="button" className={styles.cancelBtn} onClick={() => onOpenChange(false)}>
             Cancel
           </button>
-          <button type="submit" className={styles.submitBtn} disabled={isSaving || !title.trim()}>
+          <button
+            type="submit"
+            className={styles.submitBtn}
+            disabled={isSaving || !title.trim() || numbersMatch || daysWrong}
+          >
             {isSaving ? 'Saving...' : isEditing ? 'Save changes' : 'Add key result'}
           </button>
         </div>
