@@ -141,6 +141,7 @@ Update this after every step.
 | Plan 70, linked work and the link window | [rebuild/plans/70-linked-work.md](rebuild/plans/70-linked-work.md): approved, built and checked by Claude 9 December 2026, committed `3adbb3f` |
 | Plan 71, dark switches and windows, small Settings differences | [rebuild/plans/71-dark-and-settings.md](rebuild/plans/71-dark-and-settings.md): approved, built and checked by Claude 9 December 2026, committed `a0e8866` |
 | Plan 72, Quick add, quick bar and mini timer | [rebuild/plans/72-small-windows.md](rebuild/plans/72-small-windows.md): approved, built and checked by Claude 9 December 2026, committed `a6de3bf` |
+| Plan 73, leftover faults and the dark small windows | [rebuild/plans/73-leftovers.md](rebuild/plans/73-leftovers.md): written and built by Claude 9 December 2026 on the owner's request, committed `82cfd7c` |
 | What is left | [rebuild/remaining-plans.md](rebuild/remaining-plans.md): 19 plans after 52 and 53, counted 8 December 2026 |
 
 ## My Day
@@ -170,18 +171,18 @@ Older than the rebuild (`buildCreatorPayload` in `InlineTaskCreator.tsx`), seen 
 
 - **Fixed 4 December 2026 on the owner's request:** in the task details, "Waiting For" could not be set. Both places that ask for the name (`DetailPanel.tsx`) used the browser's `prompt()`, which the app does not support, so nothing happened. They now use the app's own dialog, and a test stops the browser's prompt coming back anywhere. Checked in a throwaway copy of the app: from "Add property" and from the property itself, `Esc`, Cancel, spaces only, Enter, Save and clearing; the task shows on the Waiting For screen. 210 files and 1792 tests pass, lint 9/59. Committed 4 December 2026.
 
-- **Open, seen 4 December 2026:** in the task details' reminder pop-up, "1 hour before" and "1 day before" set a reminder one hour or one day from now, whatever the task's due date is.
+- **Fixed in plan 73 (9 December 2026):** in the task details' reminder pop-up, "1 hour before" and "1 day before" now count back from the due date and time (9:00 without a time). With no due date they stay one hour or one day from now.
 - **Fixed 6 December 2026 on the owner's request:** with "Add property" open, the arrow keys moved to the next task in the list and closed the menu. While a menu, pop-up or dialog is open, the list's keys (arrows, Enter, Space, `S`, Delete) now leave the keyboard to it (`useKeyboardShortcuts.ts`). Tried in a throwaway copy of the app; 214 files and 1806 tests pass, lint 9/59. Committed 6 December 2026.
 
-- **Open, seen 7 December 2026:** with a task's details open, the tag pop-up opened from another task row needs `Esc` twice: the first closes the details, the second the pop-up.
+- **Fixed in plan 73 (9 December 2026):** with a task's details open, the tag pop-up opened from a task row closes with one `Esc`.
 
-- **Open, from reading the code, 9 December 2026:** while a task is selected, Enter and Space on a focused button elsewhere still go to the task. Fixed for the task details' own buttons in plan 57.
-- **Open, seen 9 December 2026:** `--space-1-5` is used but does not exist in `tokens.css`, so some small gaps are missing (reminder chips and the habit button in task details, one in the tag pop-up).
-- **Open, seen 9 December 2026:** a goal with no key results is marked "Behind pace" in the list (older than plan 66).
-- **Open, seen 9 December 2026:** in dark, the quick bar, Quick add and mini timer are #353535 in the app and #262626 in their pictures.
+- **Fixed in plan 73 (9 December 2026):** while a task is selected, Enter and Space on a focused button, link or other control elsewhere no longer also act on the task (plan 57 had fixed the task details' own buttons).
+- **Fixed in plan 73 (9 December 2026):** `--space-1-5` (6 pixels) is now in `tokens.css`.
+- **Fixed in plan 73 (9 December 2026):** a goal with no key results is no longer marked "Behind pace".
+- **Fixed in plan 73 (9 December 2026):** in dark, the quick bar, Quick add and mini timer are #262626, as drawn.
 
 - **Open, from reading the code, 9 December 2026:** task rows cannot be reordered with the keyboard: the row's own key handler replaces the drag one (`TaskCard.tsx`).
-- **Open, from reading the code, 9 December 2026:** in the task details, Enter does not open the "Due date" row reached with Tab (`DetailPanel.tsx`).
+- **Fixed in plan 73 (9 December 2026):** in the task details, Enter and Space open any property row reached with Tab (Due date, Priority, Repeat and the rest).
 - **Open, seen 9 December 2026:** Ctrl+Z works only on the ordinary lists (My Day, Inbox, Important and the like). Area, project, tag, Planned, Anytime and Someday screens never listen for it (`useKeyboardShortcuts.ts` is used by `TaskList.tsx` alone).
 - **Open, from reading the code, 9 December 2026:** with details open for one task, `S` and Delete act on that task, not on another row you have clicked.
 
@@ -200,7 +201,7 @@ Older than the rebuild, seen 8 December 2026.
 - **Open:** the three "Alerts" switches in Settings > Notifications are neither saved nor used.
 - **Open, by design of the restore:** restoring a backup only adds what is missing. A task in the Trash stays there, and later changes are not undone.
 - **Open, from reading the code, not tried:** the quick bar does not check the app lock, so it can show task titles while OS11 is locked.
-- **Open, seen 9 December 2026:** after making a group of your own for a project, the "Group by Custom" window stays open and has to be closed by hand.
+- **Fixed in plan 73 (9 December 2026):** the "Group by Custom" window closes after you make a group of your own (project screens and My Day).
 
 ## How the work runs now
 
@@ -213,6 +214,6 @@ Since 9 December 2026, in fours:
 3. In the next reply Claude builds all four, checks them in a throwaway copy of the app and commits.
 4. Only in the reply after that are the next four written.
 
-Plans 58 to 72 are built: every planned plan of the rebuild is done.
+Plans 58 to 73 are built: every planned plan of the rebuild is done. [design-build-later.md](design-build-later.md) says, row by row, which designed behaviour is built.
 
 The main stylesheet has 4,608 bytes left of its 35,840 (`tests/performance/bundle-size.test.ts`).
