@@ -15,6 +15,7 @@ import { ViewSearch } from '../search/ViewSearch.js';
 import { ViewSearchContext } from '../search/ViewSearchContext.js';
 import { SearchCollapse } from '../search/SearchCollapse.js';
 import styles from './SomedayView.module.css';
+import { RollingCount } from '../tasks/RollingCount.js';
 
 interface SomedayViewProps {
   onSelectTask?: (task: Task | null) => void;
@@ -252,7 +253,7 @@ export function SomedayView({
                               <polyline points="9 18 15 12 9 6" />
                             </svg>
                           </span>
-                          <span>Completed ({completedMatchingCount})</span>
+                          <span>Completed (<RollingCount value={completedMatchingCount} />)</span>
                         </div>
 
                         {isSectionOpen && (

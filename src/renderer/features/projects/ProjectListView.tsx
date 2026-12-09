@@ -34,6 +34,7 @@ import {
 } from '../tasks/TaskList.js';
 import { useOptionalViewSearchContext } from '../search/ViewSearchContext.js';
 import styles from './ProjectListView.module.css';
+import { RollingCount } from '../tasks/RollingCount.js';
 
 interface DroppableGroupHeaderProps {
   groupKey: string;
@@ -950,7 +951,7 @@ export function ProjectListView({
                     <polyline points="9 18 15 12 9 6" />
                   </svg>
                 </span>
-                <span>Completed ({completedMatches.length})</span>
+                <span>Completed (<RollingCount key={project.id} value={completedMatches.length} />)</span>
               </div>
 
               {isSectionOpen &&

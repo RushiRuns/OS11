@@ -13,6 +13,7 @@ import { useSchedulerUiStore } from '../../stores/schedulerUiStore.js';
 import { useProjectStore } from '../../stores/projectStore.js';
 import { useAreaStore } from '../../stores/areaStore.js';
 import { useListStore } from '../../stores/listStore.js';
+import { useTaskStore } from '../../stores/taskStore.js';
 import { useToday } from '../../hooks/useToday.js';
 import { resolveContainerBadge, resolveSmartBadges } from './task-badges.js';
 import { CardGlyph, SubtaskRing } from './card-glyphs.js';
@@ -160,6 +161,8 @@ export const TaskCard = memo(function TaskCard({
   const [editTitle, setEditTitle] = useState(task.title);
   const [fileOver, setFileOver] = useState(false);
   const [isTagPickerOpen, setIsTagPickerOpen] = useState(false);
+  // The flag's note is only made while the flag is pointed at or focused
+  const [isFlagNoted, setIsFlagNoted] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const prevCompletedRef = useRef(task.is_completed);
@@ -238,18 +241,14 @@ export const TaskCard = memo(function TaskCard({
     linkedKeyResult ? state.objectivesById[linkedKeyResult.objective_id] : undefined
   );
 
-  const dueInfo = useMemo(() => {
-    if (task.is_completed === 1) {
-      const result = formatDueLabel(task.due_date, task.due_time, task.all_day);
-      return result ? { ...result, isOverdue: false } : null;
-    }
-    return formatDueLabel(task.due_date, task.due_time, task.all_day);
-  }, [task.due_date, task.due_time, task.all_day, task.is_completed]);
+  // Worked out on every render: the words change at midnight
+  const today = useToday();
+  const due = formatDueLabel(task.due_date, task.due_time, task.all_day, new Date(), true);
+  const dueInfo = due && task.is_completed === 1 ? { ...due, isOverdue: false } : due;
 
   const hookActiveListId = useAppStore(state => state.activeListId);
   const activeListId = typeof window === 'undefined' ? (useAppStore.getState().activeListId || hookActiveListId) : hookActiveListId;
   const isMyDayView = activeListId === 'smart_my_day';
-  const today = useToday();
 
   const hookProject = useProjectStore(state => (task.project_id ? state.projectsById[task.project_id] : undefined));
   const project = typeof window === 'undefined'
@@ -489,7 +488,9 @@ export const TaskCard = memo(function TaskCard({
       segments.push(
         <span
           key="due-date"
-          className={`${styles.metaDate} ${dueInfo.isOverdue ? styles.metaDateOverdue : ''}`}
+          className={`${styles.metaDate} ${
+            dueInfo.isOverdue ? styles.metaDateOverdue : dueInfo.label.startsWith('Today') ? styles.metaDateToday : ''
+          }`}
           title={`Due: ${dueInfo.label}`}
         >
           {dueText}
@@ -527,10 +528,9 @@ export const TaskCard = memo(function TaskCard({
 
     // 4. Smart Status Badges (tinted status glyph + label)
     for (const smartBadge of smartBadges) {
-      let glyphName: 'sun' | 'bolt' | 'box' | 'hourglass' = 'sun';
+      let glyphName: 'sun' | 'bolt' | 'box' = 'sun';
       if (smartBadge.badgeType === 'anytime') glyphName = 'bolt';
       else if (smartBadge.badgeType === 'someday') glyphName = 'box';
-      else if (smartBadge.badgeType === 'waiting') glyphName = 'hourglass';
 
       segments.push(
         <span
@@ -541,6 +541,7 @@ export const TaskCard = memo(function TaskCard({
           data-testid="smart-status-badge"
           data-badge-id={smartBadge.id}
           title={smartBadge.title}
+          aria-label={smartBadge.shortLabel ? smartBadge.label : undefined}
           onPointerDown={e => e.stopPropagation()}
           onClick={e => {
             e.stopPropagation();
@@ -554,8 +555,9 @@ export const TaskCard = memo(function TaskCard({
             }
           }}
         >
-          <CardGlyph name={glyphName} className={styles.smartBadgeGlyph} />
-          <span className={styles.inlineSmartBadgeLabel}>{smartBadge.label}</span>
+          {/* A waiting task is a pill with its name; the others keep their glyph */}
+          {smartBadge.badgeType !== 'waiting' && <CardGlyph name={glyphName} className={styles.smartBadgeGlyph} />}
+          <span className={styles.inlineSmartBadgeLabel}>{smartBadge.shortLabel ?? smartBadge.label}</span>
         </span>
       );
     }
@@ -585,16 +587,43 @@ export const TaskCard = memo(function TaskCard({
   // Right edge: priority flag, star, details, fold arrow. In columns it sits beside the title.
   const rowControls = (
       <div className={styles.rightControls}>
-        {priorityLabel && (
-          <span
-            className={`${styles.priorityFlag} ${styles[`priorityFlag${task.priority}`]}`}
-            role="img"
-            title={priorityLabel}
-            aria-label={priorityLabel}
+        <span
+          className={styles.flagWrap}
+          onPointerEnter={() => setIsFlagNoted(true)}
+          onPointerLeave={() => setIsFlagNoted(false)}
+          onFocus={() => setIsFlagNoted(true)}
+          onBlur={() => setIsFlagNoted(false)}
+        >
+          <button
+            type="button"
+            className={`${styles.rightControlBtn} ${
+              priorityLabel
+                ? `${styles.priorityFlag} ${styles.flagBtnSet} ${styles[`priorityFlag${task.priority}`]}`
+                : ''
+            }`}
+            onPointerDown={e => e.stopPropagation()}
+            onKeyDown={keepPressKeys}
+            onClick={e => {
+              e.stopPropagation();
+              // Low, Medium, High, Critical, then none again
+              useTaskStore.getState().updateTask({ id: task.id, priority: (task.priority + 1) % 5 });
+            }}
+            aria-label={priorityLabel ?? 'Priority: none'}
           >
-            <CardGlyph name="flag" />
-          </span>
-        )}
+            <CardGlyph name={priorityLabel ? 'flag' : 'flagOutline'} />
+          </button>
+          {isFlagNoted && (
+            <span className={styles.flagNote} aria-hidden="true">
+              <span>
+                <strong>Priority</strong> · click to cycle
+              </span>
+              <span>
+                <span className={styles.priorityFlag1}>Low</span> → <span className={styles.priorityFlag2}>Medium</span> →{' '}
+                <span className={styles.priorityFlag3}>High</span> → <span className={styles.priorityFlag4}>Critical</span> → none
+              </span>
+            </span>
+          )}
+        </span>
 
         <button
           type="button"

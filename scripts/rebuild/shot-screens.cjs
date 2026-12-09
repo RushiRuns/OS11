@@ -350,6 +350,20 @@ async function run() {
       await win.keyboard.press('Shift+Tab');
       await win.keyboard.press('Tab');
     });
+    // The pointer stays on the flag, so that the picture shows its note
+    const onFlag = { x: 0, y: 0 };
+    await screen(
+      'row-state-flag',
+      async () => {
+        await myDay();
+        await row('Morning walk').hover();
+        await win.waitForTimeout(300);
+        const box = await row('Morning walk').getByRole('button', { name: 'Priority: none' }).boundingBox();
+        onFlag.x = box.x + box.width / 2;
+        onFlag.y = box.y + box.height / 2;
+      },
+      { hover: onFlag }
+    );
     await screen('row-state-picked', async () => {
       await myDay();
       await pick(...picked);

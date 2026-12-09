@@ -45,6 +45,7 @@ import { useVimMode } from '../../hooks/useVimMode.js';
 import type { Task } from '@shared/types/task.js';
 import styles from './TaskList.module.css';
 import { useToday } from '../../hooks/useToday.js';
+import { RollingCount } from './RollingCount.js';
 
 /** The line under the title of a list that has one */
 const LIST_SUBTITLES: Record<string, string> = {
@@ -1549,7 +1550,7 @@ export function TaskList({
                     <polyline points="9 18 15 12 9 6" />
                   </svg>
                 </span>
-                <span>Completed ({displayedCompletedTasks.length})</span>
+                <span>Completed (<RollingCount key={activeListId} value={displayedCompletedTasks.length} />)</span>
               </div>
 
               {isCompletedExpanded && (

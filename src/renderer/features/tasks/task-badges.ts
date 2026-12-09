@@ -15,6 +15,8 @@ export interface SmartBadge {
   id: 'my_day' | 'anytime' | 'someday' | 'waiting';
   icon: string;
   label: string;
+  /** What the row shows, where it is shorter than the label */
+  shortLabel?: string;
   badgeType: 'my_day' | 'anytime' | 'someday' | 'waiting';
   targetListId: string;
   title: string;
@@ -183,6 +185,7 @@ export function resolveSmartBadges({
       id: 'waiting',
       icon: '⏳',
       label: `Waiting: ${waitingLabel}`,
+      shortLabel: `@${waitingLabel}`,
       badgeType: 'waiting',
       targetListId: SMART_LISTS.WAITING_FOR,
       title: `Waiting on: ${waitingLabel}${task.follow_up_date ? ` (follow up: ${task.follow_up_date})` : ''}`,

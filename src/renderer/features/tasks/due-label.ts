@@ -13,6 +13,8 @@ const MONTHS = [
   'Dec',
 ];
 
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
 export interface DueLabelResult {
   label: string;
   isOverdue: boolean;
@@ -22,7 +24,9 @@ export function formatDueLabel(
   dueDate?: string | null,
   dueTime?: string | null,
   allDay?: number,
-  now: Date = new Date()
+  now: Date = new Date(),
+  /** Task rows name the days of the coming week: "Fri" */
+  dayNames = false
 ): DueLabelResult | null {
   if (!dueDate) return null;
 
@@ -67,6 +71,8 @@ export function formatDueLabel(
     baseDateLabel = 'Tomorrow';
   } else if (diffDays === -1) {
     baseDateLabel = 'Yesterday';
+  } else if (dayNames && diffDays > 1 && diffDays < 7) {
+    baseDateLabel = WEEKDAYS[targetDateMidnight.getDay()];
   } else if (targetYear === nowYear) {
     baseDateLabel = `${day} ${MONTHS[monthIndex]}`;
   } else {

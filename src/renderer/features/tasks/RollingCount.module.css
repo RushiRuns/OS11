@@ -1,0 +1,17 @@
+.rise {
+  display: inline-block;
+  animation: rollUp 240ms var(--ease-out);
+}
+
+@keyframes rollUp {
+  from {
+    transform: translateY(60%);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none;
+  }
+}

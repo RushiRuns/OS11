@@ -21,6 +21,7 @@ import { SearchCollapse } from '../search/SearchCollapse.js';
 import type { Project, Task } from '@shared/types/index.js';
 import type { FlattenedTaskItem } from '../tasks/TaskList.js';
 import styles from './AreaView.module.css';
+import { RollingCount } from '../tasks/RollingCount.js';
 
 export interface AreaViewProps {
   areaId: string;
@@ -516,7 +517,7 @@ export function AreaView({
                         <polyline points="9 18 15 12 9 6" />
                       </svg>
                     </span>
-                    <span>Completed ({completedLooseTasks.length})</span>
+                    <span>Completed (<RollingCount key={areaId} value={completedLooseTasks.length} />)</span>
                   </div>
 
                   {isCompletedExpanded && (

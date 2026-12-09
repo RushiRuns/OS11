@@ -144,6 +144,10 @@
   line-height: 16px;
 }
 
+.metaDateToday {
+  color: var(--card-time);
+}
+
 .metaDateOverdue {
   color: var(--card-overdue) !important;
   font-weight: var(--weight-medium);
@@ -368,6 +372,78 @@
   background: var(--surface-active);
 }
 
+/* The flag is a button: always there with a priority, otherwise only when pointing at the row */
+.flagWrap {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.rightControlBtn.flagBtnSet {
+  width: auto;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.taskCard:hover .rightControlBtn.flagBtnSet,
+.taskCard:focus-within .rightControlBtn.flagBtnSet {
+  width: var(--task-control-size);
+  margin-right: 0;
+}
+
+.flagBtnSet.priorityFlag1,
+.flagBtnSet.priorityFlag1:hover {
+  color: var(--priority-low);
+}
+
+.flagBtnSet.priorityFlag2,
+.flagBtnSet.priorityFlag2:hover {
+  color: var(--priority-medium);
+}
+
+.flagBtnSet.priorityFlag3,
+.flagBtnSet.priorityFlag3:hover {
+  color: var(--priority-high);
+}
+
+.flagBtnSet.priorityFlag4,
+.flagBtnSet.priorityFlag4:hover {
+  color: var(--priority-critical);
+}
+
+.flagNote {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + var(--space-2));
+  z-index: var(--z-tooltip);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface-overlay);
+  border: var(--space-px) solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-popover-glass);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  line-height: var(--task-meta-leading);
+  white-space: nowrap;
+  pointer-events: none;
+  visibility: hidden;
+  transform: translateY(-50%);
+}
+
+.flagNote strong {
+  color: var(--text-primary);
+}
+
+.rightControlBtn:hover + .flagNote,
+.rightControlBtn:focus-visible + .flagNote {
+  visibility: visible;
+  /* Not while the pointer is only passing over */
+  transition: visibility 0s 400ms;
+}
+
 .starBtnActive {
   color: var(--color-star);
 }
@@ -510,8 +586,12 @@
   color: var(--tag-purple);
 }
 
+/* "@Landlord" in a soft pill */
 .inlineSmartBadge_waiting {
-  color: var(--tag-orange);
+  padding: 0 var(--space-2);
+  background: var(--surface-active);
+  border-radius: var(--radius-full);
+  color: var(--text-secondary);
 }
 
 .inlineSmartBadgeOverdue {
