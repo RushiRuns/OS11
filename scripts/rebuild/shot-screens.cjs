@@ -371,6 +371,14 @@ async function run() {
       await box.press('Tab');
       await main().getByRole('textbox', { name: 'Add a subtask' }).waitFor();
     });
+    // Holding Space on a row: the peek card
+    await screen('row-state-peek', async () => {
+      await myDay();
+      await row('Review the sidebar design').click({ position: { x: 200, y: 12 } });
+      await win.keyboard.down(' ');
+      await win.locator('[data-peek-card]').waitFor();
+      await win.keyboard.up(' ');
+    });
     const picked = ['Morning walk', 'Buy groceries'];
     await screen('row-state-selected', async () => {
       await myDay();

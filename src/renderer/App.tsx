@@ -18,6 +18,7 @@ import { RolloverPrompt } from './features/lists/RolloverPrompt.js';
 import { PromptDialog, showPrompt } from './components/PromptDialog/PromptDialog.js';
 import { TagView } from './features/tags/TagView.js';
 import { Toast } from './components/Toast/Toast.js';
+import { PeekHost } from './features/tasks/PeekHost.js';
 import { ReviewManager } from './features/review/ReviewManager.js';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTaskStore, getDescendantTaskIds } from './stores/taskStore.js';
@@ -977,6 +978,8 @@ export function App(): React.ReactElement {
 
       {/* Recurring Review Manager */}
       <ReviewManager />
+
+      <PeekHost />
 
       {/* Settings, as a window over the current screen */}
       {isSettingsOpen && !isLocked && !isOnboardingOpen && (

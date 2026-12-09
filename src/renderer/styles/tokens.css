@@ -370,6 +370,7 @@
   /* Menus */
   --menu-padding: 6px;
   --menu-radius: 10px;
+  --peek-width: 358px;
   --menu-item-height: 30px;
   --menu-item-padding: 9px;
   --menu-item-gap: 10px;

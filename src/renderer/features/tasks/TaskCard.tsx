@@ -22,6 +22,7 @@ import { CardGlyph, SubtaskRing } from './card-glyphs.js';
 import { formatDueLabel } from './due-label.js';
 import { formatTime } from '../../components/TimeField/timeText.js';
 import { SubtaskLine, openSubtaskLine } from './SubtaskLine.js';
+import { restOnTitle, leavePeek, closePeek, pressFinishKey, releaseFinishKey, dropFinishKey } from './peek.js';
 import { useUndoRedoStore } from '../../hooks/useUndoRedo.js';
 import type { readTypedDate, TypedDate } from './titleDate.js';
 import type { Task } from '@shared/types/task.js';
@@ -467,6 +468,13 @@ export const TaskCard = memo(function TaskCard({
     }
   };
 
+  const peekRow = (element: HTMLElement) => ({
+    task,
+    notes: stripHtmlNotes(task.notes),
+    element,
+    openDetail: onOpenDetail && (() => onOpenDetail(task)),
+  });
+
   const handleCardKeyDown = (e: React.KeyboardEvent) => {
     // The row's own keys: not its buttons', not while editing or picking several, not under a menu
     if (isEditing || isMultiSelectActive || e.target !== e.currentTarget || isChoiceOpen()) return;
@@ -476,7 +484,8 @@ export const TaskCard = memo(function TaskCard({
     if (e.key === 'F2') {
       setIsEditing(true);
     } else if (matchesShortcut(e.nativeEvent, finishKeys())) {
-      if (!e.repeat) onToggleComplete?.(task.id);
+      // A short press finishes the task when let go; held, it peeks
+      if (!e.repeat) pressFinishKey(e.nativeEvent.code, peekRow(e.currentTarget as HTMLElement));
     } else if (e.key === 'Enter') {
       onOpenDetail?.(task);
     } else if (e.key.toLowerCase() === 'e') {
@@ -852,6 +861,12 @@ export const TaskCard = memo(function TaskCard({
       role="row"
       aria-selected={isSelected || isMultiSelected}
       onKeyDown={handleCardKeyDown}
+      onKeyUp={e => {
+        if (releaseFinishKey(e.nativeEvent.code, task.id)) onToggleComplete?.(task.id);
+      }}
+      onBlur={e => {
+        if (e.target === e.currentTarget) dropFinishKey();
+      }}
     >
       {/* Multi-Select Checkbox (only rendered when multi-select is active) */}
       {(isMultiSelectActive || isMultiSelected) && (
@@ -934,7 +949,20 @@ export const TaskCard = memo(function TaskCard({
                 e.stopPropagation();
                 setIsEditing(true);
               }}
-              title={capitalizeFirstLetter(task.title)}
+              data-peek-title
+              onPointerEnter={e => {
+                // Not while dragging, picking several or under a menu
+                const row = cardRef.current;
+                if (row && !e.buttons && !isMultiSelectActive && !isChoiceOpen()) restOnTitle(peekRow(row));
+              }}
+              onPointerLeave={leavePeek}
+              onPointerDown={closePeek}
+              // A task with something to peek at shows the card in place of the system's tooltip
+              title={
+                cleanNotes || attachmentCount > 0 || subtaskCount?.total
+                  ? undefined
+                  : capitalizeFirstLetter(task.title)
+              }
             >
               {isSearchFiltering && isTitleMatch && searchTokens.length > 0 ? (
                 <HighlightMark
