@@ -292,6 +292,17 @@ async function run() {
       await myDay();
       await details('Review the sidebar design');
     });
+    await screen('task-detail-property', async () => {
+      await myDay();
+      await details('Send the monthly invoice');
+      await win.getByRole('button', { name: 'Add property' }).click();
+      await win.getByRole('menu').first().waitFor();
+    });
+    await screen('task-detail-waiting', async () => {
+      await open('Waiting For');
+      await main().locator('[data-waiting-row]').filter({ hasText: 'Contract signature' }).click();
+      await win.locator('[aria-label="Task Detail Panel"]').first().waitFor();
+    });
     await screen('my-day-suggestions', async () => {
       await myDay();
       await win.getByRole('button', { name: 'Toggle suggestions' }).click();

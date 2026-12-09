@@ -282,6 +282,13 @@
   display: contents;
 }
 
+/* Takes no room: where the tag picker opens once the task has a tag */
+.tagAnchor {
+  width: 0;
+  min-height: var(--detail-chip-height);
+  margin-left: calc(-1 * var(--space-0-5));
+}
+
 /* Reminders, tags and prerequisites read as plain text, with room kept for the remove mark */
 .propertiesBlock .chip {
   position: relative;
@@ -465,7 +472,7 @@
 
 .menuRule {
   height: var(--space-px);
-  margin: var(--space-1-5) var(--detail-menu-inset);
+  margin: calc(var(--space-1) + var(--space-0-5)) var(--detail-menu-inset);
   background: var(--border-default);
 }
 
@@ -696,6 +703,40 @@
   height: 14px;
 }
 
+/* Finished subtasks fold under one line */
+.doneSubtasksToggle {
+  min-height: var(--detail-sub-height);
+  display: flex;
+  align-items: center;
+  gap: var(--detail-sub-gap);
+  padding: 0 var(--space-2);
+  margin-inline: calc(-1 * var(--space-2));
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--detail-sub-size);
+  color: var(--text-secondary);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.doneSubtasksToggle:hover {
+  background: var(--surface-hover);
+}
+
+.doneSubtasksIcon {
+  width: var(--detail-sub-check);
+  display: inline-flex;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.doneSubtasksToggle[aria-expanded='true'] .historyChevron {
+  transform: rotate(90deg);
+}
+
 .subtaskAddRow {
   min-height: var(--detail-sub-height);
   display: flex;
@@ -835,10 +876,40 @@
   flex-shrink: 0;
 }
 
+/* The paperclip's icon lines up with the text above it */
+.footerStart {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin-left: calc(-1 * var(--space-2));
+}
+
+.attachBtn {
+  display: grid;
+  place-items: center;
+  width: var(--detail-foot-button);
+  height: var(--detail-foot-button);
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.attachBtn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
 .historyTrigger {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
   background: transparent;
   border: none;
   font-size: var(--text-sm);

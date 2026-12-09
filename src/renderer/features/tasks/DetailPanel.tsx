@@ -33,6 +33,7 @@ import {
 } from './detailFields.js';
 import styles from './DetailPanel.module.css';
 import { toISODateOnly } from '@shared/utils/date.js';
+import { formatDueLabel } from './due-label.js';
 
 const DatePicker = React.lazy(() => import('../../components/DatePicker/DatePicker.js'));
 const KeyResultPickerPopover = React.lazy(() =>
@@ -51,6 +52,27 @@ const PRIORITY_CONFIG = [
   { value: 3, label: 'High (P3)', short: 'High', color: 'var(--priority-high)' },
   { value: 4, label: 'Critical (P4)', short: 'Critical', color: 'var(--priority-critical)' },
 ] as const;
+
+/** A reminder's words: only its time when it is for today. */
+export function formatReminderLabel(remindAt: string, now: Date = new Date()): string {
+  const date = new Date(remindAt);
+  const time = { hour: 'numeric', minute: '2-digit' } as const;
+  return toISODateOnly(date) === toISODateOnly(now)
+    ? date.toLocaleTimeString(undefined, time)
+    : date.toLocaleString(undefined, { month: 'short', day: 'numeric', ...time });
+}
+
+/** "Prof. Rao, until 20 Nov", or only the name when there is no follow-up date. */
+export function formatWaiting(
+  waitingOn: string,
+  followUp: string | null | undefined,
+  now: Date = new Date()
+): string {
+  const day = formatDueLabel(followUp, null, 1, now)?.label;
+  if (!day) return waitingOn;
+  const words = ['Today', 'Tomorrow', 'Yesterday'].includes(day) ? day.toLowerCase() : day;
+  return `${waitingOn}, until ${words}`;
+}
 
 /* --- Line SVG Icons (var(--size-icon), single-colour line in currentColor) --- */
 function CloseIconSvg() {
@@ -109,9 +131,9 @@ function BellIconSvg() {
 }
 
 /** The "#" before a tag's name, in the tag's own colour. */
-function HashIconSvg({ color }: { color?: string | null }) {
+function HashIconSvg({ color, inMenu }: { color?: string | null; inMenu?: boolean }) {
   return (
-    <svg className={styles.hashIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" color={color ?? undefined} strokeWidth="3" strokeLinecap="round" aria-hidden="true">
+    <svg className={inMenu ? styles.labelIcon : styles.hashIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" color={color ?? undefined} strokeWidth={inMenu ? 2 : 3} strokeLinecap="round" aria-hidden="true">
       <line x1="5" y1="9" x2="20" y2="9" />
       <line x1="4" y1="15" x2="19" y2="15" />
       <line x1="10" y1="4" x2="8" y2="20" />
@@ -234,6 +256,8 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
 
   const [title, setTitle] = useState(currentTask?.title ?? '');
   const [newSubtaskTitle, setNewSubtaskTitle] = useState('');
+  const [showDoneSubtasks, setShowDoneSubtasks] = useState(false);
+  const addPropertyRef = useRef<HTMLButtonElement>(null);
   const [isTagPickerOpen, setIsTagPickerOpen] = useState(false);
   const [isRecurrencePickerOpen, setIsRecurrencePickerOpen] = useState(false);
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
@@ -366,6 +390,7 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
       setSelectedDepId('');
       setDepError(null);
       setIsHistoryOpen(false);
+      setShowDoneSubtasks(false);
 
       if (editor && editor.getHTML() !== (currentTask.notes ?? '')) {
         editor.commands.setContent(currentTask.notes ?? '');
@@ -667,14 +692,61 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
         case 'habit':
           updateTask({ id: currentTask.id, is_habit: 1 });
           break;
-        case 'attachments':
-          attachmentStripRef.current?.pickAndUpload();
-          break;
         default:
           break;
       }
     }, 240);
   };
+
+  // Enter and Space on one of the panel's buttons press it, not the list's shortcuts
+  const keepKeysOnButtons = (e: React.KeyboardEvent) => {
+    if ((e.key === 'Enter' || e.key === ' ') && (e.target as HTMLElement).closest('button')) {
+      e.stopPropagation();
+    }
+  };
+
+  const addAttachment = (kind: 'file' | 'link') => {
+    setSticky((prev) => new Set([...prev, 'attachments']));
+    // The attachments appear first; then the file picker or the link form opens
+    setTimeout(() => {
+      if (kind === 'file') attachmentStripRef.current?.pickAndUpload();
+      else attachmentStripRef.current?.openAddLink();
+    }, 240);
+  };
+
+  // "Attachments" has the paperclip in the footer, so it is not a property to add
+  const addableFields = hiddenOptionalFields.filter(
+    (field): field is Exclude<OptionalField, 'attachments'> => field !== 'attachments'
+  );
+
+  const renderSubtask = (sub: Task) => (
+    <div key={sub.id} className={styles.subtaskRow}>
+      <div className={styles.subtaskCheckbox}>
+        <Checkbox
+          checked={sub.is_completed === 1}
+          onChange={() => toggleComplete(sub.id)}
+          ariaLabel="Toggle subtask completion"
+          shape="circle"
+          size={15}
+        />
+      </div>
+      <span
+        className={`${styles.subtaskTitle} ${sub.is_completed === 1 ? styles.subtaskTitleDone : ''}`}
+      >
+        {capitalizeFirstLetter(sub.title)}
+      </span>
+      <button
+        type="button"
+        className={styles.subtaskDeleteBtn}
+        onClick={() => deleteTask(sub.id)}
+        aria-label="Delete subtask"
+      >
+        <TrashIconSvg className={styles.subtaskDeleteIcon} />
+      </button>
+    </div>
+  );
+  const openSubtasks = subtasks.filter((sub) => sub.is_completed !== 1);
+  const doneSubtasks = subtasks.filter((sub) => sub.is_completed === 1);
 
   const currentPriorityConfig =
     PRIORITY_CONFIG.find((p) => p.value === currentTask.priority) ?? PRIORITY_CONFIG[0];
@@ -685,6 +757,7 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
     <motion.aside
       className={styles.panelContainer}
       aria-label="Task Detail Panel"
+      onKeyDown={keepKeysOnButtons}
       onPaste={handlePaste}
       onDragEnter={handleDragEnter}
       onDragLeave={handleDragLeave}
@@ -873,13 +946,7 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
             <div className={styles.propertyValue}>
               <div className={styles.chipsContainer}>
                 {reminders.map((r) => {
-                  const d = new Date(r.remind_at);
-                  const label = d.toLocaleString(undefined, {
-                    month: 'short',
-                    day: 'numeric',
-                    hour: 'numeric',
-                    minute: '2-digit',
-                  });
+                  const label = formatReminderLabel(r.remind_at);
                   return (
                     <span key={r.id} className={`${styles.chip} ${styles.chipEnter}`}>
                       <span className={styles.chipText}>{label}</span>
@@ -1012,18 +1079,17 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
               </span>
             ))}
             <RadixPopover.Root open={isTagPickerOpen} onOpenChange={setIsTagPickerOpen}>
-              <RadixPopover.Trigger asChild>
-                <button type="button" className={styles.addChipBtn} aria-label="Add tag">
-                  {taskTags.length === 0 ? (
-                    <>
-                      <HashIconSvg />
-                      Tag
-                    </>
-                  ) : (
-                    '+'
-                  )}
-                </button>
-              </RadixPopover.Trigger>
+              {taskTags.length === 0 ? (
+                <RadixPopover.Trigger asChild>
+                  <button type="button" className={styles.addChipBtn} aria-label="Add tag">
+                    <HashIconSvg />
+                    Tag
+                  </button>
+                </RadixPopover.Trigger>
+              ) : (
+                // With tags there, "Add property" adds the next one; the picker opens after the last
+                <RadixPopover.Anchor className={styles.tagAnchor} />
+              )}
               <RadixPopover.Portal container={portalContainer}>
                 <RadixPopover.Content
                   className={styles.glassContent}
@@ -1031,6 +1097,9 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
                   side="bottom"
                   sideOffset={4}
                   collisionPadding={8}
+                  onEscapeKeyDown={() => {
+                    if (taskTags.length > 0) setTimeout(() => addPropertyRef.current?.focus(), 0);
+                  }}
                 >
                   <TagPicker
                     inline
@@ -1154,7 +1223,7 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
                         {linkedKeyResult.title}
                       </span>
                     ) : (
-                      <span className={styles.valueEmpty}>None (No Key Result)</span>
+                      <span className={styles.valueEmpty}>None</span>
                     )}
                   </div>
                 </div>
@@ -1185,7 +1254,7 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
                           {linkedKeyResult.title}
                         </span>
                       ) : (
-                        <span className={styles.valueEmpty}>None (No Key Result)</span>
+                        <span className={styles.valueEmpty}>None</span>
                       )}
                     </div>
                   </div>
@@ -1218,8 +1287,7 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
               <div className={styles.propertyValue}>
                 {currentTask.waiting_on ? (
                   <span>
-                    {currentTask.waiting_on}
-                    {currentTask.follow_up_date && ` (Until ${currentTask.follow_up_date})`}
+                    {formatWaiting(currentTask.waiting_on, currentTask.follow_up_date)}
                   </span>
                 ) : (
                   <span className={styles.valueEmpty}>Mark waiting</span>
@@ -1323,55 +1391,63 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
             </div>
           )}
 
-          {/* Add Property Trigger (Hidden when all 6 fields are visible) */}
-          {hiddenOptionalFields.length > 0 && (
-            <RadixDropdownMenu.Root
-              open={isAddPropertyMenuOpen}
-              onOpenChange={setIsAddPropertyMenuOpen}
-            >
-              <RadixDropdownMenu.Trigger asChild>
-                <button
-                  type="button"
-                  className={styles.addPropertyRow}
-                  aria-label="Add property"
+          {/* Add Property Trigger (always there: a task can take another tag) */}
+          <RadixDropdownMenu.Root
+            open={isAddPropertyMenuOpen}
+            onOpenChange={setIsAddPropertyMenuOpen}
+          >
+            <RadixDropdownMenu.Trigger asChild>
+              <button
+                ref={addPropertyRef}
+                type="button"
+                className={styles.addPropertyRow}
+                aria-label="Add property"
+              >
+                <PlusIconSvg className={styles.addPropertyIcon} />
+                <span>Add property</span>
+              </button>
+            </RadixDropdownMenu.Trigger>
+            <RadixDropdownMenu.Portal container={portalContainer}>
+              <RadixDropdownMenu.Content
+                className={styles.glassContent}
+                align="start"
+                side="bottom"
+                sideOffset={4}
+                onCloseAutoFocus={(e) => e.preventDefault()}
+              >
+                <RadixDropdownMenu.Item
+                  className={styles.glassItem}
+                  onSelect={() => setTimeout(() => setIsTagPickerOpen(true), 240)}
                 >
-                  <PlusIconSvg className={styles.addPropertyIcon} />
-                  <span>Add property</span>
-                </button>
-              </RadixDropdownMenu.Trigger>
-              <RadixDropdownMenu.Portal container={portalContainer}>
-                <RadixDropdownMenu.Content
-                  className={styles.glassContent}
-                  align="start"
-                  side="bottom"
-                  sideOffset={4}
-                  onCloseAutoFocus={(e) => e.preventDefault()}
-                >
-                  {hiddenOptionalFields.map((field) => {
-                    const labelMap: Record<OptionalField, { name: string; icon: React.ReactNode }> = {
-                      repeat: { name: 'Repeat', icon: <RepeatIconSvg /> },
-                      key_result: { name: 'Key Result', icon: <TargetIconSvg /> },
-                      waitingFor: { name: 'Waiting For', icon: <HourglassIconSvg /> },
-                      habit: { name: 'Habit', icon: <HabitIconSvg /> },
-                      dependsOn: { name: 'Depends On', icon: <LinkIconSvg /> },
-                      attachments: { name: 'Attachments', icon: <AttachmentIconSvg /> },
-                    };
-                    const item = labelMap[field];
-                    return (
-                      <RadixDropdownMenu.Item
-                        key={field}
-                        className={styles.glassItem}
-                        onSelect={() => handleSelectOptionalField(field)}
-                      >
-                        {item.icon}
-                        <span>{item.name}</span>
-                      </RadixDropdownMenu.Item>
-                    );
-                  })}
-                </RadixDropdownMenu.Content>
-              </RadixDropdownMenu.Portal>
-            </RadixDropdownMenu.Root>
-          )}
+                  <HashIconSvg inMenu />
+                  <span>Tag</span>
+                </RadixDropdownMenu.Item>
+                {addableFields.length > 0 && (
+                  <RadixDropdownMenu.Separator className={styles.menuRule} />
+                )}
+                {addableFields.map((field) => {
+                  const labelMap: Record<typeof field, { name: string; icon: React.ReactNode }> = {
+                    repeat: { name: 'Repeat', icon: <RepeatIconSvg /> },
+                    key_result: { name: 'Key Result', icon: <TargetIconSvg /> },
+                    waitingFor: { name: 'Waiting For', icon: <HourglassIconSvg /> },
+                    habit: { name: 'Habit', icon: <HabitIconSvg /> },
+                    dependsOn: { name: 'Depends On', icon: <LinkIconSvg /> },
+                  };
+                  const item = labelMap[field];
+                  return (
+                    <RadixDropdownMenu.Item
+                      key={field}
+                      className={styles.glassItem}
+                      onSelect={() => handleSelectOptionalField(field)}
+                    >
+                      {item.icon}
+                      <span>{item.name}</span>
+                    </RadixDropdownMenu.Item>
+                  );
+                })}
+              </RadixDropdownMenu.Content>
+            </RadixDropdownMenu.Portal>
+          </RadixDropdownMenu.Root>
         </div>
 
         {/* Block 3: Notes (TipTap Editor) */}
@@ -1384,34 +1460,24 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
         {/* Block 4: Subtasks */}
         <div className={`${styles.subtasksBlock} ${styles.block}`} style={{ '--i': 3 } as React.CSSProperties}>
           <div className={styles.subtasksList} role="group" aria-label="Subtasks">
-            {subtasks.map((sub) => (
-              <div key={sub.id} className={styles.subtaskRow}>
-                <div className={styles.subtaskCheckbox}>
-                  <Checkbox
-                    checked={sub.is_completed === 1}
-                    onChange={() => toggleComplete(sub.id)}
-                    ariaLabel="Toggle subtask completion"
-                    shape="circle"
-                    size={15}
-                  />
-                </div>
-                <span
-                  className={`${styles.subtaskTitle} ${
-                    sub.is_completed === 1 ? styles.subtaskTitleDone : ''
-                  }`}
-                >
-                  {capitalizeFirstLetter(sub.title)}
-                </span>
+            {openSubtasks.map(renderSubtask)}
+
+            {doneSubtasks.length > 0 && (
+              <>
                 <button
                   type="button"
-                  className={styles.subtaskDeleteBtn}
-                  onClick={() => deleteTask(sub.id)}
-                  aria-label="Delete subtask"
+                  className={styles.doneSubtasksToggle}
+                  onClick={() => setShowDoneSubtasks(!showDoneSubtasks)}
+                  aria-expanded={showDoneSubtasks}
                 >
-                  <TrashIconSvg className={styles.subtaskDeleteIcon} />
+                  <span className={styles.doneSubtasksIcon}>
+                    <ChevronIconSvg className={styles.historyChevron} />
+                  </span>
+                  <span>Completed ({doneSubtasks.length})</span>
                 </button>
-              </div>
-            ))}
+                {showDoneSubtasks && doneSubtasks.map(renderSubtask)}
+              </>
+            )}
 
             <div className={styles.subtaskAddRow}>
               <span className={styles.subtaskAddIcon}>
@@ -1464,19 +1530,55 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
 
         {/* Block 6: Footer with History & Delete */}
         <div className={`${styles.footer} ${styles.block}`} style={{ '--i': 4 } as React.CSSProperties}>
-          {history.length > 0 ? (
-            <button
-              type="button"
-              className={`${styles.historyTrigger} ${isHistoryOpen ? styles.historyExpanded : ''}`}
-              onClick={() => setIsHistoryOpen(!isHistoryOpen)}
-              aria-expanded={isHistoryOpen}
-            >
-              <ChevronIconSvg className={styles.historyChevron} />
-              <span>History ({history.length})</span>
-            </button>
-          ) : (
-            <div />
-          )}
+          <div className={styles.footerStart}>
+            <RadixDropdownMenu.Root>
+              <RadixDropdownMenu.Trigger asChild>
+                <button
+                  type="button"
+                  className={styles.attachBtn}
+                  aria-label="Add file or link"
+                  title="Add file or link"
+                >
+                  <AttachmentIconSvg />
+                </button>
+              </RadixDropdownMenu.Trigger>
+              <RadixDropdownMenu.Portal container={portalContainer}>
+                <RadixDropdownMenu.Content
+                  className={styles.glassContent}
+                  align="start"
+                  side="top"
+                  sideOffset={4}
+                >
+                  <RadixDropdownMenu.Item
+                    className={styles.glassItem}
+                    onSelect={() => addAttachment('file')}
+                  >
+                    <AttachmentIconSvg />
+                    <span>Add file</span>
+                  </RadixDropdownMenu.Item>
+                  <RadixDropdownMenu.Item
+                    className={styles.glassItem}
+                    onSelect={() => addAttachment('link')}
+                  >
+                    <LinkIconSvg />
+                    <span>Add link</span>
+                  </RadixDropdownMenu.Item>
+                </RadixDropdownMenu.Content>
+              </RadixDropdownMenu.Portal>
+            </RadixDropdownMenu.Root>
+
+            {history.length > 0 && (
+              <button
+                type="button"
+                className={`${styles.historyTrigger} ${isHistoryOpen ? styles.historyExpanded : ''}`}
+                onClick={() => setIsHistoryOpen(!isHistoryOpen)}
+                aria-expanded={isHistoryOpen}
+              >
+                <ChevronIconSvg className={styles.historyChevron} />
+                <span>History ({history.length})</span>
+              </button>
+            )}
+          </div>
 
           <button
             type="button"
