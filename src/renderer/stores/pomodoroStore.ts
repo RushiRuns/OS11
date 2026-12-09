@@ -136,14 +136,18 @@ export const usePomodoroStore = create<PomodoroState>((set, get) => {
         taskTitle?: string;
       } | null;
       if (asked && typeof asked === 'object') {
-        if (asked.action === 'start' && asked.minutes && asked.minutes > 0) {
-          get().startSession(
-            asked.taskId ?? null,
-            'work',
-            asked.taskTitle ?? null,
-            null,
-            Math.round(asked.minutes * 60)
-          );
+        if (asked.action === 'start') {
+          // With no length given (the mini timer's Play), it takes your usual one
+          const start = () =>
+            get().startSession(
+              asked.taskId ?? null,
+              'work',
+              asked.taskTitle ?? null,
+              null,
+              asked.minutes && asked.minutes > 0 ? Math.round(asked.minutes * 60) : undefined
+            );
+          if (asked.minutes) start();
+          else get().loadSettings().then(start);
         }
         return;
       }

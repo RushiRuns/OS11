@@ -4,8 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { IPC } from '@shared/ipc-channels.js';
 
 /** The mini timer is a small pill, and a card with the task and its buttons while pointed at. */
-const PILL = { width: 168, height: 48 };
-const CARD = { width: 220, height: 84 };
+/** A clear edge for the shadow, as --mini-rim in tokens.css. */
+const RIM = 8;
+const PILL = { width: 168 + 2 * RIM, height: 48 + 2 * RIM };
+const CARD = { width: 220 + 2 * RIM, height: 84 + 2 * RIM };
 
 let timerWindow: BrowserWindow | null = null;
 let savedBounds: { x?: number; y?: number } = {};
@@ -58,11 +60,12 @@ function watchPointer(): void {
     if (!timerWindow || timerWindow.isDestroyed() || !timerWindow.isVisible()) return;
     const point = screen.getCursorScreenPoint();
     const box = timerWindow.getBounds();
+    // The clear edge does not count as the timer
     const over =
-      point.x >= box.x &&
-      point.x < box.x + box.width &&
-      point.y >= box.y &&
-      point.y < box.y + box.height;
+      point.x >= box.x + RIM &&
+      point.x < box.x + box.width - RIM &&
+      point.y >= box.y + RIM &&
+      point.y < box.y + box.height - RIM;
     away = over ? 0 : away + 1;
     // Two looks away before closing, so a quick drag does not shrink it
     if (over) setOpen(true);
@@ -91,8 +94,8 @@ export function createTimerWindow(): BrowserWindow {
       const primaryDisplay = screen.getPrimaryDisplay();
       const { width, height } = primaryDisplay.workAreaSize;
       // Placed so that the open card keeps clear of the corner
-      initialX = width - 20 - CARD.width + (CARD.width - PILL.width) / 2;
-      initialY = height - 16 - CARD.height + (CARD.height - PILL.height) / 2;
+      initialX = width - (20 - RIM) - CARD.width + (CARD.width - PILL.width) / 2;
+      initialY = height - (16 - RIM) - CARD.height + (CARD.height - PILL.height) / 2;
     } catch {
       // Headless or testing fallback
     }

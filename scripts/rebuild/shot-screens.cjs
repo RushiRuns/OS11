@@ -1035,6 +1035,8 @@ async function run() {
             [hash, visible]
           );
         await show(true);
+        // These windows read the tasks when they get focus, which a quiet show does not give
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
         await page.waitForTimeout(800);
         await picture(page, `window-${name}`);
         if (name === 'omnibar') {
@@ -1074,8 +1076,12 @@ async function run() {
           await point(middle);
           await page.waitForTimeout(800);
           await picture(page, 'window-mini-timer-pointer');
-          await point({ x: -9999, y: -9999 });
           await call(win, 'pomodoro:action', 'reset');
+          await page.waitForTimeout(500);
+          await call(win, 'pomodoro:show-mini-window');
+          await page.waitForTimeout(800);
+          await picture(page, 'window-mini-timer-idle');
+          await point({ x: -9999, y: -9999 });
         }
         await show(false);
         console.log(`saved window-${name}`);

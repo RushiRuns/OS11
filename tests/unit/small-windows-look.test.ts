@@ -83,11 +83,11 @@ describe('Quick add and the mini timer (plan 45)', () => {
     vi.useFakeTimers();
     showTimerWindow();
     const pill = { ...electron.state.bounds };
-    expect(pill).toMatchObject({ width: 168, height: 48 });
+    expect(pill).toMatchObject({ width: 184, height: 64 }); // with the clear edge for the shadow
 
     electron.state.cursor = { x: pill.x + 80, y: pill.y + 24 };
     vi.advanceTimersByTime(200);
-    expect(electron.state.bounds).toEqual({ x: pill.x - 26, y: pill.y - 18, width: 220, height: 84 });
+    expect(electron.state.bounds).toEqual({ x: pill.x - 26, y: pill.y - 18, width: 236, height: 100 });
     expect(electron.state.sent.at(-1)).toEqual({ channel: IPC.POMODORO.MINI_HOVER, value: true });
 
     electron.state.cursor = { x: -999, y: -999 };

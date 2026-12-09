@@ -4,13 +4,15 @@
   justify-content: center;
   gap: var(--space-1);
   box-sizing: border-box;
-  width: 100vw;
-  height: 100vh;
+  width: calc(100vw - 2 * var(--mini-rim));
+  height: calc(100vh - 2 * var(--mini-rim));
+  margin: var(--mini-rim);
   padding: 0 var(--space-2) 0 var(--space-3);
   overflow: hidden;
   background: var(--surface-overlay);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-full);
+  box-shadow: var(--mini-shadow);
   color: var(--text-primary);
   user-select: none;
   -webkit-app-region: drag;

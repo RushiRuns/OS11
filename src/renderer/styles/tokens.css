@@ -666,6 +666,12 @@
   --mini-play-size: 30px;
   --mini-button-size: 24px;
   --mini-icon-size: 14px;
+  /* A clear edge around a small window, where its shadow falls. --mini-rim matches RIM in timer-window.ts */
+  --mini-rim: 8px;
+  --mini-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+  --quickbar-width: 620px;
+  --quickbar-rim: 20px;
+  --quickbar-shadow: 0 6px 20px -4px rgba(0, 0, 0, 0.28);
   --area-window-width: 480px;
   --menu-reason-width: 232px;
   --notification-panel-width: 398px;
@@ -874,6 +880,8 @@
     --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.7);
     --dialog-scrim: rgba(0, 0, 0, 0.52);
     --dialog-shadow: 0 24px 64px -16px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.35);
+    --mini-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+    --quickbar-shadow: 0 6px 20px -4px rgba(0, 0, 0, 0.7);
 
     --card-time: #38bdf8;
     --card-overdue: #f87171;
@@ -984,6 +992,8 @@
   --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.7);
   --dialog-scrim: rgba(0, 0, 0, 0.52);
   --dialog-shadow: 0 24px 64px -16px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.35);
+  --mini-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  --quickbar-shadow: 0 6px 20px -4px rgba(0, 0, 0, 0.7);
 
   --card-time: #38bdf8;
   --card-overdue: #f87171;

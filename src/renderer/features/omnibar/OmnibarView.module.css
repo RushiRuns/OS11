@@ -1,16 +1,19 @@
+/* The window is sized from this: the card and the clear edge its shadow falls on */
 .omnibarOverlay {
   display: flex;
   flex-direction: column;
-  width: 100%;
+  width: max-content;
+  padding: var(--quickbar-rim);
 }
 
 .omnibarCard {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  width: 100%;
+  width: var(--quickbar-width);
   overflow: hidden;
   background: var(--surface-overlay);
+  box-shadow: var(--quickbar-shadow);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
 }

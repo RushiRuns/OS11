@@ -163,7 +163,7 @@ export function OmnibarView(): React.ReactElement {
   };
 
   const inputRef = useRef<HTMLInputElement>(null);
-  const cardRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
   const lastReportedHeightRef = useRef(0);
   const pending = useRef<Promise<Read>>(Promise.resolve(NOTHING_READ));
 
@@ -237,15 +237,15 @@ export function OmnibarView(): React.ReactElement {
     };
   }, []);
 
-  // Dynamically resize window to match the exact omnibar card height
+  // Dynamically resize window to match the card and its clear edge
   useEffect(() => {
-    const el = cardRef.current;
+    const el = frameRef.current;
     if (!el) return;
 
     const updateHeight = () => {
       const rect = el.getBoundingClientRect();
       const newHeight = Math.ceil(rect.height);
-      const newWidth = Math.ceil(rect.width) || 620;
+      const newWidth = Math.ceil(rect.width) || 660;
       if (newHeight > 0 && Math.abs(newHeight - lastReportedHeightRef.current) > 1) {
         lastReportedHeightRef.current = newHeight;
         ipc.invoke(IPC.APP.RESIZE_OMNIBAR, { width: newWidth, height: newHeight }).catch(() => {});
@@ -347,6 +347,7 @@ export function OmnibarView(): React.ReactElement {
 
   return (
     <div
+      ref={frameRef}
       className={styles.omnibarOverlay}
       onClick={(e) => {
         if (e.target === e.currentTarget) {
@@ -354,7 +355,7 @@ export function OmnibarView(): React.ReactElement {
         }
       }}
     >
-      <div ref={cardRef} className={styles.omnibarCard} onClick={(e) => e.stopPropagation()}>
+      <div className={styles.omnibarCard} onClick={(e) => e.stopPropagation()}>
         <div className={styles.inputRow}>
           <svg
             className={styles.searchIcon}

@@ -11,6 +11,7 @@ export function MiniTimerView(): React.ReactElement {
   const [timeText, setTimeText] = useState<string>('25:00');
   const [taskTitle, setTaskTitle] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
+  const [usualMinutes, setUsualMinutes] = useState(25);
 
   useEffect(() => {
     const unsub = ipc.on(
@@ -55,6 +56,25 @@ export function MiniTimerView(): React.ReactElement {
     };
   }, []);
 
+  // With nothing running, show the length a new focus would have
+  useEffect(() => {
+    if (session) return;
+    invoke<Record<string, unknown>>(IPC.SETTINGS.GET_ALL)
+      .then((saved) => {
+        const minutes = Number(saved?.pomodoro_work_minutes);
+        if (Number.isInteger(minutes) && minutes > 0) setUsualMinutes(minutes);
+      })
+      .catch(() => {});
+  }, [session, isOpen]);
+
+  const startFocus = async () => {
+    try {
+      await invoke(IPC.POMODORO.ACTION, { action: 'start' });
+    } catch {
+      // Ignore
+    }
+  };
+
   const handleAction = async (action: 'pause' | 'resume' | 'skip' | 'reset' | 'complete') => {
     try {
       if (action === 'reset') {
@@ -73,16 +93,16 @@ export function MiniTimerView(): React.ReactElement {
   const typeLabel =
     sessionType === 'work' ? 'Focus' : sessionType === 'short_break' ? 'Short Break' : 'Long Break';
   const share = session ? Math.min(1, session.elapsedSeconds / session.durationSeconds) : 0;
-  const isResting = isPaused || !session;
-  const playLabel = isResting ? 'Resume' : 'Pause';
+  const showsPlay = isPaused || !session;
+  const playLabel = !session ? 'Start' : isPaused ? 'Resume' : 'Pause';
 
   return (
     <div className={`${styles.container} ${isOpen ? styles.open : ''}`} aria-label={typeLabel}>
-      <div className={`${styles.timeRow} ${isResting ? styles.resting : ''}`}>
+      <div className={`${styles.timeRow} ${isPaused ? styles.resting : ''}`}>
         {sessionType === 'work' ? (
           <Tomato
             share={share}
-            faded={isResting}
+            faded={isPaused}
             className={`${tomatoStyles.tomatoSmall} ${styles.mark}`}
           />
         ) : (
@@ -99,17 +119,18 @@ export function MiniTimerView(): React.ReactElement {
             <path d="M17 8h1a4 4 0 0 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4zM6 2v2M10 2v2M14 2v2" />
           </svg>
         )}
-        <span className={styles.timeText}>{timeText}</span>
+        <span className={styles.timeText}>
+          {session ? timeText : `${String(usualMinutes).padStart(2, '0')}:00`}
+        </span>
         <button
           type="button"
           className={styles.playBtn}
-          onClick={() => handleAction(isPaused ? 'resume' : 'pause')}
-          disabled={!session}
+          onClick={() => (session ? handleAction(isPaused ? 'resume' : 'pause') : startFocus())}
           title={playLabel}
           aria-label={playLabel}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d={isResting ? 'M8 5v14l11-7z' : 'M9 5v14M15 5v14'} />
+            <path d={showsPlay ? 'M8 5v14l11-7z' : 'M9 5v14M15 5v14'} />
           </svg>
         </button>
       </div>
@@ -122,30 +143,32 @@ export function MiniTimerView(): React.ReactElement {
         ) : (
           <span className={styles.taskTitle}>No task linked</span>
         )}
-        <button
-          type="button"
-          className={styles.smallBtn}
-          onClick={() => handleAction('skip')}
-          disabled={!session}
-          title="Skip"
-          aria-label="Skip"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M5 5v14l10-7zM19 5v14" />
-          </svg>
-        </button>
-        <button
-          type="button"
-          className={styles.smallBtn}
-          onClick={() => handleAction('complete')}
-          disabled={!session}
-          title="Complete Task"
-          aria-label="Complete Task"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="m5 12 5 5 9-11" />
-          </svg>
-        </button>
+        {session && (
+          <>
+            <button
+              type="button"
+              className={styles.smallBtn}
+              onClick={() => handleAction('skip')}
+              title="Skip"
+              aria-label="Skip"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 5v14l10-7zM19 5v14" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className={styles.smallBtn}
+              onClick={() => handleAction('complete')}
+              title="Complete Task"
+              aria-label="Complete Task"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m5 12 5 5 9-11" />
+              </svg>
+            </button>
+          </>
+        )}
         <button
           type="button"
           className={styles.smallBtn}
