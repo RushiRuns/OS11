@@ -162,6 +162,9 @@ Older than the rebuild (`buildCreatorPayload` in `InlineTaskCreator.tsx`), seen 
 
 - **Open, seen 7 December 2026:** with a task's details open, the tag pop-up opened from another task row needs `Esc` twice: the first closes the details, the second the pop-up.
 
+- **Open, from reading the code, 9 December 2026:** while a task is selected, Enter and Space on a focused button elsewhere still go to the task. Fixed for the task details' own buttons in plan 57.
+- **Open, seen 9 December 2026:** `--space-1-5` is used but does not exist in `tokens.css`, so some small gaps are missing (reminder chips and the habit button in task details, one in the tag pop-up).
+
 ## Faults in search
 
 Older than plan 09, seen 1 December 2026.
