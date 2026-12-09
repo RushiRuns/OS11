@@ -1,6 +1,6 @@
 # Plan 57: Task details
 
-Waiting for the owner's approval. Claude does the coding. Built after plan 56.
+Approved and built by Claude, 9 December 2026, committed `9fc057a`. Also fixed: Enter and Space on the panel's buttons no longer go to the open task (Space on one would tick it).
 
 ## Design
 

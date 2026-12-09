@@ -18,7 +18,7 @@ The chosen mockups on the [OS11 desktop app canvas](https://claude.ai/artifact/S
 | Task rows | Natural-language dates while editing a title in place | `row-details-guide` | Not found on the task card |
 | Task rows | "Complete all" with an undo toast | `row-details-guide` | Only the bulk bar completes several |
 | Scheduler | "To place (n)" list at the bottom of the timeline | `my-day-scheduler-1340` | Built, plan 55 |
-| Suggestions | Collapsible Due, Anytime and Someday groups | `my-day-suggestions-1340` | Excludes Someday (`SuggestionsSidebar.tsx`) |
+| Suggestions | Collapsible Due, Anytime and Someday groups | `my-day-suggestions-1340` | Built, plan 56 |
 | Task details | Rename "When" to "Due date"; due date, priority, reminder and tag always shown, grey when empty | `my-day-detail-1340` | Renamed, plan 51; the always-shown properties were already there |
 | Right-click menu | Quick "Due date" row with its date pop-up | `my-day-context-1340` | Built, plan 48 |
 | Inbox, Important, Anytime, Someday, Waiting For | A grey one-line description under each title | `inbox-1340` and the matching boards | Built for Inbox, Important and Anytime (plan 51); Waiting For shows its overdue count (plan 50); the Someday design has no line |

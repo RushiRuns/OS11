@@ -1,6 +1,6 @@
 # Plan 56: The Suggestions panel
 
-Waiting for the owner's approval. Claude does the coding.
+Approved and built by Claude, 9 December 2026, committed `b057108`.
 
 ## Design
 
