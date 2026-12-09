@@ -303,18 +303,18 @@
   left: var(--space-0-5);
   width: calc(var(--goal-switch-height) - 2 * var(--space-0-5));
   height: calc(var(--goal-switch-height) - 2 * var(--space-0-5));
-  background: var(--surface-overlay);
+  background: var(--switch-knob);
   border-radius: var(--radius-full);
   content: '';
   transition: transform var(--motion-fast) var(--ease-out);
 }
 
 .keepOpen[aria-checked='true'] .switch {
-  background: var(--accent-active);
+  background: var(--switch-on);
 }
 
 .keepOpen[aria-checked='true'] .switch::after {
-  background: var(--text-on-accent);
+  background: var(--switch-knob);
   transform: translateX(calc(var(--goal-switch-width) - var(--goal-switch-height)));
 }
 

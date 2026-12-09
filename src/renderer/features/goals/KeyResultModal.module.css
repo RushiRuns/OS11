@@ -294,18 +294,18 @@
   left: var(--space-0-5);
   width: calc(var(--goal-switch-height) - 2 * var(--space-0-5));
   height: calc(var(--goal-switch-height) - 2 * var(--space-0-5));
-  background-color: var(--surface-overlay);
+  background-color: var(--switch-knob);
   border-radius: var(--radius-full);
   content: '';
   transition: transform var(--motion-fast) var(--ease-out);
 }
 
 .switch:checked {
-  background-color: var(--accent-active);
+  background-color: var(--switch-on);
 }
 
 .switch:checked::after {
-  background-color: var(--text-on-accent);
+  background-color: var(--switch-knob);
   transform: translateX(calc(var(--goal-switch-width) - var(--goal-switch-height)));
 }
 

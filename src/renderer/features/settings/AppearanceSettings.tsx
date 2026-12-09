@@ -254,7 +254,6 @@ export function AppearanceSettings(): React.ReactElement {
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
             <div className={styles.settingLabel}>Text size</div>
-            <div className={styles.settingDescription}>Reading size across the app</div>
           </div>
           <select
             className={styles.selectInput}
@@ -286,7 +285,6 @@ export function AppearanceSettings(): React.ReactElement {
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
             <div className={styles.settingLabel}>Task style</div>
-            <div className={styles.settingDescription}>How a task looks in a list</div>
           </div>
           <select
             className={styles.selectInput}
@@ -302,7 +300,6 @@ export function AppearanceSettings(): React.ReactElement {
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
             <div className={styles.settingLabel}>Sidebar position</div>
-            <div className={styles.settingDescription}>Which side it sits on</div>
           </div>
           <select
             className={styles.selectInput}

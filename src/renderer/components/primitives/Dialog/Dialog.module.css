@@ -16,7 +16,7 @@
 }
 
 .content {
-  background-color: var(--surface-overlay);
+  background-color: var(--surface-dialog);
   border-radius: var(--dialog-radius);
   box-shadow: var(--dialog-shadow);
   border: 1px solid var(--border-subtle);

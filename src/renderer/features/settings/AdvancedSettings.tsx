@@ -53,7 +53,7 @@ export function AdvancedSettings(): React.ReactElement {
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
             <div className={styles.settingLabel}>Electron</div>
-            <div className={styles.settingDescription}>Chromium {sysInfo?.chrome ?? '132'} / Node.js {sysInfo?.node ?? '20'}</div>
+            <div className={styles.settingDescription}>Chromium {sysInfo?.chrome ?? '132'} · Node.js {sysInfo?.node ?? '20'}</div>
           </div>
           <span className={styles.settingValue}>
             {sysInfo?.electron ?? '34.3.0'}

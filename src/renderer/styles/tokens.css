@@ -563,6 +563,13 @@
   --checkbox-border-width: 1.5px;
   --checkbox-border: rgba(0, 0, 0, 0.32);
 
+  /* Windows and switches, which differ in dark */
+  --surface-dialog: var(--surface-overlay);
+  --surface-dialog-side: var(--surface-sidebar);
+  --switch-on: var(--accent-active);
+  --switch-knob: #ffffff;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b6b6b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
   /* Goals (OKR Model) */
   --goal-row-height: 68px;
   --goal-row-past-height: 56px;     /* completed and archived goals */
@@ -852,6 +859,10 @@
     --border-default: rgba(255, 255, 255, 0.14);
     --border-strong: rgba(255, 255, 255, 0.24);
     --checkbox-border: rgba(255, 255, 255, 0.36);
+    --surface-dialog: var(--surface-raised);
+    --surface-dialog-side: var(--surface-base);
+    --switch-on: var(--accent-hover);
+    --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a8a8a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 
     --scrollbar-thumb: rgba(255, 255, 255, 0.16);
     --scrollbar-thumb-hover: rgba(255, 255, 255, 0.32);
@@ -958,6 +969,10 @@
   --border-default: rgba(255, 255, 255, 0.14);
   --border-strong: rgba(255, 255, 255, 0.24);
   --checkbox-border: rgba(255, 255, 255, 0.36);
+  --surface-dialog: var(--surface-raised);
+  --surface-dialog-side: var(--surface-base);
+  --switch-on: var(--accent-hover);
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a8a8a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 
   --scrollbar-thumb: rgba(255, 255, 255, 0.16);
   --scrollbar-thumb-hover: rgba(255, 255, 255, 0.32);

@@ -10,7 +10,7 @@
 }
 
 .modal {
-  background-color: var(--surface-overlay);
+  background-color: var(--surface-dialog);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);

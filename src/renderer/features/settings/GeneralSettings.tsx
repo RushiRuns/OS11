@@ -170,7 +170,6 @@ export function GeneralSettings(): React.ReactElement {
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
             <div className={styles.settingLabel}>All Tasks</div>
-            <div className={styles.settingDescription}>Show it in the sidebar</div>
           </div>
           <SettingSwitch label="Show All Tasks" checked={showAllTasks} onToggle={handleShowAllTasksToggle} onWord="Shown" offWord="Hidden" />
         </div>
@@ -178,7 +177,6 @@ export function GeneralSettings(): React.ReactElement {
         <div className={styles.settingRow}>
           <div className={styles.settingInfo}>
             <div className={styles.settingLabel}>Completed</div>
-            <div className={styles.settingDescription}>Show it in the sidebar</div>
           </div>
           <SettingSwitch label="Show Completed" checked={showCompleted} onToggle={handleShowCompletedToggle} onWord="Shown" offWord="Hidden" />
         </div>
