@@ -111,6 +111,17 @@
   opacity: 0.9;
 }
 
+/* A goal that is not due offers its check-in only to the row you are on */
+.checkInQuiet {
+  opacity: 0;
+}
+
+.goalRow:hover .checkInQuiet,
+.goalRow:focus-within .checkInQuiet,
+.goalRow:has([data-state='open']) .checkInQuiet {
+  opacity: 1;
+}
+
 .percent {
   color: var(--text-primary);
   font-size: var(--goal-percent-size);

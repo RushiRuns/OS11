@@ -109,6 +109,14 @@ export function GoalsView(): React.ReactElement {
     );
   }
 
+  /** Only when the goal's own name did not match: the row then says why it is here */
+  const matchedKeyResult = (objectiveId: string) => {
+    const result = search.isFiltering ? search.results.get(objectiveId) : undefined;
+    if (!result || result.isTitleMatch) return null;
+    const [first] = result.matchingIds;
+    return first ? (keyResultsById[first]?.title ?? null) : null;
+  };
+
   const renderRows = (goals: Objective[]) => (
     <div className={styles.goalList}>
       {goals.map((obj) => (
@@ -117,6 +125,8 @@ export function GoalsView(): React.ReactElement {
           objective={obj}
           onClick={() => setSelectedObjectiveId(obj.id)}
           onCheckInClick={() => setCheckInObjective(obj)}
+          matchedKeyResult={matchedKeyResult(obj.id)}
+          searchTokens={search.tokens}
         />
       ))}
     </div>
@@ -125,18 +135,28 @@ export function GoalsView(): React.ReactElement {
   const renderPastSection = (
     label: string,
     goals: Objective[],
-    isOpen: boolean,
+    userOpen: boolean,
     toggle: () => void
-  ) =>
-    goals.length > 0 && (
+  ) => {
+    if (goals.length === 0) return null;
+    // A search opens a folded group that holds a match
+    const isOpen = search.groupOpen(label, userOpen, true);
+
+    return (
       <div className={styles.section}>
-        <button type="button" className={styles.sectionToggle} aria-expanded={isOpen} onClick={toggle}>
+        <button
+          type="button"
+          className={styles.sectionToggle}
+          aria-expanded={isOpen}
+          onClick={() => (search.isFiltering ? search.setGroupOverride(label, !isOpen) : toggle())}
+        >
           <ProjectMenuIcon name={isOpen ? 'down' : 'chevron'} />
           {label} ({goals.length})
         </button>
         {isOpen && renderRows(goals)}
       </div>
     );
+  };
 
   const hasPastGoals = completedGoals.length > 0 || archivedGoals.length > 0;
 
@@ -182,7 +202,7 @@ export function GoalsView(): React.ReactElement {
             <div className={styles.scrollArea}>
               {activeGoals.length > 0 ? (
                 renderRows(activeGoals)
-              ) : (
+              ) : search.query.trim() && visibleObjectives.length > 0 ? null : (
                 <div className={hasPastGoals ? undefined : styles.empty}>
                   {!search.query.trim() ? (
                     <EmptyState

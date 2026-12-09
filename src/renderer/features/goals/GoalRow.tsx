@@ -7,19 +7,61 @@ import { useOkrStore } from '../../stores/okrStore.js';
 import { useOkrMetrics } from '../../hooks/useOkrMetrics.js';
 import { useToday } from '../../hooks/useToday.js';
 import { formatDueLabel } from '../tasks/due-label.js';
-import { currentQuarter } from '@shared/utils/okr.js';
+import { HighlightMark } from '../search/HighlightMark.js';
+import { currentQuarter, type DueResult } from '@shared/utils/okr.js';
+import { localDayOfTimestamp } from '@shared/utils/date.js';
 import styles from './GoalRow.module.css';
 
 export interface GoalRowProps {
   objective: Objective;
   onClick: () => void;
   onCheckInClick: () => void;
+  /** The key result a search found this goal by, when its own name did not match */
+  matchedKeyResult?: string | null;
+  searchTokens?: string[];
+}
+
+/** "today" reads better than "Today" in the middle of a line */
+function dayText(date: string, today: string): string {
+  const [year, month, day] = today.split('-').map(Number);
+  const label = formatDueLabel(date, null, 1, new Date(year, month - 1, day))?.label ?? date;
+  return ['Today', 'Tomorrow', 'Yesterday'].includes(label) ? label.toLowerCase() : label;
+}
+
+/** The grey line under a goal: what happened to it, or what it asks for next */
+export function goalDetailsText(
+  objective: Objective,
+  keyResultCount: number,
+  due: DueResult | undefined,
+  today: string
+): string {
+  const day = (date: string) => dayText(date, today);
+  const period =
+    objective.period_kind === 'quarter'
+      ? currentQuarter(objective.period_start).label
+      : `${day(objective.period_start)} to ${day(objective.period_end)}`;
+
+  if (objective.status === 'completed') {
+    const on = objective.completed_at ? ` ${day(localDayOfTimestamp(objective.completed_at))}` : '';
+    return `Completed${on} · ${period}`;
+  }
+  if (objective.status === 'archived') return `Archived · ${period}`;
+  if (keyResultCount === 0) return 'No key results yet';
+
+  const count = `${keyResultCount} ${keyResultCount === 1 ? 'key result' : 'key results'}`;
+  // Only a running goal asks for check-ins
+  if (!due?.dueDate) return `${count} · ${period}`;
+  if (due.isOverdue) return `${count} · check-in was due ${day(due.dueDate)}`;
+  if (due.isDue) return `${count} · check-in due today`;
+  return `${count} · next check-in ${day(due.dueDate)}`;
 }
 
 export const GoalRow: React.FC<GoalRowProps> = ({
   objective,
   onClick,
   onCheckInClick,
+  matchedKeyResult = null,
+  searchTokens = [],
 }) => {
   const todayStr = useToday();
   const metrics = useOkrMetrics(todayStr);
@@ -118,26 +160,6 @@ export const GoalRow: React.FC<GoalRowProps> = ({
     return <span className={className}>{label}</span>;
   };
 
-  const period =
-    objective.period_kind === 'quarter'
-      ? currentQuarter(objective.period_start).label
-      : `${formatDueLabel(objective.period_start)?.label ?? objective.period_start} to ${formatDueLabel(objective.period_end)?.label ?? objective.period_end}`;
-
-  const cadence =
-    objective.cadence === 'daily'
-      ? 'Check in daily'
-      : objective.cadence === 'weekly'
-        ? 'Check in weekly'
-        : objective.cadence === 'biweekly'
-          ? 'Check in every 2 weeks'
-          : 'Check in monthly';
-
-  const details = [
-    `${keyResults.length} ${keyResults.length === 1 ? 'key result' : 'key results'}`,
-    period,
-    // Only a running goal asks for check-ins
-    ...(objective.status === 'active' ? [cadence] : []),
-  ].join(' · ');
 
   return (
     <div className={`${styles.goalRow} ${isPast ? styles.past : ''}`} onClick={onClick}>
@@ -145,7 +167,15 @@ export const GoalRow: React.FC<GoalRowProps> = ({
 
       <div className={styles.info}>
         <span className={styles.title}>{objective.title}</span>
-        <span className={styles.details}>{details}</span>
+        <span className={styles.details}>
+          {matchedKeyResult ? (
+            <>
+              Key result: <HighlightMark text={matchedKeyResult} tokens={searchTokens} />
+            </>
+          ) : (
+            goalDetailsText(objective, keyResults.length, due, todayStr)
+          )}
+        </span>
       </div>
 
       {renderState()}
@@ -154,7 +184,7 @@ export const GoalRow: React.FC<GoalRowProps> = ({
         {objective.status === 'active' && keyResults.length > 0 && (
           <button
             type="button"
-            className={`${styles.checkInBtn} ${isDueOrOverdue ? styles.checkInDue : ''}`}
+            className={`${styles.checkInBtn} ${isDueOrOverdue ? styles.checkInDue : styles.checkInQuiet}`}
             onClick={(e) => {
               e.stopPropagation();
               onCheckInClick();

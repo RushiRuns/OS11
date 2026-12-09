@@ -659,6 +659,12 @@ async function run() {
       await main().getByRole('button', { name: 'Goal options' }).first().click();
       await win.getByRole('menu').first().waitFor();
     });
+    await screen('goals-search', async () => {
+      await menu('Goals');
+      await main().getByRole('button', { name: 'Search Goals' }).click();
+      await win.keyboard.type('twelve');
+      await see('Key result:');
+    });
     await screen('goal-detail', async () => {
       await menu('Goals');
       await main().getByText('Ship a calmer OS11').first().click();
