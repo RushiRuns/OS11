@@ -180,12 +180,11 @@ export const WorkPickerPopover: React.FC<WorkPickerPopoverProps> = ({
                     onMouseEnter={() => setHighlightedIndex(idx)}
                     onClick={() => handleLinkProject(p.id)}
                   >
-                    <div className={styles.itemLeft}>
-                      <span className={styles.itemTitle}>{p.name}</span>
-                      {area && <span className={styles.secondaryText}>· {area.name}</span>}
-                    </div>
-                    {otherKr && (
-                      <span className={styles.otherKrBadge}>In {otherKr.title}</span>
+                    <span className={styles.itemTitle}>{p.name}</span>
+                    {(otherKr || area) && (
+                      <span className={styles.secondaryText}>
+                        {otherKr ? `In ${otherKr.title}` : area?.name}
+                      </span>
                     )}
                   </button>
                 );
@@ -197,6 +196,7 @@ export const WorkPickerPopover: React.FC<WorkPickerPopoverProps> = ({
             tasksToRender.map((t, idx) => {
               const project = t.project_id ? projectsById[t.project_id] : null;
               const otherKr = t.key_result_id ? keyResultsById[t.key_result_id] : null;
+              const home = project?.name ?? (t.area_id ? areasById[t.area_id]?.name : undefined);
               const isHighlighted = idx === highlightedIndex;
 
               return (
@@ -207,12 +207,11 @@ export const WorkPickerPopover: React.FC<WorkPickerPopoverProps> = ({
                   onMouseEnter={() => setHighlightedIndex(idx)}
                   onClick={() => handleLinkTask(t.id)}
                 >
-                  <div className={styles.itemLeft}>
-                    <span className={styles.itemTitle}>{t.title}</span>
-                    {project && <span className={styles.secondaryText}>· {project.name}</span>}
-                  </div>
-                  {otherKr && (
-                    <span className={styles.otherKrBadge}>In {otherKr.title}</span>
+                  <span className={styles.itemTitle}>{t.title}</span>
+                  {(otherKr || home) && (
+                    <span className={styles.secondaryText}>
+                      {otherKr ? `In ${otherKr.title}` : home}
+                    </span>
                   )}
                 </button>
               );

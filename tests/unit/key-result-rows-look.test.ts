@@ -25,7 +25,7 @@ describe("A goal's key results", () => {
   it('opens in place with the number, the check-ins and then the work', () => {
     expect(row).toContain('Update number');
     expect(row).toContain('Linked work');
-    expect(row).toContain('Link work');
+    expect(read('LinkedWork.tsx')).toContain('Link work');
     expect(row.indexOf('Check-ins</h3>')).toBeGreaterThan(0);
     expect(row.indexOf('Check-ins</h3>')).toBeLessThan(row.indexOf("'Supporting work'"));
   });

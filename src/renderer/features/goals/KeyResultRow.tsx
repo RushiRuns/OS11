@@ -2,15 +2,13 @@ import React, { useState } from 'react';
 import type { KeyResult, KRCheckIn } from '@shared/types/KeyResult.js';
 import { ProgressMark } from '../../components/ProgressMark/ProgressMark.js';
 import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
-import { WorkPickerPopover } from './WorkPickerPopover.js';
+import { LinkedWork } from './LinkedWork.js';
 import { KeyResultModal } from './KeyResultModal.js';
 import { HabitWeek } from './HabitWeek.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog/ConfirmDialog.js';
 import { DropdownMenu, type DropdownMenuItemConfig } from '../../components/primitives/DropdownMenu/DropdownMenu.js';
 import { formatDueLabel } from '../tasks/due-label.js';
 import { useOkrStore } from '../../stores/okrStore.js';
-import { useTaskStore } from '../../stores/taskStore.js';
-import { useProjectStore } from '../../stores/projectStore.js';
 import { useOkrMetrics } from '../../hooks/useOkrMetrics.js';
 import { useToday } from '../../hooks/useToday.js';
 import styles from './KeyResultRow.module.css';
@@ -73,9 +71,6 @@ export const KeyResultRow: React.FC<KeyResultRowProps> = ({ keyResult }) => {
   const checkInsByKeyResultId = useOkrStore((s) => s.checkInsByKeyResultId);
   const habitLogsByKeyResultId = useOkrStore((s) => s.habitLogsByKeyResultId);
 
-  const updateTask = useTaskStore((s) => s.updateTask);
-  const updateProject = useProjectStore((s) => s.updateProject);
-
   const progress = metrics.krProgressMap.get(keyResult.id) ?? 0;
   const workRollup = metrics.workRollups.get(keyResult.id);
   const habitStat = metrics.habitStatsMap.get(keyResult.id);
@@ -94,15 +89,6 @@ export const KeyResultRow: React.FC<KeyResultRowProps> = ({ keyResult }) => {
     e.stopPropagation();
     await toggleHabitLog(keyResult.id, todayStr);
   };
-
-  const handleUnlinkTask = async (taskId: string) => {
-    await updateTask({ id: taskId, key_result_id: null });
-  };
-
-  const handleUnlinkProject = async (projectId: string) => {
-    await updateProject(projectId, { key_result_id: null });
-  };
-
 
   const handleNumberKey = async (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Escape' && quickValue !== '') {
@@ -265,6 +251,17 @@ export const KeyResultRow: React.FC<KeyResultRowProps> = ({ keyResult }) => {
               </section>
             )}
 
+            {keyResult.kind === 'work' && (
+              <LinkedWork
+                keyResultId={keyResult.id}
+                title="Linked work"
+                wide
+                tasks={linkedTasks}
+                projects={linkedProjects}
+                today={todayStr}
+              />
+            )}
+
             <section className={styles.section}>
               <div className={styles.headingRow}>
                 <h3 className={styles.heading}>Check-ins</h3>
@@ -285,75 +282,16 @@ export const KeyResultRow: React.FC<KeyResultRowProps> = ({ keyResult }) => {
               {checkIns.length === 0 && <p className={styles.quiet}>No check-ins yet.</p>}
             </section>
 
-            <section className={styles.section}>
-              <h3 className={styles.heading}>
-                {keyResult.kind === 'work' ? 'Linked work' : 'Supporting work'}
-              </h3>
-
-              {linkedProjects.map((p) => (
-                <div key={p.id} className={styles.linkedRow}>
-                  <span className={styles.linkedIcon}>
-                    <ProjectMenuIcon name="folder" />
-                  </span>
-                  <span className={styles.linkedName}>{p.name}</span>
-                  <span className={styles.linkedMeta}>Project</span>
-                  <button
-                    type="button"
-                    className={styles.unlinkBtn}
-                    onClick={() => handleUnlinkProject(p.id)}
-                    title="Unlink project"
-                    aria-label={`Unlink project ${p.name}`}
-                  >
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <line x1="18" y1="6" x2="6" y2="18" />
-                      <line x1="6" y1="6" x2="18" y2="18" />
-                    </svg>
-                  </button>
-                </div>
-              ))}
-
-              {linkedTasks.map((t) => {
-                const isDone = Boolean(t.is_completed);
-                return (
-                  <div
-                    key={t.id}
-                    className={`${styles.linkedRow} ${isDone ? styles.linkedRowDone : ''}`}
-                  >
-                    <span className={styles.linkedIcon}>
-                      <span className={`${styles.taskDot} ${isDone ? styles.taskDone : ''}`}>
-                        {isDone && <ProjectMenuIcon name="check" />}
-                      </span>
-                    </span>
-                    <span className={styles.linkedName}>{t.title}</span>
-                    <button
-                      type="button"
-                      className={styles.unlinkBtn}
-                      onClick={() => handleUnlinkTask(t.id)}
-                      title="Unlink task"
-                      aria-label={`Unlink task ${t.title}`}
-                    >
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <line x1="18" y1="6" x2="6" y2="18" />
-                        <line x1="6" y1="6" x2="18" y2="18" />
-                      </svg>
-                    </button>
-                  </div>
-                );
-              })}
-
-              {linkedTasks.length === 0 && linkedProjects.length === 0 && (
-                <p className={styles.quiet}>No linked tasks or projects yet.</p>
-              )}
-
-              <WorkPickerPopover
+            {keyResult.kind !== 'work' && (
+              <LinkedWork
                 keyResultId={keyResult.id}
-                trigger={
-                  <button type="button" className={styles.linkWorkBtn}>
-                    Link work
-                  </button>
-                }
+                title={'Supporting work'}
+                wide={false}
+                tasks={linkedTasks}
+                projects={linkedProjects}
+                today={todayStr}
               />
-            </section>
+            )}
           </div>
         </div>
       </div>
