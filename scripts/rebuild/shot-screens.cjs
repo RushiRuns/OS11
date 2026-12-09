@@ -292,6 +292,12 @@ async function run() {
       await myDay();
       await details('Review the sidebar design');
     });
+    await screen('task-detail-reminder', async () => {
+      await myDay();
+      await details('Send the monthly invoice');
+      await win.getByRole('button', { name: 'Add reminder' }).click();
+      await win.getByRole('button', { name: /^Reminder date/ }).waitFor();
+    });
     await screen('task-detail-property', async () => {
       await myDay();
       await details('Send the monthly invoice');

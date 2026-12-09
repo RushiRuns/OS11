@@ -173,6 +173,13 @@
   color: var(--text-secondary);
 }
 
+.menuRule {
+  flex: none;
+  height: var(--space-px);
+  margin: var(--space-1) var(--menu-item-padding);
+  background: var(--border-default);
+}
+
 .moveListNested {
   padding-left: var(--menu-nested-indent);
   color: var(--text-secondary);

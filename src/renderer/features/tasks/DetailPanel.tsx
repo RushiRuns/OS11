@@ -34,6 +34,8 @@ import {
 import styles from './DetailPanel.module.css';
 import { toISODateOnly } from '@shared/utils/date.js';
 import { formatDueLabel } from './due-label.js';
+import { DateField } from '../../components/DateField/DateField.js';
+import { TimeField } from '../../components/TimeField/TimeField.js';
 
 const DatePicker = React.lazy(() => import('../../components/DatePicker/DatePicker.js'));
 const KeyResultPickerPopover = React.lazy(() =>
@@ -1021,20 +1023,8 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
                         <div className={styles.menuRule} role="separator" />
 
                         <div className={styles.reminderInputsRow}>
-                          <input
-                            type="date"
-                            className={styles.reminderInput}
-                            value={reminderCustomDate}
-                            onChange={(e) => setReminderCustomDate(e.target.value)}
-                            aria-label="Reminder date"
-                          />
-                          <input
-                            type="time"
-                            className={styles.reminderInput}
-                            value={reminderCustomTime}
-                            onChange={(e) => setReminderCustomTime(e.target.value)}
-                            aria-label="Reminder time"
-                          />
+                          <DateField value={reminderCustomDate} onChange={setReminderCustomDate} label="Reminder date" />
+                          <TimeField value={reminderCustomTime} onChange={setReminderCustomTime} label="Reminder time" />
                         </div>
                         <button
                           type="button"

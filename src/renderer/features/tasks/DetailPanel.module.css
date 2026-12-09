@@ -483,23 +483,6 @@
   padding: 0 var(--detail-menu-inset) var(--detail-menu-padding);
 }
 
-.reminderInput {
-  box-sizing: border-box;
-  width: 100%;
-  height: var(--detail-menu-field);
-  border-radius: var(--detail-chip-radius);
-  border: var(--space-px) solid var(--border-subtle);
-  background: transparent;
-  color: var(--text-primary);
-  font-family: inherit;
-  font-size: var(--detail-chip-size);
-  padding-inline: var(--detail-menu-item-padding);
-}
-
-.reminderInput:focus-visible {
-  border-color: var(--accent);
-}
-
 .reminderAddBtn {
   height: var(--detail-menu-field);
   margin: 0 var(--detail-menu-inset) var(--detail-menu-inset);

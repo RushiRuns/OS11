@@ -139,7 +139,7 @@ describe('Waiting details window', () => {
 
     findAll(view.tree, (el) => el.type === 'button' && textOf(el) === label)[0]!.props.onClick();
 
-    expect(findAll(view.tree, (el) => el.props.type === 'date')[0]!.props.value).toBe(expected);
+    expect(findAll(view.tree, (el) => el.props.label === 'Follow-up date')[0]!.props.value).toBe(expected);
   });
 });
 

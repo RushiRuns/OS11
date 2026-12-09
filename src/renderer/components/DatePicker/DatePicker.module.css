@@ -188,34 +188,16 @@
 
 .timeSection {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: var(--detail-menu-item);
+  flex-direction: column;
   margin-top: var(--detail-menu-padding);
-  padding: 0 var(--detail-menu-item-padding);
+  padding: var(--detail-menu-padding) 0;
   border-top: var(--space-px) solid var(--border-default);
-  font-size: var(--detail-sub-size);
 }
 
-.timeToggleLabel {
-  display: flex;
-  align-items: center;
-  gap: var(--detail-menu-gap);
-  cursor: pointer;
-}
-
-.allDay {
+.timeValue {
+  margin-left: auto;
   font-size: var(--text-sm);
   color: var(--text-tertiary);
-}
-
-.timeSelect {
-  background: transparent;
-  border: var(--space-px) solid var(--border-subtle);
-  border-radius: var(--detail-chip-radius);
-  color: var(--text-primary);
-  font-size: var(--text-sm);
-  padding: var(--space-0-5) var(--space-1);
 }
 
 .lines {
@@ -246,7 +228,14 @@
 }
 
 .lineIcon {
+  flex-shrink: 0;
   width: var(--size-icon);
   height: var(--size-icon);
   color: var(--text-secondary);
+}
+
+.timeLine .timeValue + .lineIcon {
+  margin-left: calc(var(--space-1) - var(--detail-menu-gap));
+  width: var(--field-icon);
+  height: var(--field-icon);
 }

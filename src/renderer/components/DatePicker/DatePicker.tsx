@@ -1,5 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import * as chrono from 'chrono-node';
+import * as RadixPopover from '@radix-ui/react-popover';
+import { toISODateOnly } from '@shared/utils/date.js';
+import { getRadixPortalContainer } from '../primitives/portal.js';
+import { TimeList } from '../TimeField/TimeList.js';
+import { formatTime } from '../TimeField/timeText.js';
+import timeStyles from '../TimeField/TimeField.module.css';
+import { MonthCalendar, monthOf } from './MonthCalendar.js';
 import { BucketChips } from '../../features/tasks/BucketChips.js';
 import styles from './DatePicker.module.css';
 
@@ -9,12 +16,12 @@ interface DatePickerProps {
   initialAllDay?: boolean;
   initialBucket?: 'anytime' | 'someday' | null;
   position?: { x: number; y: number };
+  /** Left out where the days are already offered, as in a task's menu */
+  hideQuickDays?: boolean;
   onSelect: (date: string | null, time: string | null, allDay: boolean) => void;
   onSelectBucket?: (bucket: 'anytime' | 'someday' | null) => void;
   onClose: () => void;
 }
-
-const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
 export function DatePicker({
   initialDate,
@@ -22,6 +29,7 @@ export function DatePicker({
   initialAllDay = true,
   initialBucket,
   position,
+  hideQuickDays,
   onSelect,
   onSelectBucket,
   onClose,
@@ -30,10 +38,9 @@ export function DatePicker({
   const [allDay, setAllDay] = useState(initialAllDay);
   const [timeValue, setTimeValue] = useState(initialTime || '09:00:00');
 
-  // Active viewing month/year
-  const baseDate = initialDate ? new Date(initialDate + 'T00:00:00') : new Date();
-  const [viewYear, setViewYear] = useState(baseDate.getFullYear());
-  const [viewMonth, setViewMonth] = useState(baseDate.getMonth()); // 0-11
+  const [isTimeOpen, setIsTimeOpen] = useState(false);
+
+  const [view, setView] = useState(() => monthOf(initialDate));
   const [selectedDateStr, setSelectedDateStr] = useState<string | null>(initialDate || null);
 
   const cardRef = useRef<HTMLDivElement>(null);
@@ -41,7 +48,8 @@ export function DatePicker({
   // Close on Escape or click outside
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      // Not when the time list has just taken it
+      if (e.key === 'Escape' && !e.defaultPrevented) {
         e.preventDefault();
         onClose();
       }
@@ -50,13 +58,6 @@ export function DatePicker({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
-
-  const formatDateStr = (d: Date): string => {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
-  };
 
   const handleSelectDate = (dateStr: string | null) => {
     setSelectedDateStr(dateStr);
@@ -77,21 +78,35 @@ export function DatePicker({
     }
   };
 
+  /** A task that already has a day takes the time at once; otherwise it waits for the day. */
+  const handlePickTime = (time: string | null) => {
+    setIsTimeOpen(false);
+    const nextAllDay = time === null;
+    const nextTime = time ? `${time}:00` : timeValue;
+    setAllDay(nextAllDay);
+    setTimeValue(nextTime);
+    const changed = nextAllDay !== initialAllDay || (!nextAllDay && nextTime.slice(0, 5) !== initialTime?.slice(0, 5));
+    if (selectedDateStr && changed) {
+      onSelect(selectedDateStr, nextAllDay ? null : nextTime, nextAllDay);
+      onClose();
+    }
+  };
+
   // Quick options
   const handleToday = () => {
-    handleSelectDate(formatDateStr(new Date()));
+    handleSelectDate(toISODateOnly(new Date()));
   };
 
   const handleTomorrow = () => {
     const d = new Date();
     d.setDate(d.getDate() + 1);
-    handleSelectDate(formatDateStr(d));
+    handleSelectDate(toISODateOnly(d));
   };
 
   const handleNextWeek = () => {
     const d = new Date();
     d.setDate(d.getDate() + 7);
-    handleSelectDate(formatDateStr(d));
+    handleSelectDate(toISODateOnly(d));
   };
 
   const handleNoDate = () => {
@@ -107,10 +122,9 @@ export function DatePicker({
     try {
       const parsed = chrono.parseDate(val);
       if (parsed) {
-        const dateStr = formatDateStr(parsed);
+        const dateStr = toISODateOnly(parsed);
         setSelectedDateStr(dateStr);
-        setViewYear(parsed.getFullYear());
-        setViewMonth(parsed.getMonth());
+        setView(monthOf(dateStr));
       }
     } catch {
       // Ignore parse errors
@@ -126,64 +140,8 @@ export function DatePicker({
     }
   };
 
-  // Month navigation
-  const prevMonth = () => {
-    if (viewMonth === 0) {
-      setViewMonth(11);
-      setViewYear((y) => y - 1);
-    } else {
-      setViewMonth((m) => m - 1);
-    }
-  };
-
-  const nextMonth = () => {
-    if (viewMonth === 11) {
-      setViewMonth(0);
-      setViewYear((y) => y + 1);
-    } else {
-      setViewMonth((m) => m + 1);
-    }
-  };
-
-  // Calendar days calculation
-  const firstDayOfMonth = new Date(viewYear, viewMonth, 1).getDay();
-  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
-  const daysInPrevMonth = new Date(viewYear, viewMonth, 0).getDate();
-
-  const calendarDays: Array<{ day: number; isCurrentMonth: boolean; dateStr: string }> = [];
-
-  // Previous month trailing days
-  for (let i = firstDayOfMonth - 1; i >= 0; i--) {
-    const day = daysInPrevMonth - i;
-    const prevM = viewMonth === 0 ? 11 : viewMonth - 1;
-    const prevY = viewMonth === 0 ? viewYear - 1 : viewYear;
-    const d = new Date(prevY, prevM, day);
-    calendarDays.push({ day, isCurrentMonth: false, dateStr: formatDateStr(d) });
-  }
-
-  // Current month days
-  for (let d = 1; d <= daysInMonth; d++) {
-    const date = new Date(viewYear, viewMonth, d);
-    calendarDays.push({ day: d, isCurrentMonth: true, dateStr: formatDateStr(date) });
-  }
-
-  // Next month leading days (fill up to 35 or 42 cells)
-  const remaining = (7 - (calendarDays.length % 7)) % 7;
-  for (let d = 1; d <= remaining; d++) {
-    const nextM = viewMonth === 11 ? 0 : viewMonth + 1;
-    const nextY = viewMonth === 11 ? viewYear + 1 : viewYear;
-    const date = new Date(nextY, nextM, d);
-    calendarDays.push({ day: d, isCurrentMonth: false, dateStr: formatDateStr(date) });
-  }
-
-  const todayStr = formatDateStr(new Date());
-  const monthNames = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
-  ];
-
   // The pop-up is moved up or left as far as it needs to stay inside the window
-  const cardHeight = onSelectBucket ? 450 : 385;
+  const cardHeight = (onSelectBucket ? 450 : 385) - (hideQuickDays ? 32 : 0);
   const cardStyle: React.CSSProperties = position
     ? {
         top: Math.max(8, Math.min(position.y, window.innerHeight - cardHeight)),
@@ -202,6 +160,8 @@ export function DatePicker({
         style={cardStyle}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
+        // Keeps the list's own keys (arrows, Enter, Space) away while this is open
+        data-state="open"
         aria-label="Choose date"
       >
         {/* NLP Input Bar */}
@@ -219,95 +179,51 @@ export function DatePicker({
         </div>
 
         {/* Quick Options */}
-        <div className={styles.quickOptions}>
-          <button type="button" className={styles.quickBtn} onClick={handleToday}>
-            Today
-          </button>
-          <button type="button" className={styles.quickBtn} onClick={handleTomorrow}>
-            Tomorrow
-          </button>
-          <button type="button" className={styles.quickBtn} onClick={handleNextWeek}>
-            Next week
-          </button>
-        </div>
-
-        {/* Month Navigation */}
-        <div className={styles.calendarNav}>
-          <span className={styles.monthLabel}>
-            {monthNames[viewMonth]} {viewYear}
-          </span>
-          <span className={styles.arrows}>
-            <button type="button" className={styles.navArrow} onClick={prevMonth} aria-label="Previous month">
-              <svg className={styles.arrowIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polyline points="15 18 9 12 15 6" />
-              </svg>
+        {!hideQuickDays && (
+          <div className={styles.quickOptions}>
+            <button type="button" className={styles.quickBtn} onClick={handleToday}>
+              Today
             </button>
-            <button type="button" className={styles.navArrow} onClick={nextMonth} aria-label="Next month">
-              <svg className={styles.arrowIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polyline points="9 18 15 12 9 6" />
-              </svg>
+            <button type="button" className={styles.quickBtn} onClick={handleTomorrow}>
+              Tomorrow
             </button>
-          </span>
-        </div>
+            <button type="button" className={styles.quickBtn} onClick={handleNextWeek}>
+              Next week
+            </button>
+          </div>
+        )}
 
-        {/* Weekdays */}
-        <div className={styles.weekdayGrid}>
-          {WEEKDAYS.map((w) => (
-            <span key={w}>{w}</span>
-          ))}
-        </div>
+        <MonthCalendar view={view} onViewChange={setView} selected={selectedDateStr} onPick={handleSelectDate} />
 
-        {/* Days Grid */}
-        <div className={styles.daysGrid}>
-          {calendarDays.map((cell) => {
-            const isSelected = cell.dateStr === selectedDateStr;
-            const isToday = cell.dateStr === todayStr;
-
-            return (
-              <button
-                key={cell.dateStr}
-                type="button"
-                className={`${styles.dayCell} ${
-                  !cell.isCurrentMonth ? styles.dayCellOtherMonth : ''
-                } ${isSelected ? styles.dayCellSelected : ''} ${
-                  isToday ? styles.dayCellToday : ''
-                }`}
-                aria-pressed={isSelected}
-                onClick={() => handleSelectDate(cell.dateStr)}
-              >
-                {cell.day}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Time Selector */}
+        {/* Time: "All day" or the time, with the list beside it */}
         <div className={styles.timeSection}>
-          <label className={styles.timeToggleLabel}>
-            <input
-              type="checkbox"
-              checked={!allDay}
-              onChange={(e) => setAllDay(!e.target.checked)}
-            />
-            <span>Time</span>
-          </label>
-
-          {allDay && <span className={styles.allDay}>All day</span>}
-
-          {!allDay && (
-            <select
-              className={styles.timeSelect}
-              value={timeValue}
-              onChange={(e) => setTimeValue(e.target.value)}
-            >
-              <option value="09:00:00">9:00 AM</option>
-              <option value="10:00:00">10:00 AM</option>
-              <option value="12:00:00">12:00 PM</option>
-              <option value="14:00:00">2:00 PM</option>
-              <option value="17:00:00">5:00 PM</option>
-              <option value="20:00:00">8:00 PM</option>
-            </select>
-          )}
+          <RadixPopover.Root open={isTimeOpen} onOpenChange={setIsTimeOpen}>
+            <RadixPopover.Trigger asChild>
+              <button type="button" className={`${styles.line} ${styles.timeLine}`}>
+                <svg className={styles.lineIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <polyline points="12 6 12 12 16 14" />
+                </svg>
+                <span>Time</span>
+                <span className={styles.timeValue}>{allDay ? 'All day' : formatTime(timeValue)}</span>
+                <svg className={styles.lineIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </button>
+            </RadixPopover.Trigger>
+            <RadixPopover.Portal container={getRadixPortalContainer()}>
+              <RadixPopover.Content
+                className={`${timeStyles.popup} ${timeStyles.timePopup}`}
+                aria-label="Time"
+                side="right"
+                align="end"
+                sideOffset={10}
+                collisionPadding={8}
+              >
+                <TimeList value={allDay ? null : timeValue.slice(0, 5)} allowAllDay onPick={handlePickTime} />
+              </RadixPopover.Content>
+            </RadixPopover.Portal>
+          </RadixPopover.Root>
         </div>
 
         {/* Without a day: the two buckets, then no date at all */}

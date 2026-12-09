@@ -352,6 +352,9 @@
   --date-picker-width: 262px;
   --date-picker-row: 28px;          /* a quick button, an arrow and a day */
   --date-picker-day-width: 30px;
+  --field-icon: 14px;               /* inside the app's date and time boxes */
+  --time-list-width: 150px;
+  --time-list-height: 224px;
   --kr-picker-width: 320px;         /* the list of key results */
   --kr-picker-height: 380px;
   --lift-scale: 1.02;               /* drag ghost scale */

@@ -372,11 +372,14 @@ export function TaskContextMenu({
   // Close on Escape or outside interactions
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      // With the date pop-up open, Escape closes that first
+      if (e.key === 'Escape' && !e.defaultPrevented && !showDatePicker) {
         onClose();
       }
     };
-    const handleScroll = () => {
+    const handleScroll = (e: Event) => {
+      // Scrolling the page closes the menu; scrolling its own lists does not
+      if ((e.target as HTMLElement | null)?.closest?.('[role="dialog"], [role="menu"]')) return;
       onClose();
     };
 
@@ -390,7 +393,7 @@ export function TaskContextMenu({
       if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
       if (sectionHoverTimeoutRef.current) clearTimeout(sectionHoverTimeoutRef.current);
     };
-  }, [onClose]);
+  }, [onClose, showDatePicker]);
 
   if (!task || !position) return null;
 
@@ -615,7 +618,7 @@ export function TaskContextMenu({
                     onClose();
                   }}
                 >
-                  <FlagIcon color={p.color} filled={isActive} />
+                  <FlagIcon color={p.color} filled={p.val !== 0} />
                 </button>
               );
             })}
@@ -870,6 +873,7 @@ export function TaskContextMenu({
           initialAllDay={task.all_day === 1}
           initialBucket={task.bucket}
           position={{ x: datePickerX(), y: menuCoords.y }}
+          hideQuickDays
           onSelect={(date, time, allDay) => {
             onSetDueDate?.(task.id, date, time, allDay);
             setShowDatePicker(false);

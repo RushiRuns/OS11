@@ -1,0 +1,100 @@
+/* A box showing a date or a time; it opens the app's own list or calendar */
+.box {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: var(--detail-menu-gap);
+  width: 100%;
+  height: var(--detail-menu-field);
+  padding: 0 var(--detail-menu-item-padding);
+  background: transparent;
+  border: var(--space-px) solid var(--border-subtle);
+  border-radius: var(--detail-chip-radius);
+  font-family: var(--font-body);
+  font-size: var(--detail-chip-size);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.box:focus-visible {
+  border-color: var(--accent);
+}
+
+.empty {
+  color: var(--text-tertiary);
+}
+
+.icon {
+  flex-shrink: 0;
+  width: var(--field-icon);
+  height: var(--field-icon);
+  color: var(--text-secondary);
+}
+
+.popup {
+  box-sizing: border-box;
+  padding: var(--detail-menu-padding);
+  background: var(--surface-overlay);
+  border: var(--space-px) solid var(--border-default);
+  border-radius: var(--detail-menu-radius);
+  box-shadow: var(--shadow-popover-glass);
+  color: var(--text-primary);
+  /* Above the date pop-up and the boxes that hold these */
+  z-index: var(--z-modal);
+}
+
+.calendarPopup {
+  width: var(--date-picker-width);
+}
+
+.timePopup {
+  width: var(--time-list-width);
+}
+
+.typeLine {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--detail-menu-field);
+  margin-bottom: var(--detail-menu-padding);
+  padding: 0 var(--space-2);
+  background: var(--surface-hover);
+  border: none;
+  border-radius: var(--detail-chip-radius);
+  font-family: var(--font-body);
+  font-size: var(--detail-chip-size);
+  color: var(--text-primary);
+}
+
+.times {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: var(--time-list-height);
+  overflow-y: auto;
+}
+
+.time {
+  flex-shrink: 0;
+  width: 100%;
+  height: var(--date-picker-row);
+  padding: 0 var(--space-2);
+  background: transparent;
+  border: none;
+  border-radius: var(--detail-chip-radius);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.time:hover {
+  background: var(--surface-hover);
+}
+
+.time[aria-pressed='true'] {
+  background: var(--surface-active);
+  font-weight: var(--weight-semibold);
+}

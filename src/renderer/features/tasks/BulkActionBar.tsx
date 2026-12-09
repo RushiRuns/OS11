@@ -6,6 +6,8 @@ import { useAreaStore } from '../../stores/areaStore.js';
 import { useProjectStore } from '../../stores/projectStore.js';
 import { useViewGroupStore } from '../../stores/viewGroupStore.js';
 import { useCustomGroupStore } from '../../stores/customGroupStore.js';
+import { useModuleStore } from '../../stores/moduleStore.js';
+import { showPrompt } from '../../components/PromptDialog/PromptDialog.js';
 import { useUndoRedo } from '../../hooks/useUndoRedo.js';
 import styles from './BulkActionBar.module.css';
 import { toISODateOnly } from '@shared/utils/date.js';
@@ -108,6 +110,45 @@ const ICONS = {
       <path d="M6 6l12 12M18 6 6 18" />
     </svg>
   ),
+  waiting: (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 22h14M5 2h14M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2" />
+    </svg>
+  ),
+  anytime: (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 18l9 5 9-5" />
+    </svg>
+  ),
+  someday: (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4" />
+    </svg>
+  ),
   inbox: (
     <svg
       viewBox="0 0 24 24"
@@ -156,6 +197,7 @@ export function BulkActionBar(): React.ReactElement {
   const areas = useAreaStore((state) => state.orderedAreaIds.map((id) => state.areasById[id]).filter(Boolean));
   const projects = useProjectStore((state) => Object.values(state.projectsById).filter((p) => p.status !== 'archived'));
   const { pushAction } = useUndoRedo();
+  const isEnabled = useModuleStore((state) => state.isEnabled);
 
   const [showPriorityPopover, setShowPriorityPopover] = useState(false);
   const [showMovePopover, setShowMovePopover] = useState(false);
@@ -163,14 +205,21 @@ export function BulkActionBar(): React.ReactElement {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isMultiSelectActive) {
+      // An open menu or question takes Escape first
+      if (e.key === 'Escape' && isMultiSelectActive && !e.defaultPrevented) {
         e.preventDefault();
+        if (showMovePopover || showPriorityPopover || showSectionPopover) {
+          setShowMovePopover(false);
+          setShowPriorityPopover(false);
+          setShowSectionPopover(false);
+          return;
+        }
         clearSelection();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isMultiSelectActive, clearSelection]);
+  }, [isMultiSelectActive, clearSelection, showMovePopover, showPriorityPopover, showSectionPopover]);
 
   const count = selectedIds.size;
   const idsArray = Array.from(selectedIds);
@@ -231,9 +280,10 @@ export function BulkActionBar(): React.ReactElement {
     clearSelection();
   };
 
-  const handleBulkMove = async (target: { area_id: string | null; project_id: string | null }) => {
+  /** The selected tasks, leaving out those whose parent is selected too: they follow it. */
+  const topLevelSelected = () => {
     const selectedSet = new Set(idsArray);
-    const topLevelIds = idsArray.filter((id) => {
+    return idsArray.filter((id) => {
       let current = tasksById[id];
       while (current?.parent_task_id) {
         if (selectedSet.has(current.parent_task_id)) return false;
@@ -241,8 +291,36 @@ export function BulkActionBar(): React.ReactElement {
       }
       return true;
     });
+  };
 
-    for (const id of topLevelIds) {
+  const handleBulkBucket = async (bucket: 'anytime' | 'someday') => {
+    const { setBucket } = useTaskStore.getState();
+    for (const id of topLevelSelected()) {
+      await setBucket(id, bucket);
+    }
+    setShowMovePopover(false);
+    clearSelection();
+  };
+
+  /** Asks once, then marks every selected task. A follow-up date a task already has stays. */
+  const handleBulkWaiting = async () => {
+    setShowMovePopover(false);
+    const person = await showPrompt({
+      title: 'Waiting For',
+      message: 'Waiting on whom or what?',
+      placeholder: 'e.g. Sarah for approval',
+    });
+    if (!person?.trim()) return;
+
+    const { setWaiting } = useTaskStore.getState();
+    for (const id of idsArray) {
+      await setWaiting({ taskId: id, waitingOn: person.trim(), followUpDate: tasksById[id]?.follow_up_date });
+    }
+    clearSelection();
+  };
+
+  const handleBulkMove = async (target: { area_id: string | null; project_id: string | null }) => {
+    for (const id of topLevelSelected()) {
       await updateTask({
         id,
         area_id: target.area_id,
@@ -414,6 +492,28 @@ export function BulkActionBar(): React.ReactElement {
 
             {showMovePopover && (
               <div className={`${styles.menu} ${styles.moveListPopover}`}>
+                {isEnabled('waiting_for') && (
+                  <button type="button" className={styles.moveListItem} onClick={handleBulkWaiting}>
+                    {ICONS.waiting}
+                    <span>Waiting for...</span>
+                  </button>
+                )}
+                {isEnabled('anytime') && (
+                  <button type="button" className={styles.moveListItem} onClick={() => handleBulkBucket('anytime')}>
+                    {ICONS.anytime}
+                    <span>Anytime</span>
+                  </button>
+                )}
+                {isEnabled('someday') && (
+                  <button type="button" className={styles.moveListItem} onClick={() => handleBulkBucket('someday')}>
+                    {ICONS.someday}
+                    <span>Someday</span>
+                  </button>
+                )}
+                {(isEnabled('waiting_for') || isEnabled('anytime') || isEnabled('someday')) && (
+                  <div className={styles.menuRule} role="separator" />
+                )}
+
                 {/* Inbox */}
                 <button
                   type="button"

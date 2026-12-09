@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { toISODateOnly } from '@shared/utils/date.js';
 import { Button } from '../../components/Button/Button.js';
+import { DateField } from '../../components/DateField/DateField.js';
 import styles from './WaitingPopover.module.css';
 
 interface WaitingPopoverProps {
@@ -62,15 +63,8 @@ export function WaitingPopover({
       </label>
 
       <div className={styles.formGroup}>
-        <label className={styles.formGroup}>
-          <span className={styles.label}>Follow-up date</span>
-          <input
-            type="date"
-            className={styles.input}
-            value={followUpDate}
-            onChange={(e) => setFollowUpDate(e.target.value)}
-          />
-        </label>
+        <span className={styles.label}>Follow-up date</span>
+        <DateField value={followUpDate} onChange={setFollowUpDate} label="Follow-up date" />
         <div className={styles.presetsRow}>
           <button
             type="button"
