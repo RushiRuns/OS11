@@ -11,6 +11,7 @@ import { EmptyState } from '../../components/EmptyState/EmptyState.js';
 import { InlineTaskCreator } from '../tasks/InlineTaskCreator.js';
 import { CardGlyph } from '../tasks/card-glyphs.js';
 import { formatDueLabel } from '../tasks/due-label.js';
+import { DatePicker } from '../../components/DatePicker/DatePicker.js';
 import styles from './ProjectTableView.module.css';
 import menuStyles from '../lists/ListContextMenu.module.css';
 
@@ -113,6 +114,7 @@ export function ProjectTableView({
   // Context menu state
   const [contextMenuTask, setContextMenuTask] = useState<Task | null>(null);
   const [contextMenuPos, setContextMenuPos] = useState<TaskContextMenuPosition | null>(null);
+  const [dateFor, setDateFor] = useState<{ task: Task; x: number; y: number; from: HTMLElement } | null>(null);
 
   const sectionMap = useMemo(() => new Map(sections.map((s) => [s.id, s.name])), [sections]);
 
@@ -430,22 +432,24 @@ export function ProjectTableView({
                   {/* Due Date */}
                   {visibleColumns.due_date && (
                     <td className={styles.td} onClick={(e) => e.stopPropagation()}>
-                      <div className={styles.field}>
-                        <input
-                          type="date"
-                          className={styles.fieldInput}
-                          value={task.due_date ?? ''}
-                          onChange={(e) =>
-                            updateTask({ id: task.id, due_date: e.target.value || null })
-                          }
-                          onClick={(e) => e.currentTarget.showPicker?.()}
-                          aria-label="Due date"
-                          title={overdue ? 'Overdue' : 'Set due date'}
-                        />
-                        <span className={`${styles.fieldText} ${overdue ? styles.overdue : ''}`}>
+                      <button
+                        type="button"
+                        className={styles.dateBtn}
+                        onKeyDown={(e) => {
+                          // Enter and Space open the picker, not the task's details too
+                          if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+                        }}
+                        aria-label={`Due date: ${due ? due.label : 'none'}`}
+                        title={overdue ? 'Overdue' : 'Set due date'}
+                        onClick={(e) => {
+                          const cell = e.currentTarget.getBoundingClientRect();
+                          setDateFor({ task, x: cell.left, y: cell.bottom + 4, from: e.currentTarget });
+                        }}
+                      >
+                        <span className={overdue ? styles.overdue : undefined}>
                           {due ? due.label : <span className={styles.none}>—</span>}
                         </span>
-                      </div>
+                      </button>
                     </td>
                   )}
 
@@ -587,6 +591,24 @@ export function ProjectTableView({
           </div>
         )}
       </div>
+
+      {dateFor &&
+        ReactDOM.createPortal(
+          <DatePicker
+            initialDate={dateFor.task.due_date}
+            initialTime={dateFor.task.due_time}
+            initialAllDay={dateFor.task.all_day === 1}
+            position={{ x: dateFor.x, y: dateFor.y }}
+            onSelect={(date, time, allDay) =>
+              updateTask({ id: dateFor.task.id, due_date: date, due_time: time, all_day: allDay ? 1 : 0 })
+            }
+            onClose={() => {
+              dateFor.from.focus();
+              setDateFor(null);
+            }}
+          />,
+          document.getElementById('radix-portal') || document.body
+        )}
 
       {/* Task Context Menu */}
       <TaskContextMenu

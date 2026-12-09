@@ -225,6 +225,13 @@ function EmptySectionDropTarget({ groupKey }: { groupKey: string }): React.React
   );
 }
 
+const TICK_ICON = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="9" />
+    <path d="M8.5 12.5l2.5 2.5 4.5-5.5" />
+  </svg>
+);
+
 interface ProjectListViewProps {
   project: Project;
   milestones?: Milestone[];
@@ -898,8 +905,9 @@ export function ProjectListView({
       ) : completedTasks.length === 0 ? (
         <div className={styles.emptyContainer}>
           <EmptyState
+            icon={TICK_ICON}
             title="No tasks in this project"
-            description="Type a task name in the input above and press Enter to get started."
+            description="Choose New task below, or press C, to add the first one."
           />
         </div>
       ) : null}

@@ -189,6 +189,26 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The date opens the app's date picker */
+.dateBtn {
+  display: block;
+  width: 100%;
+  height: var(--space-7);
+  overflow: hidden;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: inherit;
+  font-variant-numeric: tabular-nums;
+  color: inherit;
+  text-align: left;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
 .none {
   color: var(--text-tertiary);
 }

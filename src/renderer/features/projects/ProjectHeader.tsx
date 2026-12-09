@@ -8,7 +8,6 @@ import { useAppStore } from '../../stores/app-store.js';
 import { useModuleStore } from '../../stores/moduleStore.js';
 import { useViewGroupStore, GROUP_BY_LABELS, type GroupByOption } from '../../stores/viewGroupStore.js';
 import { useCustomGroupStore } from '../../stores/customGroupStore.js';
-import { DropdownMenu, type DropdownMenuItemConfig } from '../../components/primitives/DropdownMenu/DropdownMenu.js';
 import { CustomGroupPickerModal } from './CustomGroupPickerModal.js';
 import { CustomGroupEditorModal } from './CustomGroupEditorModal.js';
 import { isStalled } from '@shared/utils/project-health.js';
@@ -26,6 +25,8 @@ const PROJECT_GROUP_BY_OPTIONS: GroupByOption[] = [
   'tag',
   'priority',
 ];
+
+type Submenu = 'group' | 'export';
 
 interface ProjectHeaderProps {
   project: Project;
@@ -59,10 +60,9 @@ export function ProjectHeader({
 
   const viewId = `project:${project.id}`;
   const groupBy = useViewGroupStore((state) => state.getGroupBy(viewId));
-  const isGroupByVisible = useViewGroupStore((state) => state.isVisible(viewId));
   const activeCustomGroupId = useViewGroupStore((state) => state.getActiveCustomGroup(viewId));
   const isHideEmpty = useViewGroupStore((state) => state.isHideEmpty(viewId));
-  const { setGroupBy, toggleVisible, setHideEmpty } = useViewGroupStore.getState();
+  const { setGroupBy, setHideEmpty } = useViewGroupStore.getState();
 
   const customGroups = useCustomGroupStore((state) => state.groups);
   const activeCustomGroup = customGroups.find((g) => g.id === activeCustomGroupId);
@@ -71,53 +71,106 @@ export function ProjectHeader({
   const [isCustomEditorOpen, setIsCustomEditorOpen] = useState(false);
   const [editingGroup, setEditingGroup] = useState<CustomGroup | null>(null);
 
-  const customTriggerLabel =
-    groupBy === 'custom'
-      ? activeCustomGroup
-        ? `Custom: ${activeCustomGroup.name}`
-        : 'Custom'
-      : GROUP_BY_LABELS[groupBy ?? 'none'];
-
-  const groupByMenuItems: DropdownMenuItemConfig[] = React.useMemo(
-    () =>
-      PROJECT_GROUP_BY_OPTIONS.map((opt) => {
-        let label = GROUP_BY_LABELS[opt];
-        if (opt === 'custom' && activeCustomGroup) {
-          label = `Custom: ${activeCustomGroup.name}`;
-        }
-        return {
-          id: `groupby-${opt}`,
-          label: `${label}${groupBy === opt ? ' ✓' : ''}`,
-          onClick: () => {
-            if (opt === 'custom') {
-              setIsCustomPickerOpen(true);
-            } else {
-              setGroupBy(viewId, opt);
-            }
-          },
-        };
-      }),
-    [groupBy, viewId, setGroupBy, activeCustomGroup]
-  );
-
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isExportSubmenuOpen, setIsExportSubmenuOpen] = useState(false);
+  const [submenu, setSubmenu] = useState<Submenu | null>(null);
 
   const menuRef = useRef<HTMLDivElement>(null);
+  const submenuRef = useRef<HTMLDivElement>(null);
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
+  /** Set when a side list is opened with the keyboard, which then moves into it */
+  const enterSubmenuRef = useRef(false);
 
-  // Close floating menu on Escape
+  const closeMenu = () => {
+    setIsMenuOpen(false);
+    setSubmenu(null);
+  };
+
+  const toggleMenu = () => {
+    setSubmenu(null);
+    setIsMenuOpen((prev) => !prev);
+  };
+
+  const focusChosen = () => {
+    const list = submenuRef.current;
+    (list?.querySelector<HTMLElement>('[aria-checked="true"]') ?? list?.querySelector('button'))?.focus();
+  };
+
+  const focusOpener = (name: Submenu) =>
+    menuRef.current?.querySelector<HTMLElement>(`[data-submenu="${name}"]`)?.focus();
+
+  const openSubmenu = (name: Submenu, byKeys: boolean) => {
+    if (byKeys && submenu === name) focusChosen();
+    enterSubmenuRef.current = byKeys && submenu !== name;
+    setSubmenu(name);
+  };
+
+  useEffect(() => {
+    if (isMenuOpen) menuRef.current?.focus();
+  }, [isMenuOpen]);
+
+  useEffect(() => {
+    if (!submenu || !enterSubmenuRef.current) return;
+    enterSubmenuRef.current = false;
+    focusChosen();
+  }, [submenu]);
+
+  // Escape closes the side list first, then the menu
   useEffect(() => {
     if (!isMenuOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setIsMenuOpen(false);
-        setIsExportSubmenuOpen(false);
+      if (e.key !== 'Escape') return;
+      if (submenu) {
+        focusOpener(submenu);
+        setSubmenu(null);
+      } else {
+        closeMenu();
+        menuTriggerRef.current?.focus();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isMenuOpen]);
+  }, [isMenuOpen, submenu]);
+
+  const handleMenuKeys = (e: React.KeyboardEvent) => {
+    const target = e.target as HTMLElement;
+    const list = target.closest('[role="menu"]');
+    if (!list) return;
+    const items = Array.from(list.querySelectorAll<HTMLElement>('button'));
+    const at = items.indexOf(target);
+    const opens = items[at]?.dataset.submenu as Submenu | undefined;
+
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      const next = at === -1 ? (step === 1 ? 0 : items.length - 1) : (at + step + items.length) % items.length;
+      items[next]?.focus();
+    } else if (e.key === 'ArrowRight' && opens) {
+      openSubmenu(opens, true);
+    } else if (e.key === 'ArrowLeft' && submenu && list === submenuRef.current) {
+      focusOpener(submenu);
+      setSubmenu(null);
+    } else if (e.key === 'Tab') {
+      closeMenu();
+      menuTriggerRef.current?.focus();
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      // The button takes it; the screen behind must not
+      e.stopPropagation();
+      return;
+    } else {
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const chooseGroup = (option: GroupByOption) => {
+    closeMenu();
+    menuTriggerRef.current?.focus();
+    if (option === 'custom') {
+      setIsCustomPickerOpen(true);
+    } else {
+      setGroupBy(viewId, option);
+    }
+  };
 
   // Menu positioning
   const triggerRect = menuTriggerRef.current?.getBoundingClientRect();
@@ -130,14 +183,20 @@ export function ProjectHeader({
     ? Math.max(8, Math.min(triggerRect.bottom + 6, window.innerHeight - menuHeight - 8))
     : 8;
 
+  const sideBySide = (width: number) =>
+    posX + menuWidth + width <= window.innerWidth - 8 ? posX + menuWidth - 4 : Math.max(8, posX - width + 4);
   const exportSubmenuWidth = 170;
-  const exportSubmenuPosX =
-    posX + menuWidth + exportSubmenuWidth <= window.innerWidth - 8
-      ? posX + menuWidth - 4
-      : Math.max(8, posX - exportSubmenuWidth + 4);
-  // How far down the menu the "Export" row is: "Group by" rows come before it in the list view
-  const exportRowTop = currentView === 'list' ? (groupBy === 'custom' ? 131 : 101) : 60;
+  const groupSubmenuWidth = 206;
+  const groupSubmenuHeight = groupBy === 'custom' ? 240 : 200;
+  const groupSubmenuPosY = Math.max(8, Math.min(posY, window.innerHeight - groupSubmenuHeight - 8));
+  // How far down the menu the "Export" row is: "Group by" comes before it in the list view
+  const exportRowTop = currentView === 'list' ? 101 : 60;
   const exportSubmenuPosY = Math.max(8, Math.min(posY + exportRowTop, window.innerHeight - 150));
+
+  const subline =
+    currentView === 'table'
+      ? `${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'} · ${tasks.filter((task) => task.is_completed === 1).length} completed`
+      : project.description;
 
   return (
     <header className={styles.headerContainer} aria-label="Project Details Header">
@@ -159,93 +218,25 @@ export function ProjectHeader({
                 Someday / Maybe
               </span>
             )}
-            {stalled && (
-              <span
-                className={styles.stalledBadge}
-                title="No incomplete active tasks scheduled. Add a next action or park it in Someday."
-              >
-                Stalled: no next action
-              </span>
-            )}
           </div>
-          {currentView === 'table' ? (
+          {(subline || stalled) && (
             <p className={styles.description}>
-              {tasks.length} {tasks.length === 1 ? 'task' : 'tasks'} ·{' '}
-              {tasks.filter((task) => task.is_completed === 1).length} completed
+              {subline}
+              {subline && stalled ? ' · ' : null}
+              {stalled && (
+                <span
+                  className={styles.stalled}
+                  title="No incomplete active tasks scheduled. Add a next action or park it in Someday."
+                >
+                  Stalled: no next action
+                </span>
+              )}
             </p>
-          ) : (
-            project.description && <p className={styles.description}>{project.description}</p>
           )}
         </div>
 
         {/* Header Controls: View Cycle Button to the left of the Three-Dot Menu */}
         <div className={styles.headerControls}>
-          {currentView === 'list' && isGroupByVisible && (
-            <div className={styles.groupByControl}>
-              <label className={styles.groupByLabel}>Group by:</label>
-              {groupBy === 'custom' ? (
-                <div className={styles.groupTriggerGroup}>
-                  <button
-                    type="button"
-                    className={styles.groupTriggerBtn}
-                    aria-label={`Group by: ${customTriggerLabel}`}
-                    onClick={() => setIsCustomPickerOpen(true)}
-                  >
-                    <span>{customTriggerLabel}</span>
-                  </button>
-                  <DropdownMenu
-                    trigger={
-                      <button
-                        type="button"
-                        className={styles.groupTriggerChevronBtn}
-                        aria-label="More grouping options"
-                      >
-                        <svg
-                          width="12"
-                          height="12"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                        >
-                          <polyline points="6 9 12 15 18 9" />
-                        </svg>
-                      </button>
-                    }
-                    items={groupByMenuItems}
-                    align="end"
-                    compact
-                  />
-                </div>
-              ) : (
-                <DropdownMenu
-                  trigger={
-                    <button
-                      type="button"
-                      className={styles.groupTriggerBtn}
-                      aria-label={`Group by: ${customTriggerLabel}`}
-                    >
-                      <span>{customTriggerLabel}</span>
-                      <svg
-                        width="12"
-                        height="12"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                      >
-                        <polyline points="6 9 12 15 18 9" />
-                      </svg>
-                    </button>
-                  }
-                  items={groupByMenuItems}
-                  align="end"
-                  compact
-                />
-              )}
-            </div>
-          )}
-
           <ViewSearch searchState={searchState} />
 
           <ViewSwitcher
@@ -264,11 +255,11 @@ export function ProjectHeader({
             aria-label="Project actions"
             aria-expanded={isMenuOpen}
             title="Project actions"
-            onClick={() => setIsMenuOpen((prev) => !prev)}
+            onClick={toggleMenu}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
-                setIsMenuOpen((prev) => !prev);
+                toggleMenu();
               }
             }}
           >
@@ -292,19 +283,20 @@ export function ProjectHeader({
         createPortal(
           <div
             className={menuStyles.overlay}
-            onClick={() => {
-              setIsMenuOpen(false);
-              setIsExportSubmenuOpen(false);
-            }}
+            onKeyDown={handleMenuKeys}
+            onClick={closeMenu}
             onContextMenu={(e) => {
               e.preventDefault();
-              setIsMenuOpen(false);
-              setIsExportSubmenuOpen(false);
+              closeMenu();
             }}
           >
             <div
               ref={menuRef}
-              className={menuStyles.menu}
+              role="menu"
+              aria-label="Project actions"
+              tabIndex={-1}
+              data-state="open"
+              className={`${menuStyles.menu} ${styles.actionsMenu}`}
               style={{ left: posX, top: posY, minWidth: menuWidth }}
               onClick={(e) => e.stopPropagation()}
             >
@@ -312,42 +304,31 @@ export function ProjectHeader({
                 <>
                   <button
                     type="button"
-                    className={menuStyles.menuItem}
-                    onMouseEnter={() => setIsExportSubmenuOpen(false)}
-                    onClick={() => {
-                      setIsMenuOpen(false);
-                      toggleVisible(viewId);
-                    }}
+                    role="menuitem"
+                    className={`${menuStyles.menuItem} ${menuStyles.submenuTrigger}`}
+                    data-submenu="group"
+                    aria-haspopup="menu"
+                    aria-expanded={submenu === 'group'}
+                    onMouseEnter={() => setSubmenu('group')}
+                    onClick={(e) => openSubmenu('group', e.detail === 0)}
                   >
                     <span className={menuStyles.itemIcon}>
                       <ProjectMenuIcon name="group" />
                     </span>
                     <span>Group by</span>
+                    <span className={menuStyles.submenuArrow}>
+                      <ProjectMenuIcon name="chevron" />
+                    </span>
                   </button>
-                  {groupBy === 'custom' && (
-                    <button
-                      type="button"
-                      className={menuStyles.menuItem}
-                      onMouseEnter={() => setIsExportSubmenuOpen(false)}
-                      onClick={() => {
-                        setIsMenuOpen(false);
-                        setHideEmpty(viewId, !isHideEmpty);
-                      }}
-                    >
-                      <span className={menuStyles.itemIcon}>
-                        {isHideEmpty && <ProjectMenuIcon name="check" />}
-                      </span>
-                      <span>Hide empty sections</span>
-                    </button>
-                  )}
                   <div className={menuStyles.separator} />
                 </>
               )}
 
               <button
                 type="button"
+                role="menuitem"
                 className={menuStyles.menuItem}
-                onMouseEnter={() => setIsExportSubmenuOpen(false)}
+                onMouseEnter={() => setSubmenu(null)}
                 onClick={() => {
                   setIsMenuOpen(false);
                   onOpenMilestones();
@@ -364,8 +345,9 @@ export function ProjectHeader({
 
               <button
                 type="button"
+                role="menuitem"
                 className={menuStyles.menuItem}
-                onMouseEnter={() => setIsExportSubmenuOpen(false)}
+                onMouseEnter={() => setSubmenu(null)}
                 onClick={() => {
                   setIsMenuOpen(false);
                   onOpenTemplates();
@@ -379,9 +361,13 @@ export function ProjectHeader({
 
               <button
                 type="button"
+                role="menuitem"
                 className={`${menuStyles.menuItem} ${menuStyles.submenuTrigger}`}
-                onMouseEnter={() => setIsExportSubmenuOpen(true)}
-                onClick={() => setIsExportSubmenuOpen((v) => !v)}
+                data-submenu="export"
+                aria-haspopup="menu"
+                aria-expanded={submenu === 'export'}
+                onMouseEnter={() => setSubmenu('export')}
+                onClick={(e) => openSubmenu('export', e.detail === 0)}
               >
                 <span className={menuStyles.itemIcon}>
                   <ProjectMenuIcon name="export" />
@@ -396,8 +382,9 @@ export function ProjectHeader({
 
               <button
                 type="button"
+                role="menuitem"
                 className={menuStyles.menuItem}
-                onMouseEnter={() => setIsExportSubmenuOpen(false)}
+                onMouseEnter={() => setSubmenu(null)}
                 onClick={async () => {
                   setIsMenuOpen(false);
                   if (project.status === 'archived') {
@@ -416,8 +403,9 @@ export function ProjectHeader({
               {isSomedayEnabled && (
                 <button
                   type="button"
+                  role="menuitem"
                   className={menuStyles.menuItem}
-                  onMouseEnter={() => setIsExportSubmenuOpen(false)}
+                  onMouseEnter={() => setSubmenu(null)}
                   onClick={async () => {
                     setIsMenuOpen(false);
                     if (project.is_someday === 1 || project.status === 'parked') {
@@ -438,8 +426,9 @@ export function ProjectHeader({
 
               <button
                 type="button"
+                role="menuitem"
                 className={`${menuStyles.menuItem} ${menuStyles.menuItemDanger}`}
-                onMouseEnter={() => setIsExportSubmenuOpen(false)}
+                onMouseEnter={() => setSubmenu(null)}
                 onClick={async () => {
                   setIsMenuOpen(false);
                   if (window.confirm(`Are you sure you want to delete project "${project.name}"?`)) {
@@ -455,25 +444,83 @@ export function ProjectHeader({
               </button>
             </div>
 
-            {/* Export Submenu */}
-            {isExportSubmenuOpen && (
+            {submenu === 'group' && currentView === 'list' && (
               <div
+                ref={submenuRef}
+                role="menu"
+                aria-label="Group by"
+                data-state="open"
+                className={menuStyles.menu}
+                style={{ left: sideBySide(groupSubmenuWidth), top: groupSubmenuPosY, width: groupSubmenuWidth, zIndex: 1002 }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                {PROJECT_GROUP_BY_OPTIONS.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={groupBy === option}
+                    className={menuStyles.menuItem}
+                    onClick={() => chooseGroup(option)}
+                  >
+                    <span className={menuStyles.itemIcon}>
+                      {groupBy === option && <ProjectMenuIcon name="check" />}
+                    </span>
+                    <span className={styles.groupName}>
+                      {option === 'custom' && activeCustomGroup
+                        ? `Custom: ${activeCustomGroup.name}`
+                        : GROUP_BY_LABELS[option]}
+                    </span>
+                  </button>
+                ))}
+                {groupBy === 'custom' && (
+                  <>
+                    <div className={menuStyles.separator} />
+                    <button
+                      type="button"
+                      role="menuitemcheckbox"
+                      aria-checked={isHideEmpty}
+                      className={menuStyles.menuItem}
+                      onClick={() => {
+                        closeMenu();
+                        menuTriggerRef.current?.focus();
+                        setHideEmpty(viewId, !isHideEmpty);
+                      }}
+                    >
+                      <span className={menuStyles.itemIcon}>
+                        {isHideEmpty && <ProjectMenuIcon name="check" />}
+                      </span>
+                      <span>Hide empty sections</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+
+            {/* Export Submenu */}
+            {submenu === 'export' && (
+              <div
+                ref={submenuRef}
+                role="menu"
+                aria-label="Export"
+                data-state="open"
                 className={menuStyles.menu}
                 style={{
-                  left: exportSubmenuPosX,
+                  left: sideBySide(exportSubmenuWidth),
                   top: exportSubmenuPosY,
                   minWidth: exportSubmenuWidth,
                   zIndex: 1002,
                 }}
                 onClick={(e) => e.stopPropagation()}
-                onMouseEnter={() => setIsExportSubmenuOpen(true)}
+                onMouseEnter={() => setSubmenu('export')}
               >
                 <button
                   type="button"
+                  role="menuitem"
                   className={menuStyles.menuItem}
                   onClick={() => {
                     setIsMenuOpen(false);
-                    setIsExportSubmenuOpen(false);
+                    setSubmenu(null);
                     exportProjectToCsv(project, sections, tasks);
                   }}
                 >
@@ -481,10 +528,11 @@ export function ProjectHeader({
                 </button>
                 <button
                   type="button"
+                  role="menuitem"
                   className={menuStyles.menuItem}
                   onClick={() => {
                     setIsMenuOpen(false);
-                    setIsExportSubmenuOpen(false);
+                    setSubmenu(null);
                     exportProjectToMarkdown(project, sections, tasks, milestones);
                   }}
                 >
@@ -492,10 +540,11 @@ export function ProjectHeader({
                 </button>
                 <button
                   type="button"
+                  role="menuitem"
                   className={menuStyles.menuItem}
                   onClick={() => {
                     setIsMenuOpen(false);
-                    setIsExportSubmenuOpen(false);
+                    setSubmenu(null);
                     exportProjectToPdf();
                   }}
                 >

@@ -226,6 +226,28 @@
   border: 1.5px solid var(--checkbox-border);
 }
 
+/* "25 Dec →" at an edge, for a bar that is beyond it */
+.edgeNote {
+  position: absolute;
+  top: var(--space-2);
+  padding: 0 var(--space-2);
+  background: var(--surface-base);
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  line-height: var(--space-5);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  cursor: pointer;
+  z-index: 4;
+}
+
+.edgeNote:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
 .milestoneRow {
   flex-shrink: 0;
   box-sizing: border-box;

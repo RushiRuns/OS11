@@ -107,37 +107,13 @@ const mockTasks: Task[] = [
 ];
 
 describe('Project View — Group By in List View', () => {
-  describe('1. Menu Item & Header Pill Visibility', () => {
-    it('TC-01: Group by pill renders when currentView is "list" and isVisible is true', () => {
+  describe('1. Group by lives in the project menu', () => {
+    it('TC-01: the header has no "Group by:" box, in any view, even with grouping on', () => {
       const viewId = `project:${mockProject.id}`;
       useViewGroupStore.getState().setVisible(viewId, true);
       useViewGroupStore.getState().setGroupBy(viewId, 'priority');
 
-      const html = renderToStaticMarkup(
-        React.createElement(ProjectHeader, {
-          project: mockProject,
-          sections: [],
-          tasks: [],
-          milestones: [],
-          currentView: 'list',
-          onViewChange: () => {},
-          onOpenMilestones: () => {},
-          onOpenTemplates: () => {},
-        })
-      );
-
-      expect(html).toContain('Group by:');
-      expect(html).toContain('Priority');
-    });
-
-    it('TC-02: Group by pill is NOT rendered for non-list views (board, table, etc.) even if visible in store', () => {
-      const viewId = `project:${mockProject.id}`;
-      useViewGroupStore.getState().setVisible(viewId, true);
-      useViewGroupStore.getState().setGroupBy(viewId, 'priority');
-
-      const nonListViews = ['board', 'table', 'calendar', 'timeline'] as const;
-
-      for (const view of nonListViews) {
+      for (const view of ['list', 'board', 'table', 'calendar', 'timeline'] as const) {
         const html = renderToStaticMarkup(
           React.createElement(ProjectHeader, {
             project: mockProject,
@@ -151,30 +127,8 @@ describe('Project View — Group By in List View', () => {
           })
         );
 
-        expect(html).not.toContain('groupByControl');
         expect(html).not.toContain('Group by:');
       }
-    });
-
-    it('TC-03: Group by pill is hidden when isVisible is false in list view', () => {
-      const viewId = `project:${mockProject.id}`;
-      useViewGroupStore.getState().setVisible(viewId, false);
-
-      const html = renderToStaticMarkup(
-        React.createElement(ProjectHeader, {
-          project: mockProject,
-          sections: [],
-          tasks: [],
-          milestones: [],
-          currentView: 'list',
-          onViewChange: () => {},
-          onOpenMilestones: () => {},
-          onOpenTemplates: () => {},
-        })
-      );
-
-      expect(html).not.toContain('groupByControl');
-      expect(html).not.toContain('Group by:');
     });
   });
 

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useRef, useMemo, useCallback, useLayoutEffect } from 'react';
 import { differenceInCalendarDays, parseISO } from 'date-fns';
 import type { Project, Milestone, Task } from '@shared/types/index.js';
 import { capitalizeFirstLetter } from '@shared/utils/index.js';
@@ -6,6 +6,7 @@ import { addDaysISO, toISODateOnly } from '@shared/utils/date.js';
 import { useTaskStore } from '../../stores/taskStore.js';
 import { useProjectStore } from '../../stores/projectStore.js';
 import { useToday } from '../../hooks/useToday.js';
+import { milestoneWhen } from './MilestonesBox.js';
 import styles from './ProjectTimelineView.module.css';
 
 type ZoomLevel = 'day' | 'week' | 'month' | 'quarter';
@@ -148,6 +149,50 @@ export function ProjectTimelineView({
     });
   }, [tasks, today, dayWidth, getDayOffset]);
 
+  // What of the chart is on screen, for the notes about bars beyond its edges
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const namesRef = useRef<HTMLDivElement>(null);
+  const [onScreen, setOnScreen] = useState({ left: 0, width: 0 });
+
+  const measure = useCallback(() => {
+    const canvas = canvasRef.current;
+    const names = namesRef.current;
+    if (!canvas || !names) return;
+    const left = canvas.scrollLeft;
+    const width = canvas.clientWidth - names.offsetWidth;
+    setOnScreen((was) => (was.left === left && was.width === width ? was : { left, width }));
+  }, []);
+
+  useLayoutEffect(() => {
+    measure();
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+    const watcher = new ResizeObserver(measure);
+    watcher.observe(canvas);
+    return () => watcher.disconnect();
+  }, [measure, dayWidth, tasks]);
+
+  const slideTo = (barLeft: number) =>
+    canvasRef.current?.scrollTo({ left: Math.max(0, barLeft - onScreen.width / 3), behavior: 'smooth' });
+
+  const edgeNote = (task: Task, left: number, width: number) => {
+    if (!task.due_date || onScreen.width <= 0) return null;
+    const before = left + width <= onScreen.left;
+    if (!before && left < onScreen.left + onScreen.width) return null;
+    const { date } = milestoneWhen(task.due_date, today);
+    return (
+      <button
+        type="button"
+        className={styles.edgeNote}
+        style={before ? { left: onScreen.left } : { right: `calc(100% - ${onScreen.left + onScreen.width}px)` }}
+        onClick={() => slideTo(left)}
+        aria-label={`Show ${capitalizeFirstLetter(task.title)}, due ${date}`}
+      >
+        {before ? `← ${date}` : `${date} →`}
+      </button>
+    );
+  };
+
   // Dependency curves
   const dependencyLines = useMemo(() => {
     const lines: { x1: number; y1: number; x2: number; y2: number }[] = [];
@@ -220,7 +265,7 @@ export function ProjectTimelineView({
       </div>
 
       {/* Main Scrollable Canvas */}
-      <div className={styles.scrollCanvas}>
+      <div ref={canvasRef} className={styles.scrollCanvas} onScroll={measure}>
         {/* Header with Date Ticks */}
         <div className={styles.headerRow} style={{ width: canvasWidth + NAMES_WIDTH }}>
           <div className={styles.leftGutterHeader}>Task</div>
@@ -270,7 +315,7 @@ export function ProjectTimelineView({
         {/* Task Rows & Timeline Body */}
         <div className={styles.chartBody} style={{ width: canvasWidth + NAMES_WIDTH }}>
           {/* Left Gutter: Task Names */}
-          <div className={styles.leftGutterColumn}>
+          <div ref={namesRef} className={styles.leftGutterColumn}>
             {tasks.map((task) => (
               <div
                 key={task.id}
@@ -321,6 +366,7 @@ export function ProjectTimelineView({
                     onClick={() => onSelectTask(task)}
                     title={`${capitalizeFirstLetter(task.title)} (Due: ${task.due_date || 'None'})`}
                   />
+                  {edgeNote(task, left, width)}
                 </div>
               );
             })}

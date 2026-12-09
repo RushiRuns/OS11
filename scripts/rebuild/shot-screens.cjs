@@ -449,6 +449,12 @@ async function run() {
       await win.getByRole('button', { name: 'Project actions' }).click();
       await win.getByText('Template', { exact: true }).waitFor();
     });
+    await screen('project-group-by', async () => {
+      await project('OS11', 'List');
+      await win.getByRole('button', { name: 'Project actions' }).click();
+      await win.getByRole('menuitem', { name: 'Group by' }).click();
+      await win.getByRole('menu', { name: 'Group by' }).waitFor();
+    });
     await screen('project-milestones', async () => {
       await project('OS11', 'List');
       await win.getByRole('list', { name: 'Milestones' }).getByRole('button').first().click();
