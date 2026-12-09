@@ -1,6 +1,6 @@
 # Plan 67: New goal and check-in windows
 
-Waiting for the owner's approval. Claude does the coding. Built after plan 66.
+Approved by the owner with the suggested choices, 9 December 2026. Built and checked 9 December 2026, committed `6897959`.
 
 ## Design
 

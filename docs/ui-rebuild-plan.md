@@ -134,10 +134,10 @@ Update this after every step.
 | Plan 63, Someday and the tag screen | [rebuild/plans/63-someday-and-tags.md](rebuild/plans/63-someday-and-tags.md): approved, built and checked by Claude 9 December 2026, committed `224d2ff` |
 | Plan 64, milestones above a project list | [rebuild/plans/64-project-milestones.md](rebuild/plans/64-project-milestones.md): approved, built and checked by Claude 9 December 2026, committed `f9e403b` |
 | Plan 65, timeline notes, grouping, empty project | [rebuild/plans/65-project-details.md](rebuild/plans/65-project-details.md): approved, built and checked by Claude 9 December 2026 (260 files, lint 9/58, main stylesheet 31,232 bytes of 35,840), committed `1c1ba52` |
-| Plan 66, Goals list and search | [rebuild/plans/66-goals-list-search.md](rebuild/plans/66-goals-list-search.md): waiting for the owner's approval |
-| Plan 67, New goal and check-in windows | [rebuild/plans/67-goal-windows.md](rebuild/plans/67-goal-windows.md): waiting for the owner's approval |
-| Plan 68, goal page states, period, delete boxes | [rebuild/plans/68-goal-page-states.md](rebuild/plans/68-goal-page-states.md): waiting for the owner's approval |
-| Plan 69, habit key results, Save on a wrong value | [rebuild/plans/69-habit-key-results.md](rebuild/plans/69-habit-key-results.md): waiting for the owner's approval |
+| Plan 66, Goals list and search | [rebuild/plans/66-goals-list-search.md](rebuild/plans/66-goals-list-search.md): approved, built and checked by Claude 9 December 2026, committed `88382f0` |
+| Plan 67, New goal and check-in windows | [rebuild/plans/67-goal-windows.md](rebuild/plans/67-goal-windows.md): approved, built and checked by Claude 9 December 2026, committed `6897959` |
+| Plan 68, goal page states, period, delete boxes | [rebuild/plans/68-goal-page-states.md](rebuild/plans/68-goal-page-states.md): approved, built and checked by Claude 9 December 2026, committed `37f23bc` |
+| Plan 69, habit key results, Save on a wrong value | [rebuild/plans/69-habit-key-results.md](rebuild/plans/69-habit-key-results.md): approved, built and checked by Claude 9 December 2026, committed `41dd921` |
 | What is left | [rebuild/remaining-plans.md](rebuild/remaining-plans.md): 19 plans after 52 and 53, counted 8 December 2026 |
 
 ## My Day
@@ -174,6 +174,7 @@ Older than the rebuild (`buildCreatorPayload` in `InlineTaskCreator.tsx`), seen 
 
 - **Open, from reading the code, 9 December 2026:** while a task is selected, Enter and Space on a focused button elsewhere still go to the task. Fixed for the task details' own buttons in plan 57.
 - **Open, seen 9 December 2026:** `--space-1-5` is used but does not exist in `tokens.css`, so some small gaps are missing (reminder chips and the habit button in task details, one in the tag pop-up).
+- **Open, seen 9 December 2026:** a goal with no key results is marked "Behind pace" in the list (older than plan 66).
 
 - **Open, from reading the code, 9 December 2026:** task rows cannot be reordered with the keyboard: the row's own key handler replaces the drag one (`TaskCard.tsx`).
 - **Open, from reading the code, 9 December 2026:** in the task details, Enter does not open the "Due date" row reached with Tab (`DetailPanel.tsx`).
@@ -208,6 +209,6 @@ Since 9 December 2026, in fours:
 3. In the next reply Claude builds all four, checks them in a throwaway copy of the app and commits.
 4. Only in the reply after that are the next four written.
 
-Plans 58 to 65 are built. Plans 66 to 69 are written and wait for the owner's approval.
+Plans 58 to 69 are built. Next: write plans 70 to 72.
 
 The main stylesheet has 4,608 bytes left of its 35,840 (`tests/performance/bundle-size.test.ts`).
