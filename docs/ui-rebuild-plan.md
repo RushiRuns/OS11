@@ -130,6 +130,10 @@ Update this after every step.
 | Plan 59, task rows | [rebuild/plans/59-task-rows.md](rebuild/plans/59-task-rows.md): approved, built and checked by Claude 9 December 2026, committed `c6df280` |
 | Plan 60, row keys, finishing, time groups | [rebuild/plans/60-row-keys-and-finishing.md](rebuild/plans/60-row-keys-and-finishing.md): approved, built and checked by Claude 9 December 2026, committed `88625b6` |
 | Plan 61, editing a title | [rebuild/plans/61-editing-a-title.md](rebuild/plans/61-editing-a-title.md): approved, built and checked by Claude 9 December 2026 (256 files, lint 9/58, main stylesheet 35,081 bytes of 35,840), committed `363a8f3` |
+| Plan 62, peek at a task | [rebuild/plans/62-peek.md](rebuild/plans/62-peek.md): waiting for the owner's approval |
+| Plan 63, Someday and the tag screen | [rebuild/plans/63-someday-and-tags.md](rebuild/plans/63-someday-and-tags.md): waiting for the owner's approval |
+| Plan 64, milestones above a project list | [rebuild/plans/64-project-milestones.md](rebuild/plans/64-project-milestones.md): waiting for the owner's approval |
+| Plan 65, timeline notes, grouping, empty project | [rebuild/plans/65-project-details.md](rebuild/plans/65-project-details.md): waiting for the owner's approval |
 | What is left | [rebuild/remaining-plans.md](rebuild/remaining-plans.md): 19 plans after 52 and 53, counted 8 December 2026 |
 
 ## My Day
@@ -199,6 +203,6 @@ Since 9 December 2026, in fours:
 3. In the next reply Claude builds all four, checks them in a throwaway copy of the app and commits.
 4. Only in the reply after that are the next four written.
 
-Plans 58 to 61 are built. Next to write: 62 to 65.
+Plans 58 to 61 are built. Plans 62 to 65 are written and waiting for approval.
 
-The main stylesheet has 759 bytes left of its 35,840 (`tests/performance/bundle-size.test.ts`). The next plans must make room first, as plan 16 did.
+The main stylesheet has 759 bytes left of its 35,840 (`tests/performance/bundle-size.test.ts`). Plan 62 makes room first, as plan 16 did.
