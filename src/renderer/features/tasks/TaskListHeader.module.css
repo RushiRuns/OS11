@@ -11,7 +11,7 @@
 
 .topRow {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
   padding-bottom: var(--view-rule-space);

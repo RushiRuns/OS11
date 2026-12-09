@@ -412,7 +412,7 @@
 
   /* List header */
   --view-padding-x: 34px; /* Where a list's title and checkboxes start */
-  --view-header-padding-top: 52px;
+  --view-header-padding-top: 32px;
   --view-header-padding-bottom: 8px;
   --view-title-size: calc(var(--text-base) * 2);
   --view-title-leading: 36px;
@@ -423,7 +423,7 @@
   --view-tool-width: 38px;
   --view-tool-height: 34px;
   --view-tool-radius: 8px;
-  --view-tools-drop: 7px; /* How far the header buttons hang below the date */
+  --view-tools-drop: 0px; /* Header buttons sit level with the middle of the title block */
   --view-title-min-width: 220px; /* A long description wraps down to this before the buttons drop */
   --board-column-width: 244px; /* Four columns fill a 1340px window */
   --board-card-padding: 10px;
