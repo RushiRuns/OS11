@@ -20,7 +20,7 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  background: var(--surface-overlay);
+  background: var(--surface-window);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);

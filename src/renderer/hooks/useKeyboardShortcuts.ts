@@ -148,6 +148,14 @@ export function useKeyboardShortcuts({
       // and while no menu, pop-up or dialog is open: its keys (arrows, Enter, Space) are its own
       if (isInput || isChoiceOpen()) return;
 
+      // Enter and Space on a button, link or other control press that control, not the selected task
+      if (
+        (e.key === 'Enter' || e.key === ' ') &&
+        target.closest?.('button, a[href], select, summary, [role="button"], [role="checkbox"], [role="switch"], [role="menuitem"], [role="tab"]')
+      ) {
+        return;
+      }
+
       const currentIdx = activeTasks.findIndex((t) => t.id === selectedTaskId);
       const selectedTask = currentIdx >= 0 ? activeTasks[currentIdx] : null;
 

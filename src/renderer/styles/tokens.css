@@ -176,6 +176,7 @@
   --space-px: 1px;
   --space-0-5: 2px;
   --space-1: 4px;
+  --space-1-5: 6px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
@@ -566,6 +567,7 @@
   /* Windows and switches, which differ in dark */
   --surface-dialog: var(--surface-overlay);
   --surface-dialog-side: var(--surface-sidebar);
+  --surface-window: var(--surface-overlay); /* Quick add, quick bar and mini timer */
   --switch-on: var(--accent-active);
   --switch-knob: #ffffff;
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b6b6b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
@@ -866,6 +868,7 @@
     --border-strong: rgba(255, 255, 255, 0.24);
     --checkbox-border: rgba(255, 255, 255, 0.36);
     --surface-dialog: var(--surface-raised);
+    --surface-window: #262626;
     --surface-dialog-side: var(--surface-base);
     --switch-on: var(--accent-hover);
     --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a8a8a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
@@ -978,6 +981,7 @@
   --border-strong: rgba(255, 255, 255, 0.24);
   --checkbox-border: rgba(255, 255, 255, 0.36);
   --surface-dialog: var(--surface-raised);
+  --surface-window: #262626;
   --surface-dialog-side: var(--surface-base);
   --switch-on: var(--accent-hover);
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a8a8a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");

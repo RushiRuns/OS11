@@ -1698,6 +1698,7 @@ export function TaskList({
           }}
           onSaved={(savedGroup) => {
             if (!editingGroup) {
+              setIsCustomPickerOpen(false);
               useViewGroupStore.getState().setActiveCustomGroup(activeListId, savedGroup.id);
               useViewGroupStore.getState().setGroupBy(activeListId, 'custom');
               useCustomGroupStore.getState().setActiveViewAndGroup(activeListId, savedGroup.id);

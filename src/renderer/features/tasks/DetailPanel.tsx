@@ -700,11 +700,33 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
     }, 240);
   };
 
-  // Enter and Space on one of the panel's buttons press it, not the list's shortcuts
+  // Enter and Space on one of the panel's buttons press it, not the list's shortcuts.
+  // A property row is a div that acts as a button, so it needs the press done for it.
   const keepKeysOnButtons = (e: React.KeyboardEvent) => {
-    if ((e.key === 'Enter' || e.key === ' ') && (e.target as HTMLElement).closest('button')) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const target = e.target as HTMLElement;
+    if (target.closest('button')) {
       e.stopPropagation();
+    } else if (target.getAttribute('role') === 'button') {
+      e.preventDefault();
+      e.stopPropagation();
+      target.click();
     }
+  };
+
+  // A reminder this long before the due date and time (9:00 when it has no time),
+  // or this long from now when the task has no due date
+  const setReminderBefore = async (ms: number) => {
+    if (!currentTask) return;
+    const due = currentTask.due_date
+      ? new Date(`${currentTask.due_date}T${currentTask.due_time || '09:00'}:00`).getTime() - ms
+      : Date.now() + ms;
+    await ipc.invoke(IPC.REMINDERS.SET, {
+      task_id: currentTask.id,
+      remind_at: new Date(due).toISOString(),
+    });
+    await loadReminders(currentTask.id);
+    setIsReminderPopoverOpen(false);
   };
 
   const addAttachment = (kind: 'file' | 'link') => {
@@ -989,32 +1011,14 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
                         {/* Presets */}
                         <div
                           className={styles.glassItem}
-                          onClick={async () => {
-                            const now = Date.now();
-                            const target = new Date(now + 60 * 60 * 1000).toISOString();
-                            await ipc.invoke(IPC.REMINDERS.SET, {
-                              task_id: currentTask.id,
-                              remind_at: target,
-                            });
-                            await loadReminders(currentTask.id);
-                            setIsReminderPopoverOpen(false);
-                          }}
+                          onClick={() => setReminderBefore(60 * 60 * 1000)}
                         >
                           <ClockIconSvg />
                           <span>1 hour before</span>
                         </div>
                         <div
                           className={styles.glassItem}
-                          onClick={async () => {
-                            const now = Date.now();
-                            const target = new Date(now + 24 * 60 * 60 * 1000).toISOString();
-                            await ipc.invoke(IPC.REMINDERS.SET, {
-                              task_id: currentTask.id,
-                              remind_at: target,
-                            });
-                            await loadReminders(currentTask.id);
-                            setIsReminderPopoverOpen(false);
-                          }}
+                          onClick={() => setReminderBefore(24 * 60 * 60 * 1000)}
                         >
                           <ClockIconSvg />
                           <span>1 day before</span>

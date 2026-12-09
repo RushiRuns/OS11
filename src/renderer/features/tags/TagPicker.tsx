@@ -107,10 +107,7 @@ export function TagPicker({
   // Handle click outside & Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        onClose();
-      } else if (e.key === 'ArrowDown') {
+      if (e.key === 'ArrowDown') {
         e.preventDefault();
         setHighlightIndex((prev) => Math.min(prev + 1, Math.max(0, filteredTags.length - 1)));
       } else if (e.key === 'ArrowUp') {
@@ -128,7 +125,19 @@ export function TagPicker({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [filteredTags, highlightIndex, searchQuery, exactMatch, onClose, handleTagClick, handleCreateInline]);
+  }, [filteredTags, highlightIndex, searchQuery, exactMatch, handleTagClick, handleCreateInline]);
+
+  // Esc closes this pop-up only: caught first, so the task details behind it stay open
+  useEffect(() => {
+    const closeOnEscape = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', closeOnEscape, true);
+    return () => window.removeEventListener('keydown', closeOnEscape, true);
+  }, [onClose]);
 
   const renderTreeNodes = (nodes: TagTreeNode[], depth = 0) => {
     return nodes.map((node) => {

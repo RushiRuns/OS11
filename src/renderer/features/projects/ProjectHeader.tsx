@@ -580,6 +580,7 @@ export function ProjectHeader({
           }}
           onSaved={(savedGroup) => {
             if (!editingGroup) {
+              setIsCustomPickerOpen(false);
               useViewGroupStore.getState().setActiveCustomGroup(viewId, savedGroup.id);
               useViewGroupStore.getState().setGroupBy(viewId, 'custom');
               useCustomGroupStore.getState().setActiveProjectAndGroup(project.id, savedGroup.id);

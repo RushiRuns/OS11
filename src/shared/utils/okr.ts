@@ -594,7 +594,8 @@ export function computeOkrMetrics(params: {
     const due = dueInfo(obj, krs, checkIns, todayStr);
     objectiveDueMap.set(obj.id, due);
 
-    const state = objectiveListState(obj, health, pace.isBehindPace, due, todayStr);
+    // With no key results there is nothing to be behind on
+    const state = objectiveListState(obj, health, pace.isBehindPace && krs.length > 0, due, todayStr);
     objectiveStateMap.set(obj.id, state);
   }
 
