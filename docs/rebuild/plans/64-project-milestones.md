@@ -1,6 +1,6 @@
 # Plan 64: Milestones above a project's list
 
-Waiting for the owner's approval. Claude does the coding. Built after plan 63.
+Approved by the owner with the suggested choices, 9 December 2026. Built and checked 9 December 2026, committed `f9e403b`.
 
 ## Design
 

@@ -1,6 +1,6 @@
 # Plan 62: Peek at a task
 
-Waiting for the owner's approval. Claude does the coding. Built after plan 61.
+Approved by the owner with the suggested choices, 9 December 2026. Built and checked 9 December 2026, committed `b5db883`, with `e3b717d` for the stylesheet room.
 
 ## Design
 

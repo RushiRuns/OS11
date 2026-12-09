@@ -1,6 +1,6 @@
 # Plan 63: Someday and the tag screen
 
-Waiting for the owner's approval. Claude does the coding. Built after plan 62.
+Approved by the owner with the suggested choices, 9 December 2026. Built and checked 9 December 2026, committed `224d2ff`.
 
 ## Design
 
