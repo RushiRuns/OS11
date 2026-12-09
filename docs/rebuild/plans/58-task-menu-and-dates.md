@@ -1,6 +1,6 @@
 # Plan 58: Task menu, date pop-up and date boxes
 
-Waiting for the owner's approval. Claude does the coding.
+Approved by the owner with the suggested choices, 9 December 2026. Not built yet. Claude does the coding.
 
 ## Design
 

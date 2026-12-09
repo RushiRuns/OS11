@@ -126,8 +126,10 @@ Update this after every step.
 | Plan 55, the scheduler panel | [rebuild/plans/55-scheduler.md](rebuild/plans/55-scheduler.md): approved, built and checked by Claude 9 December 2026 (249 files, lint 9/58, main stylesheet 33,847 bytes), committed `e824561` |
 | Plan 56, the Suggestions panel | [rebuild/plans/56-suggestions.md](rebuild/plans/56-suggestions.md): approved, built and checked by Claude 9 December 2026, committed `b057108` |
 | Plan 57, task details | [rebuild/plans/57-task-details.md](rebuild/plans/57-task-details.md): approved, built and checked by Claude 9 December 2026 (251 files, lint 9/58, main stylesheet 33,999 bytes), committed `9fc057a` |
-| Plan 58, task menu and date boxes | [rebuild/plans/58-task-menu-and-dates.md](rebuild/plans/58-task-menu-and-dates.md): waiting for the owner's approval |
-| Plan 59, task rows | [rebuild/plans/59-task-rows.md](rebuild/plans/59-task-rows.md): waiting for the owner's approval |
+| Plan 58, task menu and date boxes | [rebuild/plans/58-task-menu-and-dates.md](rebuild/plans/58-task-menu-and-dates.md): approved 9 December 2026, not built yet |
+| Plan 59, task rows | [rebuild/plans/59-task-rows.md](rebuild/plans/59-task-rows.md): approved 9 December 2026, not built yet |
+| Plan 60, row keys, finishing, time groups | [rebuild/plans/60-row-keys-and-finishing.md](rebuild/plans/60-row-keys-and-finishing.md): waiting for the owner's approval |
+| Plan 61, editing a title | [rebuild/plans/61-editing-a-title.md](rebuild/plans/61-editing-a-title.md): waiting for the owner's approval |
 | What is left | [rebuild/remaining-plans.md](rebuild/remaining-plans.md): 19 plans after 52 and 53, counted 8 December 2026 |
 
 ## My Day
@@ -165,6 +167,8 @@ Older than the rebuild (`buildCreatorPayload` in `InlineTaskCreator.tsx`), seen 
 - **Open, from reading the code, 9 December 2026:** while a task is selected, Enter and Space on a focused button elsewhere still go to the task. Fixed for the task details' own buttons in plan 57.
 - **Open, seen 9 December 2026:** `--space-1-5` is used but does not exist in `tokens.css`, so some small gaps are missing (reminder chips and the habit button in task details, one in the tag pop-up).
 
+- **Open, from reading the code, 9 December 2026:** task rows cannot be reordered with the keyboard: the row's own key handler replaces the drag one (`TaskCard.tsx`).
+
 ## Faults in search
 
 Older than plan 09, seen 1 December 2026.
@@ -189,4 +193,4 @@ Since 8 December 2026 Claude does the coding instead of Antigravity, unless the 
 2. The owner approves them, with any choices made.
 3. Claude builds them, checks them in a throwaway copy of the app, commits, and writes the next two.
 
-Plans 58 and 59 are waiting for approval; 58 is built first.
+Plans 58 and 59 are approved. The owner asked for 60 and 61 to be written before building; all four are then built in order.

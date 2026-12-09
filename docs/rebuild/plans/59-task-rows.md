@@ -1,6 +1,6 @@
 # Plan 59: Task rows
 
-Waiting for the owner's approval. Claude does the coding. Built after plan 58.
+Approved by the owner with the suggested choices, 9 December 2026. Not built yet. Claude does the coding. Built after plan 58.
 
 ## Design
 
