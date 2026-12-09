@@ -469,6 +469,7 @@
   --task-row-column-gap: 12px;
   --task-row-min-height: 36px;
   --task-subrow-min-height: 34px;
+  --task-subcheck-size: 15px;
   --task-title-size: calc(var(--text-base) + 0.5px);
   --task-subtitle-size: calc(var(--text-base) - 0.5px);
   --task-title-weight: 450;

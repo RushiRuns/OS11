@@ -1,0 +1,51 @@
+/* The same side room as a task row, so that the circle lines up with the subtasks' */
+.block {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--task-row-padding-x);
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--task-row-column-gap);
+  min-height: var(--task-subrow-min-height);
+}
+
+.circle {
+  flex: none;
+  width: var(--task-subcheck-size);
+  height: var(--task-subcheck-size);
+  border: var(--space-px) solid var(--border-strong);
+  border-radius: var(--radius-full);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 0 var(--space-px);
+  background: transparent;
+  border: none;
+  border-bottom: 1.5px solid var(--accent);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--task-subtitle-size);
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--text-tertiary);
+}
+
+.hint {
+  margin: 0 0 var(--space-1) calc(var(--task-subcheck-size) + var(--task-row-column-gap));
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+}
+
+.hint kbd {
+  padding: 0 var(--space-1);
+  border: var(--space-px) solid var(--border-default);
+  border-radius: var(--radius-xs);
+  font-family: inherit;
+}

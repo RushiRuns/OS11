@@ -270,6 +270,95 @@
   line-height: 18px;
 }
 
+/* Editing: the words that will become a date are tinted behind the box */
+.titleEditor {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.titleEditor .titleInput {
+  position: relative;
+}
+
+.titleMirror {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  white-space: pre;
+  pointer-events: none;
+  color: transparent;
+  font-size: var(--task-title-size);
+  font-weight: var(--task-title-weight);
+  letter-spacing: var(--task-title-tracking);
+  line-height: 20px;
+}
+
+.subtaskRow .titleMirror {
+  font-size: var(--task-subtitle-size);
+  line-height: 18px;
+}
+
+.dateWords {
+  background: var(--accent-muted);
+  border-radius: var(--radius-xs);
+}
+
+.editBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-1);
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+  cursor: default;
+}
+
+.datePreview {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.dateChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border: var(--space-px) solid var(--border-default);
+  border-radius: var(--radius-full);
+  color: var(--text-secondary);
+}
+
+/* Switched off: the words stay in the title */
+.datePreviewOff {
+  text-decoration: line-through;
+}
+
+.datePreviewOff .dateChip {
+  color: var(--text-tertiary);
+  text-decoration: line-through;
+}
+
+.editKeys {
+  margin-left: auto;
+}
+
+.editKeys kbd {
+  padding: 0 var(--space-1);
+  border: var(--space-px) solid var(--border-default);
+  border-radius: var(--radius-xs);
+  font-family: inherit;
+}
+
 /* Right Edge Controls */
 .rightControls {
   display: flex;

@@ -355,6 +355,22 @@ async function run() {
       await win.getByRole('button', { name: 'Complete all' }).waitFor();
     });
     if (wanted('row-state-finish')) await win.keyboard.press('Control+z');
+    // Editing a title: a typed date, and the subtask line that Tab opens
+    const editTitle = async (title) => {
+      await myDay();
+      await row(title).getByText(title, { exact: true }).dblclick();
+      return main().getByRole('textbox', { name: `Edit title for ${title}` });
+    };
+    await screen('row-state-edit-date', async () => {
+      const box = await editTitle('Buy groceries');
+      await box.press('End');
+      await box.pressSequentially(' tmrw 3pm');
+    });
+    await screen('row-state-edit-subtask', async () => {
+      const box = await editTitle('Review the sidebar design');
+      await box.press('Tab');
+      await main().getByRole('textbox', { name: 'Add a subtask' }).waitFor();
+    });
     const picked = ['Morning walk', 'Buy groceries'];
     await screen('row-state-selected', async () => {
       await myDay();

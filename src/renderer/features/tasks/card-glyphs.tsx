@@ -169,6 +169,22 @@ export const CARD_GLYPHS = {
       <path d="M15 3v18" />
     </svg>
   ),
+  calendar: () => (
+    <svg
+      width="11"
+      height="11"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect width="18" height="18" x="3" y="4" rx="2" />
+      <path d="M16 2v4M8 2v4M3 10h18" />
+    </svg>
+  ),
   clock: () => (
     <svg
       width="11"

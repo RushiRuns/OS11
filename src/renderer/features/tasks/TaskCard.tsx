@@ -20,6 +20,10 @@ import { useToday } from '../../hooks/useToday.js';
 import { resolveContainerBadge, resolveSmartBadges } from './task-badges.js';
 import { CardGlyph, SubtaskRing } from './card-glyphs.js';
 import { formatDueLabel } from './due-label.js';
+import { formatTime } from '../../components/TimeField/timeText.js';
+import { SubtaskLine, openSubtaskLine } from './SubtaskLine.js';
+import { useUndoRedoStore } from '../../hooks/useUndoRedo.js';
+import type { readTypedDate, TypedDate } from './titleDate.js';
 import type { Task } from '@shared/types/task.js';
 import { capitalizeFirstLetter } from '@shared/utils/index.js';
 import { useOptionalViewSearchContext } from '../search/ViewSearchContext.js';
@@ -137,6 +141,34 @@ export function formatDateTime(
   return formattedDate || formattedTime;
 }
 
+/** Saves the title without the date words, and the date they named. Ctrl+Z puts both back. */
+function saveTypedDate(task: Task, typed: TypedDate, saveTitle: (id: string, title: string) => void): void {
+  const put = async (
+    title: string,
+    dueDate: string | null,
+    dueTime: string | null,
+    allDay: boolean
+  ): Promise<void> => {
+    saveTitle(task.id, title);
+    await useTaskStore
+      .getState()
+      .setDate({ taskId: task.id, dueDate, dueTime, allDay, recurrenceRule: task.recurrence_rule });
+  };
+  const set = () => put(typed.title, typed.dueDate, typed.dueTime, !typed.dueTime);
+
+  void set();
+  useUndoRedoStore.getState().pushAction({
+    description: 'Date set from the title',
+    showToast: false,
+    undoFn: async () => {
+      await put(task.title, task.due_date ?? null, task.due_time ?? null, task.all_day === 1);
+      // Setting a date had taken the task out of Anytime or Someday
+      if (task.bucket) await useTaskStore.getState().updateTask({ id: task.id, bucket: task.bucket });
+    },
+    redoFn: set,
+  });
+}
+
 export const TaskCard = memo(function TaskCard({
   task,
   depth = 0,
@@ -165,6 +197,10 @@ export const TaskCard = memo(function TaskCard({
   const [isTagPickerOpen, setIsTagPickerOpen] = useState(false);
   // The flag's note is only made while the flag is pointed at or focused
   const [isFlagNoted, setIsFlagNoted] = useState(false);
+  // Reading dates is loaded when a title is first edited
+  const [dateReader, setDateReader] = useState<typeof readTypedDate | null>(null);
+  const [plainWords, setPlainWords] = useState<string | null>(null);
+  const markRef = useRef<HTMLSpanElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const prevCompletedRef = useRef(task.is_completed);
@@ -335,8 +371,19 @@ export const TaskCard = memo(function TaskCard({
     if (isEditing) {
       inputRef.current?.focus();
       inputRef.current?.select();
+      setPlainWords(null);
+      void import('./titleDate.js').then(m => setDateReader(() => m.readTypedDate));
     }
   }, [isEditing]);
+
+  const typedDate = isEditing && dateReader ? dateReader(editTitle, task.title) : null;
+  const dateOn = Boolean(typedDate && typedDate.words !== plainWords);
+
+  // The mark behind the words follows the box when a long title scrolls in it
+  const alignMark = () => {
+    if (markRef.current && inputRef.current) markRef.current.scrollLeft = inputRef.current.scrollLeft;
+  };
+  useEffect(alignMark);
 
   const commitEdit = useCallback(
     (valueToCommit: string) => {
@@ -356,6 +403,19 @@ export const TaskCard = memo(function TaskCard({
     setIsEditing(false);
     setEditTitle(task.title);
   }, [task.title]);
+
+  // Enter and Tab also set a date typed at the end; clicking elsewhere saves the words as they are
+  const saveEdit = () => {
+    if (!typedDate || !dateOn) {
+      commitEdit(editTitle);
+      return;
+    }
+    setIsEditing(false);
+    setEditTitle(typedDate.title);
+    saveTypedDate(task, typedDate, (id, title) => onUpdateTitle?.(id, title));
+  };
+
+  const editAgain = useCallback(() => setIsEditing(true), []);
 
   // Keep a ref to the latest editTitle and commitEdit for cleanup on unmount
   const editTitleRef = useRef(editTitle);
@@ -393,7 +453,13 @@ export const TaskCard = memo(function TaskCard({
     if (e.key === 'Enter') {
       e.preventDefault();
       e.stopPropagation();
-      commitEdit(editTitle);
+      saveEdit();
+    } else if (e.key === 'Tab' && !e.shiftKey && onToggleExpand) {
+      e.preventDefault();
+      e.stopPropagation();
+      saveEdit();
+      if (hasSubtasks && !isExpanded) onToggleExpand(task.id);
+      openSubtaskLine(task.id);
     } else if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
@@ -707,7 +773,7 @@ export const TaskCard = memo(function TaskCard({
       </div>
   );
 
-  return (
+  const row = (
     <div
       ref={setCombinedRef}
       style={{ ...sortableStyle, ...collapseStyle }}
@@ -838,18 +904,27 @@ export const TaskCard = memo(function TaskCard({
         {/* Row 1: Title */}
         <div className={styles.titleArea}>
           {isEditing ? (
-            <input
-              ref={inputRef}
-              type="text"
-              className={styles.titleInput}
-              value={editTitle}
-              onChange={e => setEditTitle(e.target.value)}
-              onBlur={() => commitEdit(editTitle)}
-              onKeyDown={handleInputKeyDown}
-              onPointerDown={e => e.stopPropagation()}
-              onClick={e => e.stopPropagation()}
-              aria-label={`Edit title for ${task.title}`}
-            />
+            <span className={styles.titleEditor}>
+              {typedDate && (
+                <span ref={markRef} className={styles.titleMirror} aria-hidden="true">
+                  {editTitle.slice(0, typedDate.start)}
+                  <span className={dateOn ? styles.dateWords : undefined}>{typedDate.words}</span>
+                </span>
+              )}
+              <input
+                ref={inputRef}
+                type="text"
+                className={styles.titleInput}
+                value={editTitle}
+                onChange={e => setEditTitle(e.target.value)}
+                onScroll={alignMark}
+                onBlur={() => commitEdit(editTitle)}
+                onKeyDown={handleInputKeyDown}
+                onPointerDown={e => e.stopPropagation()}
+                onClick={e => e.stopPropagation()}
+                aria-label={`Edit title for ${task.title}`}
+              />
+            </span>
           ) : (
             <span
               className={`${styles.titleText} ${
@@ -917,7 +992,39 @@ export const TaskCard = memo(function TaskCard({
         </div>
 
         {/* Row 3: Unified Metadata Row: [Container] · [Smart Status] · [Scheduled Time] · [Due Date] · [Tags] · [Subtask Progress] */}
-        {!columns && metadataSegments.length > 0 && (
+        {isEditing && (
+          <div className={styles.editBar} onClick={e => e.stopPropagation()}>
+            {typedDate && (
+              <button
+                type="button"
+                className={`${styles.datePreview} ${dateOn ? '' : styles.datePreviewOff}`}
+                aria-pressed={dateOn}
+                title={dateOn ? 'Keep these words in the title' : 'Set this as the due date'}
+                // The title box keeps the focus, so that this click does not save it
+                onMouseDown={e => e.preventDefault()}
+                onPointerDown={e => e.stopPropagation()}
+                onClick={() => setPlainWords(dateOn ? typedDate.words : null)}
+              >
+                <span className={styles.dateChip}>
+                  <CardGlyph name="calendar" />
+                  {formatDueLabel(typedDate.dueDate, null, 1, new Date(), true)?.label}
+                </span>
+                {typedDate.dueTime && (
+                  <span className={styles.dateChip}>
+                    <CardGlyph name="clock" />
+                    {formatTime(typedDate.dueTime)}
+                  </span>
+                )}
+                <span>from “{typedDate.words}”</span>
+              </button>
+            )}
+            <span className={styles.editKeys}>
+              <kbd>Enter</kbd> save · <kbd>Esc</kbd> cancel
+            </span>
+          </div>
+        )}
+
+        {!columns && !isEditing && metadataSegments.length > 0 && (
           <div className={styles.metadataRow}>
             {metadataSegments.map((segment, idx) => (
               <React.Fragment key={idx}>
@@ -961,6 +1068,15 @@ export const TaskCard = memo(function TaskCard({
         />
       )}
     </div>
+  );
+
+  // Lists that nest subtasks can open an empty subtask line under a task
+  if (!onToggleExpand) return row;
+  return (
+    <>
+      {row}
+      <SubtaskLine rowId={task.id} rowDepth={depth} shownIds={allTaskIds ?? []} onEditTitle={editAgain} />
+    </>
   );
 });
 
