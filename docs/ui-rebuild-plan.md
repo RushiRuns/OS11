@@ -138,6 +138,9 @@ Update this after every step.
 | Plan 67, New goal and check-in windows | [rebuild/plans/67-goal-windows.md](rebuild/plans/67-goal-windows.md): approved, built and checked by Claude 9 December 2026, committed `6897959` |
 | Plan 68, goal page states, period, delete boxes | [rebuild/plans/68-goal-page-states.md](rebuild/plans/68-goal-page-states.md): approved, built and checked by Claude 9 December 2026, committed `37f23bc` |
 | Plan 69, habit key results, Save on a wrong value | [rebuild/plans/69-habit-key-results.md](rebuild/plans/69-habit-key-results.md): approved, built and checked by Claude 9 December 2026, committed `41dd921` |
+| Plan 70, linked work and the link window | [rebuild/plans/70-linked-work.md](rebuild/plans/70-linked-work.md): written 9 December 2026, waiting for the owner's approval |
+| Plan 71, dark switches and windows, small Settings differences | [rebuild/plans/71-dark-and-settings.md](rebuild/plans/71-dark-and-settings.md): written 9 December 2026, waiting for the owner's approval |
+| Plan 72, Quick add, quick bar and mini timer | [rebuild/plans/72-small-windows.md](rebuild/plans/72-small-windows.md): written 9 December 2026, waiting for the owner's approval |
 | What is left | [rebuild/remaining-plans.md](rebuild/remaining-plans.md): 19 plans after 52 and 53, counted 8 December 2026 |
 
 ## My Day
@@ -209,6 +212,6 @@ Since 9 December 2026, in fours:
 3. In the next reply Claude builds all four, checks them in a throwaway copy of the app and commits.
 4. Only in the reply after that are the next four written.
 
-Plans 58 to 69 are built. Next: write plans 70 to 72.
+Plans 58 to 69 are built. Plans 70 to 72, the last three, are written and wait for the owner's approval.
 
 The main stylesheet has 4,608 bytes left of its 35,840 (`tests/performance/bundle-size.test.ts`).
