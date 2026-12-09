@@ -109,12 +109,37 @@
 .sectionHeader {
   display: flex;
   align-items: center;
+  gap: var(--space-2);
   height: var(--panel-section-height);
   padding: 0 var(--space-6);
+  background: transparent;
+  border: none;
+  font-family: var(--font-body);
   font-size: var(--panel-section-size);
   font-weight: var(--weight-semibold);
+  text-align: left;
   color: var(--text-secondary);
+  cursor: pointer;
   user-select: none;
+}
+
+.sectionHeader:hover {
+  color: var(--text-primary);
+}
+
+.sectionHeader:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.sectionChevron {
+  width: var(--space-3);
+  height: var(--space-3);
+  transition: transform var(--transition-fast);
+}
+
+.sectionChevronOpen {
+  transform: rotate(90deg);
 }
 
 .sectionRows {
@@ -194,8 +219,62 @@
 .suggestionInfo {
   display: flex;
   flex-direction: column;
+  gap: var(--space-0-5);
+  min-width: 0;
+}
+
+.suggestionTitleLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.flag {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.flag[data-priority="1"] {
+  color: var(--priority-low);
+}
+
+.flag[data-priority="2"] {
+  color: var(--priority-medium);
+}
+
+.flag[data-priority="3"] {
+  color: var(--priority-high);
+}
+
+.flag[data-priority="4"] {
+  color: var(--priority-critical);
+}
+
+/* How late or when, then where it belongs */
+.suggestionMeta {
+  display: flex;
   gap: var(--space-1);
   min-width: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--text-tertiary);
+}
+
+.when,
+.late {
+  flex-shrink: 0;
+}
+
+.late {
+  color: var(--color-danger);
+}
+
+.place {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .suggestionTitle {
@@ -341,5 +420,8 @@
   }
   .checkIcon {
     animation: none !important;
+  }
+  .sectionChevron {
+    transition: none !important;
   }
 }

@@ -4,18 +4,60 @@ import { EmptyState } from '../../components/EmptyState/EmptyState.js';
 import type { Task } from '@shared/types/task.js';
 import styles from './SuggestionsSidebar.module.css';
 import { useToday } from '../../hooks/useToday.js';
+import { useProjectStore } from '../../stores/projectStore.js';
+import { useAreaStore } from '../../stores/areaStore.js';
+import { useListStore } from '../../stores/listStore.js';
+import { useViewGroupStore } from '../../stores/viewGroupStore.js';
+import { resolveContainerBadge } from '../tasks/task-badges.js';
+import { formatDueLabel } from '../tasks/due-label.js';
+import { CardGlyph } from '../tasks/card-glyphs.js';
 
 export interface SuggestionsSidebarProps {
   onClose: () => void;
 }
 
+type SectionId = 'due' | 'priority' | 'anytime' | 'someday';
+
+const SECTIONS: { id: SectionId; title: string }[] = [
+  { id: 'due', title: 'Due' },
+  { id: 'priority', title: 'Priority' },
+  { id: 'anytime', title: 'Anytime' },
+  { id: 'someday', title: 'Someday' },
+];
+
+/** Under which name the folded groups are remembered */
+const FOLD_KEY = 'suggestions';
+
 interface SuggestionItem {
   task: Task;
-  section: string;
+  section: SectionId;
+  isFollowUp?: boolean;
+}
+
+/** The first part of a suggestion's second line: "2 days ago", "Tomorrow", "Follow up today". */
+export function describeWhen(
+  task: Task,
+  isFollowUp: boolean | undefined,
+  today: string,
+  now: Date = new Date()
+): { text: string; isLate: boolean } | null {
+  const daysAgo = (date: string) =>
+    Math.round((Date.parse(today) - Date.parse(date.slice(0, 10))) / 86_400_000);
+
+  if (isFollowUp && task.follow_up_date) {
+    const days = daysAgo(task.follow_up_date);
+    const ago = days === 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
+    return { text: `Follow up ${ago}`, isLate: days > 0 };
+  }
+
+  const due = formatDueLabel(task.due_date, task.due_time, task.all_day, now);
+  if (!due) return null;
+  const days = daysAgo(task.due_date!);
+  return { text: days > 1 ? `${days} days ago` : due.label, isLate: due.isOverdue };
 }
 
 interface SectionGroup {
-  id: string;
+  id: SectionId;
   title: string;
   items: Array<SuggestionItem & { isLeaving: boolean; globalIndex: number }>;
 }
@@ -23,65 +65,51 @@ interface SectionGroup {
 export function SuggestionsSidebar({ onClose }: SuggestionsSidebarProps): React.ReactElement {
   const { tasksById, updateTask } = useTaskStore();
   const todayStr = useToday();
+  const projectsById = useProjectStore((s) => s.projectsById);
+  const areasById = useAreaStore((s) => s.areasById);
+  const listsById = useListStore((s) => s.listsById);
+  const foldedGroups = useViewGroupStore((s) => s.collapsedGroupsMap);
 
-  // Filter and prioritize suggestions into 4 categories:
-  // 1. Due / overdue tasks
-  // 2. Due follow-ups: waiting_since is set and follow_up_date <= today
-  // 3. High priority tasks
-  // 4. Anytime bucket tasks
-  // Strictly excludes Someday bucket tasks.
+  // Each open task that is not in My Day goes into one group at most:
+  // Due (late, due today, or a follow-up that has come), Priority, Anytime or Someday.
   const suggestions = useMemo(() => {
     const dueTasks: SuggestionItem[] = [];
     const followUps: SuggestionItem[] = [];
     const priorityTasks: SuggestionItem[] = [];
     const anytimeTasks: SuggestionItem[] = [];
+    const somedayTasks: SuggestionItem[] = [];
 
     for (const t of Object.values(tasksById)) {
       if (t.is_trashed === 1 || t.is_completed === 1) continue;
       if (t.my_day_date === todayStr) continue;
-      if (t.bucket === 'someday') continue;
 
-      if (t.due_date && t.due_date <= todayStr) {
-        dueTasks.push({
-          task: t,
-          section: 'Due',
-        });
-        continue;
-      }
-
-      if (t.waiting_since && t.follow_up_date && t.follow_up_date <= todayStr) {
-        followUps.push({
-          task: t,
-          section: 'Follow up today',
-        });
-        continue;
-      }
-
-      if (t.priority >= 2) {
-        priorityTasks.push({
-          task: t,
-          section: 'Priority',
-        });
-        continue;
-      }
-
-      if (t.bucket === 'anytime') {
-        anytimeTasks.push({
-          task: t,
-          section: 'Anytime',
-        });
+      if (t.bucket === 'someday') {
+        somedayTasks.push({ task: t, section: 'someday' });
+      } else if (t.due_date && t.due_date <= todayStr) {
+        dueTasks.push({ task: t, section: 'due' });
+      } else if (t.waiting_since && t.follow_up_date && t.follow_up_date <= todayStr) {
+        followUps.push({ task: t, section: 'due', isFollowUp: true });
+      } else if (t.priority >= 2) {
+        priorityTasks.push({ task: t, section: 'priority' });
+      } else if (t.bucket === 'anytime') {
+        anytimeTasks.push({ task: t, section: 'anytime' });
       }
     }
 
-    anytimeTasks.sort((a, b) => (b.task.created_at || '').localeCompare(a.task.created_at || ''));
+    const newestFirst = (a: SuggestionItem, b: SuggestionItem) =>
+      (b.task.created_at || '').localeCompare(a.task.created_at || '');
+    anytimeTasks.sort(newestFirst);
+    somedayTasks.sort(newestFirst);
 
-    return [...dueTasks, ...followUps, ...priorityTasks, ...anytimeTasks].slice(0, 20);
+    return [...dueTasks, ...followUps, ...priorityTasks, ...anytimeTasks, ...somedayTasks];
   }, [tasksById, todayStr]);
 
   const handleAddToMyDay = async (task: Task) => {
     await updateTask({
       id: task.id,
       my_day_date: todayStr,
+      // As when it is dragged onto My Day, a Someday task stops being one
+      ...(task.bucket === 'someday' ? { bucket: null } : {}),
     });
   };
 
@@ -151,18 +179,11 @@ export function SuggestionsSidebar({ onClose }: SuggestionsSidebarProps): React.
       return { ...liveItem, isLeaving: false };
     });
 
-    const sectionConfigs = [
-      { id: 'due', title: 'Due' },
-      { id: 'follow_up', title: 'Follow up today' },
-      { id: 'priority', title: 'Priority' },
-      { id: 'anytime', title: 'Anytime' },
-    ];
-
     let runningIndex = 0;
     const sections: SectionGroup[] = [];
 
-    for (const config of sectionConfigs) {
-      const sectionItems = allItems.filter((item) => item.section === config.title);
+    for (const config of SECTIONS) {
+      const sectionItems = allItems.filter((item) => item.section === config.id);
       if (sectionItems.length > 0) {
         const indexedItems = sectionItems.map((item) => ({
           ...item,
@@ -187,7 +208,7 @@ export function SuggestionsSidebar({ onClose }: SuggestionsSidebarProps): React.
   };
 
   const handleAddClick = async (item: SuggestionItem) => {
-    const { task, section } = item;
+    const { task } = item;
     if (leavingMap.has(task.id)) return;
 
     // 1. Focus shift: find next non-leaving Add button
@@ -237,7 +258,7 @@ export function SuggestionsSidebar({ onClose }: SuggestionsSidebarProps): React.
     // 3. Mark row as leaving at 0ms
     setLeavingMap((prev) => {
       const next = new Map(prev);
-      next.set(task.id, { task, section });
+      next.set(task.id, item);
       return next;
     });
 
@@ -328,11 +349,42 @@ export function SuggestionsSidebar({ onClose }: SuggestionsSidebarProps): React.
             className={styles.suggestionList}
             data-entering={isEntering ? 'true' : undefined}
           >
-            {displayedSections.map((section) => (
+            {displayedSections.map((section) => {
+              const isFolded = Boolean(foldedGroups[`${FOLD_KEY}:${section.id}`]);
+              return (
               <div key={section.id} className={styles.section}>
-                <div className={styles.sectionHeader}>{`${section.title} (${section.items.length})`}</div>
+                <button
+                  type="button"
+                  className={styles.sectionHeader}
+                  aria-expanded={!isFolded}
+                  onClick={() => useViewGroupStore.getState().toggleGroupCollapsed(FOLD_KEY, section.id)}
+                >
+                  <svg
+                    className={`${styles.sectionChevron} ${isFolded ? '' : styles.sectionChevronOpen}`}
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                  <span>{`${section.title} (${section.items.length})`}</span>
+                </button>
+                {!isFolded && (
                 <div className={styles.sectionRows}>
-                  {section.items.map(({ task, isLeaving, globalIndex }) => (
+                  {section.items.map(({ task, isFollowUp, isLeaving, globalIndex }) => {
+                    const when = describeWhen(task, isFollowUp, todayStr);
+                    const place = resolveContainerBadge({
+                      task,
+                      activeListId: FOLD_KEY,
+                      project: task.project_id ? projectsById[task.project_id] : undefined,
+                      area: task.area_id ? areasById[task.area_id] : undefined,
+                      list: task.list_id ? listsById[task.list_id] : undefined,
+                    })?.label;
+                    return (
                     <div
                       key={task.id}
                       className={styles.rowWrapper}
@@ -346,9 +398,31 @@ export function SuggestionsSidebar({ onClose }: SuggestionsSidebarProps): React.
                           onAnimationEnd={() => handleRowAnimationEnd(globalIndex)}
                         >
                           <div className={styles.suggestionInfo}>
-                            <span className={styles.suggestionTitle} title={task.title}>
-                              {task.title}
+                            <span className={styles.suggestionTitleLine}>
+                              <span className={styles.suggestionTitle} title={task.title}>
+                                {task.title}
+                              </span>
+                              {task.priority > 0 && (
+                                <span
+                                  className={styles.flag}
+                                  data-priority={task.priority}
+                                  aria-hidden="true"
+                                >
+                                  <CardGlyph name="flag" />
+                                </span>
+                              )}
                             </span>
+                            {(when || place) && (
+                              <span className={styles.suggestionMeta}>
+                                {when && (
+                                  <span className={when.isLate ? styles.late : styles.when}>
+                                    {when.text}
+                                  </span>
+                                )}
+                                {when && place && <span aria-hidden="true">·</span>}
+                                {place && <span className={styles.place}>{place}</span>}
+                              </span>
+                            )}
                           </div>
                           <button
                             type="button"
@@ -363,7 +437,8 @@ export function SuggestionsSidebar({ onClose }: SuggestionsSidebarProps): React.
                             onClick={() =>
                               handleAddClick({
                                 task,
-                                section: section.title,
+                                section: section.id,
+                                isFollowUp,
                               })
                             }
                           >
@@ -404,10 +479,13 @@ export function SuggestionsSidebar({ onClose }: SuggestionsSidebarProps): React.
                         </div>
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
+                )}
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
