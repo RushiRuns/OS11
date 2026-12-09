@@ -38,6 +38,12 @@ const PRIORITY_CONFIG: { priority: number; key: string; title: string }[] = [
   { priority: 0, key: 'priority-0', title: 'No Priority' },
 ];
 
+/** What an empty part of the day says under its heading */
+export function emptyTimeText(groupKey: string): string | null {
+  const parts: Record<string, string> = { 'time-morning': 'morning', 'time-afternoon': 'afternoon', 'time-evening': 'evening' };
+  return parts[groupKey] ? `Nothing for this ${parts[groupKey]}` : null;
+}
+
 /**
  * Pure function to partition flattened task items into ordered groups
  * according to the selected GroupByOption.
@@ -370,7 +376,9 @@ export function groupTasks({
 
     const result: TaskGroup[] = [];
     for (const cfg of TIME_CONFIG) {
-      if (includeEmpty || cfg.list.length > 0) {
+      // Morning, Afternoon and Evening stay, empty or not; Night and Any Time only with tasks
+      const staysEmpty = items.length > 0 && emptyTimeText(cfg.key) !== null;
+      if (includeEmpty || staysEmpty || cfg.list.length > 0) {
         result.push({
           key: cfg.key,
           title: cfg.title,

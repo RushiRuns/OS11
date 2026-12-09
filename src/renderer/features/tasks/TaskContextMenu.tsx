@@ -439,6 +439,7 @@ export function TaskContextMenu({
           style={{ top: `${menuCoords.y}px`, left: `${menuCoords.x}px` }}
           onClick={(e) => e.stopPropagation()}
           role="menu"
+          data-state="open"
         >
           {/* Star / Unstar */}
           <button
@@ -652,6 +653,7 @@ export function TaskContextMenu({
             onMouseLeave={handleSubMenuMouseLeave}
             onClick={(e) => e.stopPropagation()}
             role="menu"
+            data-state="open"
           >
             {/* Waiting for */}
             {isEnabled('waiting_for') && (
@@ -811,6 +813,7 @@ export function TaskContextMenu({
             onMouseLeave={handleSectionSubMenuMouseLeave}
             onClick={(e) => e.stopPropagation()}
             role="menu"
+            data-state="open"
           >
             {/* Unsorted */}
             <button

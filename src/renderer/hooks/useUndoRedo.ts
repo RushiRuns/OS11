@@ -7,6 +7,8 @@ export interface UndoAction {
   undoFn: () => Promise<void> | void;
   redoFn?: () => Promise<void> | void;
   showToast?: boolean;
+  /** A further step the message offers, as "Complete all" does after finishing a task with subtasks */
+  offer?: { label: string; run: () => Promise<void> | void };
 }
 
 interface UndoRedoState {

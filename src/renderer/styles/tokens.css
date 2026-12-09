@@ -442,6 +442,7 @@
   --new-task-key-size: calc(var(--text-base) - 2.5px);
   --new-task-key-leading: 18px;
   --toast-bottom: calc(var(--new-task-bar-height) + var(--space-4)); /* A toast clears the bar */
+  --toast-question-width: 600px; /* A message that asks something */
 
   /* Side panels */
   --panel-title-size: calc(var(--text-base) + 6px);

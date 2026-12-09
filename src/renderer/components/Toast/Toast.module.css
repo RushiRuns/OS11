@@ -98,6 +98,20 @@
   color: var(--text-primary, #ffffff);
 }
 
+/* A question needs room to be read in full */
+.toast.toastOffer {
+  max-width: var(--toast-question-width);
+}
+
+.message.messageWrap {
+  white-space: normal;
+}
+
+.actionButton.offerButton {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
 @keyframes toastEnter {
   from {
     opacity: 0;

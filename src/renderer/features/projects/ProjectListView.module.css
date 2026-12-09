@@ -194,6 +194,19 @@
   padding: 4px var(--space-2);
 }
 
+/* "Morning · 2", not in capitals */
+.groupHeader.groupHeaderTime {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.emptyTime {
+  margin: 0;
+  padding: var(--space-1) 0 var(--space-3);
+  color: var(--text-tertiary);
+  font-size: var(--text-sm);
+}
+
 .groupHeaderEmpty {
   opacity: 0.75;
 }

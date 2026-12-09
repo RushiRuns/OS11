@@ -220,21 +220,24 @@ describe('TaskCard Inline Title Editing', () => {
     expect(tree.props.onKeyDown).toBeDefined();
 
     const preventDefault = vi.fn();
-    tree.props.onKeyDown({ key: 'F2', preventDefault });
+    tree.props.onKeyDown({ key: 'F2', preventDefault, stopPropagation: vi.fn() });
     expect(preventDefault).toHaveBeenCalled();
     expect(states[0]).toBe(true);
   });
 
-  it('enters editing mode when card is focused/selected and Enter is pressed', () => {
+  it('opens the details, without editing, when Enter is pressed on the row', () => {
     stateIndex = 0;
     states = [];
-    const tree = (TaskCard as any)({ task: baseTask, isSelected: true });
+    const onOpenDetail = vi.fn();
+    const tree = (TaskCard as any)({ task: baseTask, isSelected: true, onOpenDetail });
     expect(tree.props.onKeyDown).toBeDefined();
 
     const preventDefault = vi.fn();
-    tree.props.onKeyDown({ key: 'Enter', preventDefault });
+    const stopPropagation = vi.fn();
+    tree.props.onKeyDown({ key: 'Enter', nativeEvent: { key: 'Enter' }, preventDefault, stopPropagation });
     expect(preventDefault).toHaveBeenCalled();
-    expect(states[0]).toBe(true);
+    expect(onOpenDetail).toHaveBeenCalledWith(baseTask);
+    expect(states[0]).toBe(false);
   });
 
   it('saves trimmed updated title and exits editing mode on Enter', () => {

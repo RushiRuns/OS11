@@ -213,6 +213,17 @@
     text-decoration 0.15s ease;
 }
 
+/* The row you clicked or reached with Tab shows a long title on two lines */
+.taskCardCurrent .titleText,
+.taskCard:focus-visible .titleText {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .subtaskRow .titleArea {
   min-height: 18px;
   line-height: 18px;

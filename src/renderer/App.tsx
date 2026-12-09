@@ -1156,16 +1156,22 @@ export function App(): React.ReactElement {
           }}
         >
           <Toast
+            key={lastToastAction.id}
             id={lastToastAction.id}
             message={lastToastAction.description}
+            offerLabel={lastToastAction.offer?.label}
+            onOffer={lastToastAction.offer?.run}
             variant="undo"
             actionLabel="Undo"
             onAction={async () => {
               await undo();
               clearToast();
             }}
-            onDismiss={() => clearToast()}
-            duration={3500}
+            // A message that has been replaced must not take the new one away with it
+            onDismiss={(id) => {
+              if (useUndoRedoStore.getState().lastToastAction?.id === id) clearToast();
+            }}
+            duration={lastToastAction.offer ? 8000 : 3500}
           />
         </div>
       )}

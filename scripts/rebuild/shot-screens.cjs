@@ -342,6 +342,19 @@ async function run() {
       }
       await win.getByRole('toolbar', { name: 'Bulk actions toolbar' }).waitFor();
     }
+    // My Day grouped by the time of day
+    await win.evaluate(() => localStorage.setItem('os11:view-group-by', JSON.stringify({ smart_my_day: 'time' })));
+    await screen('row-state-time', async () => {
+      await myDay();
+    });
+    await win.evaluate(() => localStorage.removeItem('os11:view-group-by'));
+    // The question after finishing a task that has open subtasks
+    await screen('row-state-finish', async () => {
+      await myDay();
+      await row('Review the sidebar design').getByRole('checkbox', { name: /as complete/ }).click();
+      await win.getByRole('button', { name: 'Complete all' }).waitFor();
+    });
+    if (wanted('row-state-finish')) await win.keyboard.press('Control+z');
     const picked = ['Morning walk', 'Buy groceries'];
     await screen('row-state-selected', async () => {
       await myDay();

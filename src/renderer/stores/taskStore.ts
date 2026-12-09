@@ -91,6 +91,63 @@ export interface TaskStoreState {
 let pendingMoves = 0;
 let reloadAfterMoves = false;
 
+/** Every open subtask below a task, however deep */
+function openSubtaskIds(tasksById: Record<string, Task>, parentId: string): string[] {
+  return Object.values(tasksById)
+    .filter((t) => t.parent_task_id === parentId && !t.is_trashed)
+    .flatMap((t) => [...(t.is_completed === 1 ? [] : [t.id]), ...openSubtaskIds(tasksById, t.id)]);
+}
+
+/** Finishes or reopens these subtasks, leaving the ones that are already so */
+async function setSubtasksDone(ids: string[], done: 0 | 1): Promise<void> {
+  for (const id of ids) {
+    const task = useTaskStore.getState().tasksById[id];
+    if (!task || task.is_completed === done) continue;
+    const updated = await taskServiceAdapter.toggleComplete(id);
+    useTaskStore.setState((state) => ({ tasksById: { ...state.tasksById, [id]: updated } }));
+    if (done === 1) maybeCheckInLinkedHabit(id);
+  }
+  if (ids.some((id) => useTaskStore.getState().tasksById[id]?.recurrence_rule)) {
+    useTaskStore.getState().loadTasks().catch(() => {});
+  }
+}
+
+async function completeSubtasks(ids: string[]): Promise<void> {
+  await setSubtasksDone(ids, 1);
+  useUndoRedoStore.getState().pushAction({
+    description: ids.length === 1 ? 'Completed 1 subtask' : `Completed ${ids.length} subtasks`,
+    showToast: true,
+    undoFn: () => setSubtasksDone(ids, 0),
+    redoFn: () => setSubtasksDone(ids, 1),
+  });
+}
+
+/** The message after a task is finished, which also asks about subtasks that are still open */
+function announceCompletion(task: Task): void {
+  const titleStr = task.title || 'Untitled task';
+  const title = titleStr.length > 36 ? titleStr.slice(0, 33) + '...' : titleStr;
+  const open = openSubtaskIds(useTaskStore.getState().tasksById, task.id);
+  const flip = async () => {
+    await useTaskStore.getState().toggleComplete(task.id);
+  };
+
+  useUndoRedoStore.getState().pushAction({
+    description:
+      open.length === 0
+        ? `Completed: ${title}`
+        : open.length === 1
+          ? `${title} done. Complete its subtask too?`
+          : `${title} done. Complete all ${open.length} subtasks too?`,
+    showToast: true,
+    undoFn: flip,
+    redoFn: flip,
+    offer:
+      open.length === 0
+        ? undefined
+        : { label: open.length === 1 ? 'Complete it' : 'Complete all', run: () => completeSubtasks(open) },
+  });
+}
+
 export const useTaskStore = create<TaskStoreState>((set, get) => ({
   tasksById: {},
   loading: false,
@@ -465,18 +522,7 @@ export const useTaskStore = create<TaskStoreState>((set, get) => ({
       }
       if (nextCompleted === 1) {
         maybeCheckInLinkedHabit(id);
-        const titleStr = existing.title || 'Untitled task';
-        const truncatedTitle = titleStr.length > 36 ? titleStr.slice(0, 33) + '...' : titleStr;
-        useUndoRedoStore.getState().pushAction({
-          description: `Completed: ${truncatedTitle}`,
-          showToast: true,
-          undoFn: async () => {
-            await get().toggleComplete(id);
-          },
-          redoFn: async () => {
-            await get().toggleComplete(id);
-          },
-        });
+        announceCompletion(existing);
       }
       return updated;
     } catch (err) {
@@ -513,18 +559,7 @@ export const useTaskStore = create<TaskStoreState>((set, get) => ({
         get().loadTasks().catch(() => {});
       }
       maybeCheckInLinkedHabit(id);
-      const titleStr = existing.title || 'Untitled task';
-      const truncatedTitle = titleStr.length > 36 ? titleStr.slice(0, 33) + '...' : titleStr;
-      useUndoRedoStore.getState().pushAction({
-        description: `Completed: ${truncatedTitle}`,
-        showToast: true,
-        undoFn: async () => {
-          await get().toggleComplete(id);
-        },
-        redoFn: async () => {
-          await get().toggleComplete(id);
-        },
-      });
+      announceCompletion(existing);
       return updated;
     } catch (err) {
       get().rollbackUpdate(id, previousSnapshot);

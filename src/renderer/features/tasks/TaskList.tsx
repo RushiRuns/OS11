@@ -24,7 +24,7 @@ import { useTagStore } from '../../stores/tagStore.js';
 import { useSelectionStore } from '../../stores/selectionStore.js';
 import { useViewGroupStore } from '../../stores/viewGroupStore.js';
 import { useCustomGroupStore } from '../../stores/customGroupStore.js';
-import { useGroupedTasks, resolveGroupDropMutation } from '../../hooks/useGroupedTasks.js';
+import { useGroupedTasks, resolveGroupDropMutation, emptyTimeText } from '../../hooks/useGroupedTasks.js';
 import { TaskCard } from './TaskCard.js';
 import { TaskListHeader } from './TaskListHeader.js';
 import { CustomGroupPickerModal } from '../projects/CustomGroupPickerModal.js';
@@ -351,7 +351,7 @@ function DroppableGroupHeader({
       ref={setNodeRef}
       className={`${styles.groupHeader} ${isOver ? styles.groupHeaderDropActive : ''} ${
         isEmpty ? styles.groupHeaderEmpty : ''
-      }`}
+      } ${groupKey.startsWith('time-') ? styles.groupHeaderTime : ''}`}
       role="button"
       tabIndex={0}
       aria-expanded={!isCollapsed}
@@ -409,7 +409,9 @@ function DroppableGroupHeader({
           {title}
         </span>
       )}
-      {count !== undefined && <span className={styles.groupCount}>({count})</span>}
+      {count !== undefined && (
+        <span className={styles.groupCount}>{groupKey.startsWith('time-') ? `· ${count}` : `(${count})`}</span>
+      )}
 
       {isCustomSection && !isRenaming && (
         <div className={styles.groupHeaderActions} onClick={(e) => e.stopPropagation()}>
@@ -449,7 +451,8 @@ function DroppableGroupHeader({
           )}
         </div>
       )}
-      {isEmpty && <span className={styles.emptyDropHint}>(Drop tasks here)</span>}
+      {/* An empty part of the day says so below, and only asks for a task while one is over it */}
+      {isEmpty && (isOver || !emptyTimeText(groupKey)) && <span className={styles.emptyDropHint}>(Drop tasks here)</span>}
     </div>
   );
 }
@@ -905,11 +908,22 @@ export function TaskList({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [allTaskIds, selectAll]);
 
+  // Moving by keys leaves the row that was clicked, so that its own keys do not act on it
+  const moveSelection = useCallback(
+    (task: Task | null) => {
+      const focused = document.activeElement as HTMLElement | null;
+      if (focused?.getAttribute('role') === 'row') focused.blur();
+      setFocusedTaskId(task?.id ?? null);
+      onSelectTask?.(task);
+    },
+    [onSelectTask]
+  );
+
   // Vim mode navigation (gated by vim_keybindings module toggle)
   useVimMode({
     tasks: filteredIncomplete,
     selectedTaskId: selectedTaskId ?? null,
-    onSelectTask,
+    onSelectTask: moveSelection,
     onDeleteTask: handleDeleteTask,
     onToggleComplete: toggleComplete,
     onToggleStar: toggleStar,
@@ -928,7 +942,7 @@ export function TaskList({
   useKeyboardShortcuts({
     activeTasks: filteredIncomplete,
     selectedTaskId: selectedTaskId ?? null,
-    onSelectTask,
+    onSelectTask: moveSelection,
     onDeleteTask: handleDeleteTask,
   });
 
@@ -1494,7 +1508,8 @@ export function TaskList({
                             ))}
                           </div>
                         ) : (
-                          isMyDay && groupBy === 'custom' && <EmptySectionDropTarget groupKey={group.key} />
+                          (isMyDay && groupBy === 'custom' && <EmptySectionDropTarget groupKey={group.key} />) ||
+                          (emptyTimeText(group.key) && <p className={styles.emptyTime}>{emptyTimeText(group.key)}</p>)
                         )}
                       </div>
                     </div>

@@ -21,7 +21,7 @@ import { useTaskStore } from '../../stores/taskStore.js';
 import { useViewGroupStore } from '../../stores/viewGroupStore.js';
 import { useCustomGroupStore } from '../../stores/customGroupStore.js';
 import { useTagStore } from '../../stores/tagStore.js';
-import { useGroupedTasks, resolveGroupDropMutation } from '../../hooks/useGroupedTasks.js';
+import { useGroupedTasks, resolveGroupDropMutation, emptyTimeText } from '../../hooks/useGroupedTasks.js';
 import { useCompletionLinger } from '../../hooks/useCompletionLinger.js';
 import {
   type FlattenedTaskItem,
@@ -103,7 +103,7 @@ function DroppableGroupHeader({
       ref={setNodeRef}
       className={`${styles.groupHeader} ${isOver ? styles.groupHeaderDropActive : ''} ${
         isEmpty ? styles.groupHeaderEmpty : ''
-      }`}
+      } ${groupKey.startsWith('time-') ? styles.groupHeaderTime : ''}`}
       role="button"
       tabIndex={0}
       aria-expanded={!isCollapsed}
@@ -161,7 +161,7 @@ function DroppableGroupHeader({
           {title}
         </span>
       )}
-      <span className={styles.groupCount}>({count})</span>
+      <span className={styles.groupCount}>{groupKey.startsWith('time-') ? `· ${count}` : `(${count})`}</span>
 
       {isCustomSection && !isRenaming && (
         <div className={styles.groupHeaderActions} onClick={(e) => e.stopPropagation()}>
@@ -860,6 +860,8 @@ export function ProjectListView({
                               />
                             ))}
                           </div>
+                        ) : emptyTimeText(group.key) ? (
+                          <p className={styles.emptyTime}>{emptyTimeText(group.key)}</p>
                         ) : (
                           <EmptySectionDropTarget groupKey={group.key} />
                         )}

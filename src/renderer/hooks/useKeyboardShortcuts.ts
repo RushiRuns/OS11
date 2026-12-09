@@ -25,7 +25,7 @@ const OPEN_CHOICE =
 
 /** True while a menu, pop-up or dialog is open, so the list's own keys leave the keyboard to it. */
 export function isChoiceOpen(): boolean {
-  return document.querySelector(OPEN_CHOICE) !== null;
+  return typeof document !== 'undefined' && document.querySelector(OPEN_CHOICE) !== null;
 }
 
 export function useKeyboardShortcuts({

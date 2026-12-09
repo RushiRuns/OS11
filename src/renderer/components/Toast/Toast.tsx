@@ -11,6 +11,9 @@ export interface ToastProps {
   onAction?: () => void;
   onDismiss: (id: string) => void;
   duration?: number;
+  /** A second button, shown first: the step the message asks about */
+  offerLabel?: string;
+  onOffer?: () => void;
 }
 
 export function Toast({
@@ -21,6 +24,8 @@ export function Toast({
   onAction,
   onDismiss,
   duration = 4000,
+  offerLabel,
+  onOffer,
 }: ToastProps): React.ReactElement {
   const [isDismissing, setIsDismissing] = useState(false);
   const remainingTimeRef = useRef(duration);
@@ -83,7 +88,7 @@ export function Toast({
   return (
     <div
       role="alert"
-      className={`${styles.toast} ${variantClass} ${isDismissing ? styles.toastDismissing : ''}`}
+      className={`${styles.toast} ${variantClass} ${onOffer ? styles.toastOffer : ''} ${isDismissing ? styles.toastDismissing : ''}`}
       onMouseEnter={pauseTimer}
       onMouseLeave={startTimer}
     >
@@ -92,7 +97,20 @@ export function Toast({
           ✓
         </span>
       )}
-      <span className={styles.message}>{message}</span>
+      <span className={`${styles.message} ${onOffer ? styles.messageWrap : ''}`}>{message}</span>
+
+      {onOffer && (
+        <button
+          type="button"
+          className={`${styles.actionButton} ${styles.offerButton}`}
+          onClick={() => {
+            onOffer();
+            handleDismiss();
+          }}
+        >
+          {offerLabel}
+        </button>
+      )}
 
       {actionLabel && (variant === 'undo' || Boolean(onAction)) && (
         <button type="button" className={styles.actionButton} onClick={handleAction}>

@@ -14,6 +14,8 @@ import { useProjectStore } from '../../stores/projectStore.js';
 import { useAreaStore } from '../../stores/areaStore.js';
 import { useListStore } from '../../stores/listStore.js';
 import { useTaskStore } from '../../stores/taskStore.js';
+import { useShortcutStore, matchesShortcut } from '../../stores/shortcutStore.js';
+import { isChoiceOpen } from '../../hooks/useKeyboardShortcuts.js';
 import { useToday } from '../../hooks/useToday.js';
 import { resolveContainerBadge, resolveSmartBadges } from './task-badges.js';
 import { CardGlyph, SubtaskRing } from './card-glyphs.js';
@@ -400,12 +402,28 @@ export const TaskCard = memo(function TaskCard({
   };
 
   const handleCardKeyDown = (e: React.KeyboardEvent) => {
-    if (!isEditing && (isSelected || document.activeElement === cardRef.current)) {
-      if (e.key === 'F2' || e.key === 'Enter') {
-        e.preventDefault();
-        setIsEditing(true);
-      }
+    // The row's own keys: not its buttons', not while editing or picking several, not under a menu
+    if (isEditing || isMultiSelectActive || e.target !== e.currentTarget || isChoiceOpen()) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+    const finishKeys = () => useShortcutStore.getState().shortcuts['complete_task'] || ['Space'];
+    if (e.key === 'F2') {
+      setIsEditing(true);
+    } else if (matchesShortcut(e.nativeEvent, finishKeys())) {
+      if (!e.repeat) onToggleComplete?.(task.id);
+    } else if (e.key === 'Enter') {
+      onOpenDetail?.(task);
+    } else if (e.key.toLowerCase() === 'e') {
+      setIsEditing(true);
+    } else if (/^[0-4]$/.test(e.key)) {
+      // 1 Low, 2 Medium, 3 High, 4 Critical, 0 none
+      useTaskStore.getState().updateTask({ id: task.id, priority: Number(e.key) });
+    } else {
+      return;
     }
+    // Handled here, so that the list's keys do not also act on the task in the details
+    e.preventDefault();
+    e.stopPropagation();
   };
 
   const handleClick = (e: React.MouseEvent) => {
@@ -706,6 +724,7 @@ export const TaskCard = memo(function TaskCard({
       // a card to attach them - that is a different feature and still needs them.
       className={`${styles.taskCard} ${depth > 0 ? styles.subtaskRow : ''} ${
         (isMultiSelectActive ? isMultiSelected : isSelected) ? styles.taskCardSelected : ''
+      } ${isSelected && !isMultiSelectActive ? styles.taskCardCurrent : ''
       } ${isHoveredFromBlock ? styles.rowHighlightedFromBlock : ''} ${
         isSearchCursor ? styles.searchCursorRow : ''
       } ${columns ? styles.columnRow : ''}`}
