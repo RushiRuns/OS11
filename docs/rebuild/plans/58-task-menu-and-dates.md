@@ -1,6 +1,6 @@
 # Plan 58: Task menu, date pop-up and date boxes
 
-Approved by the owner with the suggested choices, 9 December 2026. Not built yet. Claude does the coding.
+Approved by the owner with the suggested choices, 9 December 2026. Built and checked 9 December 2026, committed `2f24908`.
 
 ## Design
 

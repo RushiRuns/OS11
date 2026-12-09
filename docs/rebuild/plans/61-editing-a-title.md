@@ -1,6 +1,6 @@
 # Plan 61: Editing a title
 
-Waiting for the owner's approval. Claude does the coding. Built after plan 60.
+Approved by the owner with the suggested choices, 9 December 2026. Built and checked 9 December 2026, committed `363a8f3`.
 
 ## Design
 

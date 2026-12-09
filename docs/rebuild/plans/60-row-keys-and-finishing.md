@@ -1,6 +1,6 @@
 # Plan 60: Row keys, finishing a task, time groups
 
-Waiting for the owner's approval. Claude does the coding. Built after plan 59.
+Approved by the owner with the suggested choices, 9 December 2026. Built and checked 9 December 2026, committed `88625b6`.
 
 ## Design
 

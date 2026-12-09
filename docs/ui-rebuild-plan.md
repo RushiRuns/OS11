@@ -126,10 +126,10 @@ Update this after every step.
 | Plan 55, the scheduler panel | [rebuild/plans/55-scheduler.md](rebuild/plans/55-scheduler.md): approved, built and checked by Claude 9 December 2026 (249 files, lint 9/58, main stylesheet 33,847 bytes), committed `e824561` |
 | Plan 56, the Suggestions panel | [rebuild/plans/56-suggestions.md](rebuild/plans/56-suggestions.md): approved, built and checked by Claude 9 December 2026, committed `b057108` |
 | Plan 57, task details | [rebuild/plans/57-task-details.md](rebuild/plans/57-task-details.md): approved, built and checked by Claude 9 December 2026 (251 files, lint 9/58, main stylesheet 33,999 bytes), committed `9fc057a` |
-| Plan 58, task menu and date boxes | [rebuild/plans/58-task-menu-and-dates.md](rebuild/plans/58-task-menu-and-dates.md): approved 9 December 2026, not built yet |
-| Plan 59, task rows | [rebuild/plans/59-task-rows.md](rebuild/plans/59-task-rows.md): approved 9 December 2026, not built yet |
-| Plan 60, row keys, finishing, time groups | [rebuild/plans/60-row-keys-and-finishing.md](rebuild/plans/60-row-keys-and-finishing.md): waiting for the owner's approval |
-| Plan 61, editing a title | [rebuild/plans/61-editing-a-title.md](rebuild/plans/61-editing-a-title.md): waiting for the owner's approval |
+| Plan 58, task menu and date boxes | [rebuild/plans/58-task-menu-and-dates.md](rebuild/plans/58-task-menu-and-dates.md): approved, built and checked by Claude 9 December 2026, committed `2f24908` |
+| Plan 59, task rows | [rebuild/plans/59-task-rows.md](rebuild/plans/59-task-rows.md): approved, built and checked by Claude 9 December 2026, committed `c6df280` |
+| Plan 60, row keys, finishing, time groups | [rebuild/plans/60-row-keys-and-finishing.md](rebuild/plans/60-row-keys-and-finishing.md): approved, built and checked by Claude 9 December 2026, committed `88625b6` |
+| Plan 61, editing a title | [rebuild/plans/61-editing-a-title.md](rebuild/plans/61-editing-a-title.md): approved, built and checked by Claude 9 December 2026 (256 files, lint 9/58, main stylesheet 35,081 bytes of 35,840), committed `363a8f3` |
 | What is left | [rebuild/remaining-plans.md](rebuild/remaining-plans.md): 19 plans after 52 and 53, counted 8 December 2026 |
 
 ## My Day
@@ -168,6 +168,9 @@ Older than the rebuild (`buildCreatorPayload` in `InlineTaskCreator.tsx`), seen 
 - **Open, seen 9 December 2026:** `--space-1-5` is used but does not exist in `tokens.css`, so some small gaps are missing (reminder chips and the habit button in task details, one in the tag pop-up).
 
 - **Open, from reading the code, 9 December 2026:** task rows cannot be reordered with the keyboard: the row's own key handler replaces the drag one (`TaskCard.tsx`).
+- **Open, from reading the code, 9 December 2026:** in the task details, Enter does not open the "Due date" row reached with Tab (`DetailPanel.tsx`).
+- **Open, seen 9 December 2026:** Ctrl+Z works only on the ordinary lists (My Day, Inbox, Important and the like). Area, project, tag, Planned, Anytime and Someday screens never listen for it (`useKeyboardShortcuts.ts` is used by `TaskList.tsx` alone).
+- **Open, from reading the code, 9 December 2026:** with details open for one task, `S` and Delete act on that task, not on another row you have clicked.
 
 ## Faults in search
 
@@ -189,8 +192,13 @@ Older than the rebuild, seen 8 December 2026.
 
 Since 8 December 2026 Claude does the coding instead of Antigravity, unless the owner says otherwise.
 
-1. Claude writes two plans at a time and commits them.
-2. The owner approves them, with any choices made.
-3. Claude builds them, checks them in a throwaway copy of the app, commits, and writes the next two.
+Since 9 December 2026, in fours:
 
-Plans 58 and 59 are approved. The owner asked for 60 and 61 to be written before building; all four are then built in order.
+1. Claude writes four plans and commits them.
+2. The owner approves them, with any choices made.
+3. In the next reply Claude builds all four, checks them in a throwaway copy of the app and commits.
+4. Only in the reply after that are the next four written.
+
+Plans 58 to 61 are built. Next to write: 62 to 65.
+
+The main stylesheet has 759 bytes left of its 35,840 (`tests/performance/bundle-size.test.ts`). The next plans must make room first, as plan 16 did.
