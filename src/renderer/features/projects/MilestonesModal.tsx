@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { Milestone } from '@shared/types/index.js';
 import { toISODateOnly } from '@shared/utils/date.js';
 import { useProjectStore } from '../../stores/projectStore.js';
+import { DateField } from '../../components/DateField/DateField.js';
 import styles from './MilestonesModal.module.css';
 
 interface MilestonesModalProps {
@@ -92,12 +93,9 @@ export function MilestonesModal({
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
             />
-            <input
-              type="date"
-              className={`${styles.input} ${styles.dateInput}`}
-              value={newDate}
-              onChange={(e) => setNewDate(e.target.value)}
-            />
+            <div className={styles.dateCell}>
+              <DateField label="Milestone date" value={newDate} onChange={setNewDate} />
+            </div>
             <button type="submit" className={styles.addBtn}>
               + Add
             </button>

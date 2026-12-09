@@ -10,7 +10,8 @@ import {
   SortableContext,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
-import type { Project, Section, Task } from '@shared/types/index.js';
+import type { Project, Section, Task, Milestone } from '@shared/types/index.js';
+import { MilestonesBox } from './MilestonesBox.js';
 import { between } from '@shared/utils/fractional-index.js';
 import { toISODateOnly } from '@shared/utils/date.js';
 import { TaskCard } from '../tasks/TaskCard.js';
@@ -226,6 +227,8 @@ function EmptySectionDropTarget({ groupKey }: { groupKey: string }): React.React
 
 interface ProjectListViewProps {
   project: Project;
+  milestones?: Milestone[];
+  onOpenMilestones?: () => void;
   sections?: Section[];
   tasks: Task[];
   onSelectTask: (task: Task) => void;
@@ -235,6 +238,8 @@ interface ProjectListViewProps {
 
 export function ProjectListView({
   project,
+  milestones = [],
+  onOpenMilestones,
   tasks,
   onSelectTask,
   selectedTaskId,
@@ -694,6 +699,8 @@ export function ProjectListView({
       className={styles.listContainer}
       data-dragging={Boolean(draggingTaskId)}
     >
+      <MilestonesBox milestones={milestones} onOpen={() => onOpenMilestones?.()} />
+
       {/* Inline Task Creator */}
       <InlineTaskCreator defaultProjectId={project.id} />
 

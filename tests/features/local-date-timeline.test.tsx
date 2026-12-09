@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ProjectTimelineView } from '../../src/renderer/features/projects/ProjectTimelineView.js';
 import timelineStyles from '../../src/renderer/features/projects/ProjectTimelineView.module.css';
 import { MilestonesModal } from '../../src/renderer/features/projects/MilestonesModal.js';
+import { DateField } from '../../src/renderer/components/DateField/DateField.js';
 import type { Project, Task } from '../../src/shared/types/index.js';
 import { findAll, mount, textOf } from '../helpers/hook-harness.js';
 import {
@@ -138,7 +139,7 @@ describe('Milestones window', () => {
     useIndiaTime(JUST_AFTER_MIDNIGHT);
     const view = mount(MilestonesModal, { projectId: 'p1', milestones: [], onClose: vi.fn() });
 
-    expect(findAll(view.tree, (el) => el.props.type === 'date')[0]!.props.value).toBe(TODAY);
+    expect(findAll(view.tree, (el) => el.type === DateField)[0]!.props.value).toBe(TODAY);
 
     findAll(view.tree, (el) => el.props.type === 'text')[0]!.props.onChange({
       target: { value: 'Beta' },

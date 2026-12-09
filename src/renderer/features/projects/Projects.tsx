@@ -199,6 +199,8 @@ export function Projects(): React.ReactElement {
                 {currentView === 'list' && (
                   <ProjectListView
                     project={currentProject}
+                    milestones={projectMilestones}
+                    onOpenMilestones={() => setIsMilestonesModalOpen(true)}
                     sections={projectSections}
                     tasks={projectTasks}
                     onSelectTask={handleSelectTask}

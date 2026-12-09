@@ -449,6 +449,11 @@ async function run() {
       await win.getByRole('button', { name: 'Project actions' }).click();
       await win.getByText('Template', { exact: true }).waitFor();
     });
+    await screen('project-milestones', async () => {
+      await project('OS11', 'List');
+      await win.getByRole('list', { name: 'Milestones' }).getByRole('button').first().click();
+      await win.getByText('Project Milestones').waitFor();
+    });
     await screen('project-views', async () => {
       await project('OS11', 'List');
       await win.getByRole('button', { name: /^View switcher: currently/ }).click({ button: 'right' });

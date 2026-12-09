@@ -127,8 +127,15 @@
   border-top: 1px dashed var(--border-subtle);
 }
 
+.dateCell {
+  display: flex;
+  flex: none;
+  width: calc(var(--space-8) * 4);
+}
+
 .input {
   flex: 1;
+  min-width: 0;
   padding: var(--space-2);
   font-size: var(--text-xs);
   border: 1px solid var(--border-subtle);
@@ -144,11 +151,9 @@
   box-shadow: none;
 }
 
-.dateInput {
-  width: 130px;
-}
-
 .addBtn {
+  flex: none;
+  white-space: nowrap;
   padding: var(--space-2) var(--space-3);
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
