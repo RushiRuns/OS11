@@ -2,7 +2,7 @@
 
 Counted 8 December 2026: every design picture was compared with the app and the code. Screens with no new design are not counted.
 
-**19 plans after 52 and 53** (numbered 54 to 72). The order and the exact split may change. Plans 54 to 69 are built (9 December 2026); 3 are left.
+**19 plans after 52 and 53** (numbered 54 to 72). The order and the exact split may change. Plans 54 to 72 are built (9 December 2026); none are left.
 
 Found: 38 differences on lists, task details and projects, 30 on Goals, 14 on Pomodoro, Settings and the small windows. Most are small.
 

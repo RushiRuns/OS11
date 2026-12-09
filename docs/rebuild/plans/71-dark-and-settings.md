@@ -1,6 +1,6 @@
 # Plan 71: Dark switches and windows, and small Settings differences
 
-Waiting for the owner's approval. Claude does the coding. Built after plan 70.
+Approved by the owner with the suggested choices, 9 December 2026. Built and checked 9 December 2026, committed `a0e8866`.
 
 ## Design
 

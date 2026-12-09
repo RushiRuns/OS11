@@ -1,6 +1,6 @@
 # Plan 70: Linked work, and the window that links it
 
-Waiting for the owner's approval. Claude does the coding. Built after plan 69.
+Approved by the owner with the suggested choices, 9 December 2026. Built and checked 9 December 2026, committed `3adbb3f`.
 
 ## Design
 
