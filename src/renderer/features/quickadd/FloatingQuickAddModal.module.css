@@ -1,10 +1,3 @@
-/* Override global html/body background so the Electron transparent window
-   shows no solid rectangle behind the modal and session drawer. */
-:global(html),
-:global(body) {
-  background: transparent !important;
-}
-
 .container {
   display: flex;
   align-items: center;

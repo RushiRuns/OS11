@@ -16,12 +16,8 @@ import { useActiveScrollbars } from './hooks/useActiveScrollbars.js';
 import { SuggestionsSidebar } from './features/lists/SuggestionsSidebar.js';
 import { RolloverPrompt } from './features/lists/RolloverPrompt.js';
 import { PromptDialog, showPrompt } from './components/PromptDialog/PromptDialog.js';
-import { OmnibarView } from './features/omnibar/OmnibarView.js';
-import { MiniTimerView } from './features/pomodoro/MiniTimerView.js';
-import { FloatingQuickAddModal } from './features/quickadd/FloatingQuickAddModal.js';
 import { TagView } from './features/tags/TagView.js';
 import { Toast } from './components/Toast/Toast.js';
-import { FocusModeView } from './features/focus/FocusModeView.js';
 import { ReviewManager } from './features/review/ReviewManager.js';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTaskStore, getDescendantTaskIds } from './stores/taskStore.js';
@@ -65,6 +61,18 @@ import { IPC } from '@shared/ipc-channels.js';
 import type { Task } from '../shared/types/task.js';
 
 // Lazy views — loaded on-demand per PERFORMANCE.md §5 & vite.config.ts manualChunks
+const OmnibarView = lazy(() =>
+  import('./features/omnibar/OmnibarView.js').then((m) => ({ default: m.OmnibarView }))
+);
+const MiniTimerView = lazy(() =>
+  import('./features/pomodoro/MiniTimerView.js').then((m) => ({ default: m.MiniTimerView }))
+);
+const FloatingQuickAddModal = lazy(() =>
+  import('./features/quickadd/FloatingQuickAddModal.js').then((m) => ({ default: m.FloatingQuickAddModal }))
+);
+const FocusModeView = lazy(() =>
+  import('./features/focus/FocusModeView.js').then((m) => ({ default: m.FocusModeView }))
+);
 const DetailPanel = lazy(() => import('./features/tasks/DetailPanel.js'));
 const Dashboard = lazy(() => import('./features/dashboard/Dashboard.js'));
 const Goals = lazy(() => import('./features/goals/GoalsView.js'));
@@ -478,16 +486,13 @@ export function App(): React.ReactElement {
     void import('./features/tasks/DetailPanel.js');
   }, [isOmnibar, isMiniTimer, isQuickAddModal]);
 
-  if (isOmnibar) {
-    return <OmnibarView />;
-  }
-
-  if (isMiniTimer) {
-    return <MiniTimerView />;
-  }
-
-  if (isQuickAddModal) {
-    return <FloatingQuickAddModal />;
+  // The three small windows
+  if (isOmnibar || isMiniTimer || isQuickAddModal) {
+    return (
+      <Suspense fallback={null}>
+        {isOmnibar ? <OmnibarView /> : isMiniTimer ? <MiniTimerView /> : <FloatingQuickAddModal />}
+      </Suspense>
+    );
   }
 
   const handleFocusTask = async (taskId: string) => {
@@ -991,14 +996,16 @@ export function App(): React.ReactElement {
 
       {/* Full-Screen Focus Mode View or Three-Column Grid */}
       {effectiveFocusMode ? (
-        <FocusModeView
-          task={liveSelectedTask}
-          onClose={() => {
-            setIsFocusMode(false);
-            if (isPomodoroFocus) togglePomodoroFocus();
-          }}
-          onSelectTask={handleSelectTask}
-        />
+        <Suspense fallback={null}>
+          <FocusModeView
+            task={liveSelectedTask}
+            onClose={() => {
+              setIsFocusMode(false);
+              if (isPomodoroFocus) togglePomodoroFocus();
+            }}
+            onSelectTask={handleSelectTask}
+          />
+        </Suspense>
       ) : (
         <DndContext
           sensors={dndSensors}

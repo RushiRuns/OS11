@@ -1025,7 +1025,8 @@ html {
   font-size: 100%; /* Respects OS accessibility font size */
   line-height: var(--leading-normal);
   color: var(--text-primary);
-  background: var(--surface-base);
+  /* Each window paints its own background, so that the small windows stay see-through */
+  background: transparent;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -1034,6 +1035,13 @@ body {
   font-size: var(--text-md);
   margin: 0;
   padding: 0;
+}
+
+/* A window never scrolls as a whole */
+html,
+body,
+#root {
+  overflow: hidden;
 }
 
 /* Global focus-visible ring — active on keyboard navigation only for non-text-input elements */
