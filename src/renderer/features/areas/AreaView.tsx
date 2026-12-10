@@ -1,5 +1,13 @@
-import React, { useState, useMemo, useCallback } from 'react';
-import { useDroppable } from '@dnd-kit/core';
+import React, { useState, useMemo, useCallback, useRef } from 'react';
+import {
+  useDndMonitor,
+  useDroppable,
+  type DragStartEvent,
+  type DragMoveEvent,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { between } from '@shared/utils/fractional-index.js';
 import { useArea, useAreaStore } from '../../stores/areaStore.js';
 import { useProjectStore } from '../../stores/projectStore.js';
 import { useTaskStore, useTasksByArea } from '../../stores/taskStore.js';
@@ -19,7 +27,14 @@ import { ViewSearch } from '../search/ViewSearch.js';
 import { ViewSearchContext } from '../search/ViewSearchContext.js';
 import { SearchCollapse } from '../search/SearchCollapse.js';
 import type { Project, Task } from '@shared/types/index.js';
-import type { FlattenedTaskItem } from '../tasks/TaskList.js';
+import {
+  type FlattenedTaskItem,
+  planDrop,
+  isExternalDropTarget,
+  INDENT_PX,
+  INDENT_LINE_BASE_PADDING,
+  ROW_GAP_PX,
+} from '../tasks/TaskList.js';
 import styles from './AreaView.module.css';
 import { RollingCount } from '../tasks/RollingCount.js';
 
@@ -130,6 +145,7 @@ export function AreaView({
     updateTask,
     deleteTask,
     duplicateTask,
+    moveTask,
   } = useTaskStore();
 
   const projects = useProjectStore((state) =>
@@ -144,6 +160,12 @@ export function AreaView({
   const [contextMenuTask, setContextMenuTask] = useState<Task | null>(null);
   const [contextMenuPos, setContextMenuPos] = useState<TaskContextMenuPosition | null>(null);
   const [collapsedParentIds, setCollapsedParentIds] = useState<Set<string>>(new Set());
+  const tasksSectionRef = useRef<HTMLDivElement>(null);
+  const [dropIndicator, setDropIndicator] = useState<{
+    top: number;
+    left: number;
+    width: number;
+  } | null>(null);
 
   const handleToggleExpand = useCallback((taskId: string) => {
     setCollapsedParentIds((prev) => {
@@ -274,6 +296,103 @@ export function AreaView({
     () => flattenedActiveItems.map((item) => item.task.id),
     [flattenedActiveItems]
   );
+
+  // Drag a task up or down to reorder it; drag right or left to nest or outdent it
+  const computeDropPlan = useCallback(
+    (
+      activeId: string,
+      overId: string,
+      deltaX: number,
+      activeRect: { top: number; height: number } | null,
+      overRect: { top: number; height: number }
+    ) =>
+      planDrop({
+        items: flattenedActiveItems,
+        activeId,
+        overId,
+        deltaX,
+        activeRect,
+        overRect,
+        indentPx: INDENT_PX,
+        rowGapPx: ROW_GAP_PX,
+      }),
+    [flattenedActiveItems]
+  );
+
+  const isOwnRow = (id: string) => allRenderedActiveIds.includes(id);
+
+  const handleDragMove = (event: DragMoveEvent) => {
+    const { active, over, delta } = event;
+    if (isSearchFiltering || !over || !isOwnRow(String(active.id)) || !isOwnRow(String(over.id))) {
+      setDropIndicator(null);
+      return;
+    }
+    const plan = computeDropPlan(
+      String(active.id),
+      String(over.id),
+      delta.x,
+      active.rect.current.translated ?? active.rect.current.initial ?? null,
+      over.rect
+    );
+    const sectionRect = tasksSectionRef.current?.getBoundingClientRect();
+    if (!plan || plan.isNoop || !sectionRect) {
+      setDropIndicator(null);
+      return;
+    }
+    const left = sectionRect.left + INDENT_LINE_BASE_PADDING + plan.depth * INDENT_PX;
+    const next = {
+      top: plan.lineTop,
+      left,
+      width: Math.max(40, sectionRect.right - left - 16),
+    };
+    setDropIndicator((prev) =>
+      prev && prev.top === next.top && prev.left === next.left && prev.width === next.width
+        ? prev
+        : next
+    );
+  };
+
+  const handleDragEnd = async (event: DragEndEvent) => {
+    const { active, over, delta } = event;
+    setDropIndicator(null);
+    if (isSearchFiltering || !over) return;
+
+    const activeId = String(active.id);
+    const overId = String(over.id);
+    if (isExternalDropTarget(overId) || !isOwnRow(activeId) || !isOwnRow(overId)) return;
+
+    const plan = computeDropPlan(
+      activeId,
+      overId,
+      delta.x,
+      active.rect.current.translated ?? active.rect.current.initial ?? null,
+      over.rect
+    );
+    if (!plan || plan.isNoop) return;
+
+    const activeTask = tasksById[activeId];
+    if (!activeTask) return;
+    const displayedParentId =
+      activeTask.parent_task_id && isOwnRow(activeTask.parent_task_id)
+        ? activeTask.parent_task_id
+        : null;
+    const parentChanged = plan.parentId !== displayedParentId;
+    const prevSibling = plan.prevSiblingId ? tasksById[plan.prevSiblingId] ?? null : null;
+    const nextSibling = plan.nextSiblingId ? tasksById[plan.nextSiblingId] ?? null : null;
+    const newSortOrder = between(prevSibling?.sort_order ?? null, nextSibling?.sort_order ?? null);
+
+    await moveTask(activeId, {
+      parentId: parentChanged ? plan.parentId : undefined,
+      sortOrder: newSortOrder,
+    });
+  };
+
+  useDndMonitor({
+    onDragStart: (_event: DragStartEvent) => setDropIndicator(null),
+    onDragMove: handleDragMove,
+    onDragEnd: handleDragEnd,
+    onDragCancel: () => setDropIndicator(null),
+  });
 
   // What each project tile says: how many tasks are open, how far it is, and what comes next
   const projectStats = useMemo(() => {
@@ -424,7 +543,7 @@ export function AreaView({
         </div>
 
         {/* Tasks Section (Directly at top level, no "Loose Tasks" header) */}
-        <div className={styles.tasksSection}>
+        <div ref={tasksSectionRef} className={styles.tasksSection}>
           <InlineTaskCreator defaultAreaId={area.id} />
 
           {activeLooseTasks.length === 0 && completedLooseTasks.length === 0 ? (
@@ -444,6 +563,7 @@ export function AreaView({
           ) : (
             <>
               {flattenedActiveItems.length > 0 && (
+                <SortableContext items={allRenderedActiveIds} strategy={verticalListSortingStrategy}>
                 <div className={styles.taskList} role="list">
                   {flattenedActiveItems.map((item) => (
                     <SearchCollapse
@@ -475,6 +595,7 @@ export function AreaView({
                     </SearchCollapse>
                   ))}
                 </div>
+                </SortableContext>
               )}
 
               {/* Collapsible Completed Section */}
@@ -550,6 +671,21 @@ export function AreaView({
             </>
           )}
         </div>
+
+        {dropIndicator && (
+          <>
+            <div
+              aria-hidden="true"
+              className={styles.dropLine}
+              style={{ top: dropIndicator.top, left: dropIndicator.left, width: dropIndicator.width }}
+            />
+            <div
+              aria-hidden="true"
+              className={styles.dropDot}
+              style={{ top: dropIndicator.top, left: dropIndicator.left - 4 }}
+            />
+          </>
+        )}
 
         {/* Modals and Context Menus */}
         {isEditAreaOpen && (

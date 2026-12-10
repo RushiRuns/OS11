@@ -239,3 +239,26 @@
   display: flex;
   justify-content: center;
 }
+
+/* The line that shows where a dragged task will land */
+.dropLine {
+  position: fixed;
+  z-index: 60;
+  height: 2px;
+  background: var(--accent);
+  pointer-events: none;
+  transform: translateY(-1px);
+}
+
+.dropDot {
+  position: fixed;
+  z-index: 61;
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border-radius: var(--radius-full);
+  border: 2px solid var(--accent);
+  background: var(--surface-base);
+  pointer-events: none;
+  transform: translate(0, -50%);
+}
