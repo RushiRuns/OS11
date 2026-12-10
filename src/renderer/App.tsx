@@ -171,7 +171,9 @@ function resolveGridPlacement(
 
   const desiredStart = snapToGrid(yToMinutes(activeTop - gridTop, HOUR_HEIGHT));
   const duration = isTimeBlock ? (task.scheduled_duration_min ?? 30) : defaultDuration(task);
-  const day = task.my_day_date ?? toISODate(new Date());
+  const today = toISODate(new Date());
+  const isDueToday = useTaskStore.getState().showDueTodayInMyDay && task.due_date === today;
+  const day = isDueToday ? today : (task.my_day_date ?? today);
   const others: BlockInterval[] = Object.values(useTaskStore.getState().tasksById)
     .filter(
       (t): t is Task =>
@@ -284,6 +286,7 @@ export function App(): React.ReactElement {
           if (settings.density) applyDensity(settings.density as 'comfortable');
           if (settings.font_size) applyFontSize(String(settings.font_size));
           if (settings.font_family) applyFontFamily(String(settings.font_family));
+          useTaskStore.setState({ showDueTodayInMyDay: settings.my_day_show_due_today === true });
         }
       })
       .catch(() => {});

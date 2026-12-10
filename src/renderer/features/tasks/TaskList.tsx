@@ -13,6 +13,7 @@ import {
 } from '@dnd-kit/sortable';
 import { between } from '@shared/utils/fractional-index.js';
 import { toISODateOnly } from '@shared/utils/date.js';
+import { isInMyDay } from '../lists/my-day.js';
 import {
   useTaskStore,
   useCompletedTasks,
@@ -33,6 +34,8 @@ import type { CustomGroup } from '@shared/types/CustomGroup.js';
 import { TaskContextMenu, type TaskContextMenuPosition } from './TaskContextMenu.js';
 import { BulkActionBar } from './BulkActionBar.js';
 import { InlineTaskCreator } from './InlineTaskCreator.js';
+import { GroupActions } from './GroupActions.js';
+import groups from './Groups.module.css';
 import { MyDaySchedule } from '../lists/MyDaySchedule.js';
 import { useViewSearch } from '../../hooks/useViewSearch.js';
 import { ViewSearchContext } from '../search/ViewSearchContext.js';
@@ -313,13 +316,20 @@ function DroppableGroupHeader({
   onHide,
   onResetOverride,
 }: DroppableGroupHeaderProps): React.ReactElement {
+  // An empty or closed group takes a task anywhere across its row. An open one has its tasks for that.
+  const takesWholeRow = Boolean(isEmpty || isCollapsed);
   const { setNodeRef, isOver } = useDroppable({
     id: `group-header:${groupKey}`,
     data: {
       type: 'group-header',
       groupKey,
+      takesWholeRow,
     },
   });
+  const setDropRef = useCallback(
+    (node: HTMLDivElement | null) => setNodeRef(takesWholeRow ? (node?.parentElement ?? null) : node),
+    [setNodeRef, takesWholeRow]
+  );
 
   const [isRenaming, setIsRenaming] = useState(false);
   const [renameText, setRenameText] = useState(title);
@@ -348,10 +358,10 @@ function DroppableGroupHeader({
 
   return (
     <div
-      ref={setNodeRef}
-      className={`${styles.groupHeader} ${isOver ? styles.groupHeaderDropActive : ''} ${
-        isEmpty ? styles.groupHeaderEmpty : ''
-      } ${groupKey.startsWith('time-') ? styles.groupHeaderTime : ''}`}
+      ref={setDropRef}
+      className={`${groups.groupHeader} ${isOver ? groups.groupHeaderDropActive : ''} ${
+        isEmpty ? groups.groupHeaderEmpty : ''
+      }`}
       role="button"
       tabIndex={0}
       aria-expanded={!isCollapsed}
@@ -369,7 +379,7 @@ function DroppableGroupHeader({
       }}
     >
       <span
-        className={`${styles.groupChevron} ${isCollapsed ? styles.groupChevronCollapsed : ''}`}
+        className={`${groups.groupChevron} ${isCollapsed ? groups.groupChevronCollapsed : ''}`}
         aria-hidden="true"
       >
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -380,7 +390,7 @@ function DroppableGroupHeader({
         <input
           ref={renameInputRef}
           type="text"
-          className={styles.renameInput}
+          className={groups.renameInput}
           value={renameText}
           maxLength={40}
           onClick={(e) => e.stopPropagation()}
@@ -398,7 +408,7 @@ function DroppableGroupHeader({
         />
       ) : (
         <span
-          className={styles.groupHeaderTitle}
+          className={groups.groupHeaderTitle}
           onDoubleClick={(e) => {
             if (isCustomSection) {
               e.stopPropagation();
@@ -409,71 +419,27 @@ function DroppableGroupHeader({
           {title}
         </span>
       )}
-      {count !== undefined && (
-        <span className={styles.groupCount}>{groupKey.startsWith('time-') ? `· ${count}` : `(${count})`}</span>
-      )}
+      {count !== undefined && count > 0 && <span className={groups.groupCount}>{count}</span>}
 
       {isCustomSection && !isRenaming && (
-        <div className={styles.groupHeaderActions} onClick={(e) => e.stopPropagation()}>
-          <button
-            type="button"
-            className={styles.groupActionBtn}
-            title="Rename section"
-            aria-label="Rename section"
-            onClick={() => setIsRenaming(true)}
-          >
-            ✏️
-          </button>
-          <button
-            type="button"
-            className={styles.groupActionBtn}
-            title={
-              canHide
-                ? 'Hide section'
-                : 'Cannot hide a section with active tasks. Move or complete tasks first.'
-            }
-            aria-label="Hide section"
-            disabled={!canHide}
-            onClick={onHide}
-          >
-            👁️
-          </button>
-          {hasOverride && (
-            <button
-              type="button"
-              className={styles.groupActionBtn}
-              title="Reset to group default"
-              aria-label="Reset to group default"
-              onClick={onResetOverride}
-            >
-              ↺
-            </button>
-          )}
-        </div>
+        <GroupActions
+          section={{
+            renameLabel: 'Rename section',
+            hideLabel: 'Hide section',
+            canHide: Boolean(canHide),
+            onRename: () => setIsRenaming(true),
+            onHide,
+            onReset: hasOverride ? onResetOverride : undefined,
+          }}
+        />
       )}
-      {/* An empty part of the day says so below, and only asks for a task while one is over it */}
-      {isEmpty && (isOver || !emptyTimeText(groupKey)) && <span className={styles.emptyDropHint}>(Drop tasks here)</span>}
     </div>
   );
 }
 
-function EmptySectionDropTarget({ groupKey }: { groupKey: string }): React.ReactElement {
-  const { setNodeRef, isOver } = useDroppable({
-    id: `group-header:${groupKey}`,
-    data: {
-      type: 'group-header',
-      groupKey,
-    },
-  });
-
-  return (
-    <div
-      ref={setNodeRef}
-      className={`${styles.emptySectionDropTarget} ${isOver ? styles.emptySectionDropTargetActive : ''}`}
-    >
-      Drop tasks here
-    </div>
-  );
+/** Shows while a task is dragged. The group's whole row is what takes it. */
+function EmptySectionDropTarget(): React.ReactElement {
+  return <div className={groups.emptyDrop}>Drop here</div>;
 }
 
 export function TaskList({
@@ -638,7 +604,7 @@ export function TaskList({
         switch (activeListId) {
           case 'smart_my_day':
             return tasks
-              .filter((t) => t.my_day_date === today)
+              .filter((t) => isInMyDay(t, today, state.showDueTodayInMyDay))
               .sort((a, b) => a.sort_order - b.sort_order);
           case 'smart_important':
             return tasks
@@ -1289,17 +1255,18 @@ export function TaskList({
     onDragCancel: clearDragState,
   });
 
+  const showDueToday = useTaskStore((state) => state.showDueTodayInMyDay);
   const calculatedSuggestionsCount = useMemo(() => {
     if (!isMyDay) return 0;
     if (propSuggestionsCount !== undefined) return propSuggestionsCount;
     return Object.values(tasksById).filter((t) => {
       if (t.is_trashed === 1 || t.is_completed === 1) return false;
-      if (t.my_day_date === todayStr) return false;
+      if (isInMyDay(t, todayStr, showDueToday)) return false;
       const isDueTodayOrOverdue = t.due_date && t.due_date <= todayStr;
       const isHighPriority = t.priority >= 2;
       return isDueTodayOrOverdue || isHighPriority;
     }).length;
-  }, [isMyDay, propSuggestionsCount, tasksById, todayStr]);
+  }, [isMyDay, propSuggestionsCount, tasksById, todayStr, showDueToday]);
 
   return (
     <ViewSearchContext.Provider value={search}>
@@ -1434,7 +1401,7 @@ export function TaskList({
               })}
             </div>
           ) : (
-            <div className={styles.groupedContainer} role="list" aria-label="Grouped tasks">
+            <div className={groups.groupedContainer} role="list" aria-label="Grouped tasks">
               {groupedTasks.map((group) => {
                 if (search.isFiltering && group.items.length === 0) {
                   return null;
@@ -1447,7 +1414,7 @@ export function TaskList({
                 return (
                   <section
                     key={group.key}
-                    className={styles.groupSection}
+                    className={groups.groupSection}
                     role="region"
                     aria-label={group.title}
                   >
@@ -1508,8 +1475,8 @@ export function TaskList({
                             ))}
                           </div>
                         ) : (
-                          (isMyDay && groupBy === 'custom' && <EmptySectionDropTarget groupKey={group.key} />) ||
-                          (emptyTimeText(group.key) && <p className={styles.emptyTime}>{emptyTimeText(group.key)}</p>)
+                          (isMyDay && groupBy === 'custom' && <EmptySectionDropTarget />) ||
+                          (emptyTimeText(group.key) && <p className={groups.emptyTime}>{emptyTimeText(group.key)}</p>)
                         )}
                       </div>
                     </div>

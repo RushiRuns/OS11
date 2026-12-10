@@ -23,6 +23,7 @@ interface Stored {
   areas: Area[];
   projects: Project[];
   tags: Tag[];
+  showDueToday?: boolean;
 }
 
 /** What the app made of the words typed. */
@@ -187,9 +188,11 @@ export function OmnibarView(): React.ReactElement {
       ipc.invoke<Area[]>(IPC.AREAS.GET_ALL),
       ipc.invoke<Project[]>(IPC.PROJECTS.GET_ALL),
       ipc.invoke<Tag[]>(IPC.TAGS.GET_ALL),
+      ipc.invoke<Record<string, unknown>>(IPC.SETTINGS.GET_ALL).catch(() => null),
     ])
-      .then(([tasks, areas, projects, tags]) =>
+      .then(([tasks, areas, projects, tags, settings]) =>
         setStored({
+          showDueToday: settings?.my_day_show_due_today === true,
           tasks,
           areas,
           projects: projects.filter((p) => p.status !== 'archived'),

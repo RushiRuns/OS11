@@ -3,6 +3,7 @@ import { addDaysISO, toISODateOnly } from '@shared/utils/date.js';
 import type { Area, Project, Task, Tag } from '@shared/types/index.js';
 import type { ParsedQuickAddResult } from '@shared/types/nlp.js';
 import type { SearchResult } from '@shared/types/search.js';
+import { isInMyDay } from '../lists/my-day.js';
 
 /** What the quick bar needs to know, read each time it is opened. */
 export interface QuickBarData {
@@ -12,6 +13,8 @@ export interface QuickBarData {
   tags: Tag[];
   isEnabled: (module: string) => boolean;
   focusMinutes: number;
+  /** Tasks due today count as part of My Day */
+  showDueToday?: boolean;
 }
 
 export type RowAction =
@@ -166,7 +169,7 @@ function lists(data: QuickBarData): ListEntry[] {
   const count = (test: (task: Task) => boolean) => active.filter(test).length;
 
   return [
-    ...smart('smart_my_day', 'My Day', count((t) => t.my_day_date === today), 'my_day'),
+    ...smart('smart_my_day', 'My Day', count((t) => isInMyDay(t, today, data.showDueToday)), 'my_day'),
     ...smart(
       'list_inbox',
       'Inbox',

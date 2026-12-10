@@ -9,6 +9,7 @@ import { useOkrStore } from './okrStore.js';
 import { useUndoRedoStore } from '../hooks/useUndoRedo.js';
 import { localDateKey } from '@shared/utils/okr.js';
 import { toISODateOnly } from '@shared/utils/date.js';
+import { isInMyDay } from '../features/lists/my-day.js';
 
 function maybeCheckInLinkedHabit(taskId: string) {
   try {
@@ -47,6 +48,8 @@ export interface TaskStoreState {
   selectedTaskId: string | null;
   rightSlotActive: RightSlotActive;
   rightSlotPrevious: RightSlotPrevious;
+  /** Settings > General: tasks due today show in My Day without being added */
+  showDueTodayInMyDay: boolean;
 
   // Primary Actions
   loadTasks: () => Promise<void>;
@@ -155,6 +158,7 @@ export const useTaskStore = create<TaskStoreState>((set, get) => ({
   selectedTaskId: null,
   rightSlotActive: null,
   rightSlotPrevious: null,
+  showDueTodayInMyDay: false,
 
   loadTasks: async () => {
     if (pendingMoves > 0) {
@@ -773,6 +777,13 @@ export const useTaskStore = create<TaskStoreState>((set, get) => ({
   },
 
   scheduleTask: async (id: string, startMin: number, durationMin: number): Promise<Task> => {
+    // Only an added task can have a time, so one shown for its due date is added first
+    const today = toISODateOnly();
+    const task = get().tasksById[id];
+    if (task && task.my_day_date !== today && isInMyDay(task, today, get().showDueTodayInMyDay)) {
+      await get().updateTask({ id, my_day_date: today });
+    }
+
     const existing = get().tasksById[id];
     const previousSnapshot = existing ? { ...existing } : null;
 
@@ -1220,7 +1231,7 @@ export function useMyDay(): Task[] {
   return useTaskStore((state) => {
     const today = toISODateOnly();
     return Object.values(state.tasksById)
-      .filter((t) => t.my_day_date === today && t.is_trashed === 0)
+      .filter((t) => isInMyDay(t, today, state.showDueTodayInMyDay) && t.is_trashed === 0)
       .sort((a, b) => a.sort_order - b.sort_order);
   });
 }
@@ -1255,7 +1266,7 @@ export function useSubtasks(parentId: string): Task[] {
 }
 
 export function selectCompletedTasks(
-  state: { tasksById: Record<string, Task> },
+  state: { tasksById: Record<string, Task>; showDueTodayInMyDay?: boolean },
   containerId?: string
 ): Task[] {
   const today = toISODateOnly();
@@ -1269,7 +1280,7 @@ export function selectCompletedTasks(
         containerId !== 'smart_completed'
       ) {
         if (containerId === 'smart_my_day') {
-          return t.my_day_date === today;
+          return isInMyDay(t, today, state.showDueTodayInMyDay);
         }
         if (containerId === 'smart_important') {
           return t.is_starred === 1;
@@ -1345,8 +1356,8 @@ export function usePlannedMinutes(): number {
 }
 
 /** Today's open tasks that still need a time. Subtasks cannot be given one. */
-const isUnplaced = (t: Task, today: string): boolean =>
-  t.my_day_date === today &&
+const isUnplaced = (t: Task, today: string, showDueToday: boolean): boolean =>
+  isInMyDay(t, today, showDueToday) &&
   t.is_trashed === 0 &&
   t.is_completed === 0 &&
   !t.parent_task_id &&
@@ -1356,7 +1367,7 @@ export function useUnplacedTasks(): Task[] {
   return useTaskStore((state) => {
     const today = toISODateOnly();
     return Object.values(state.tasksById)
-      .filter((t) => isUnplaced(t, today))
+      .filter((t) => isUnplaced(t, today, state.showDueTodayInMyDay))
       .sort((a, b) => a.sort_order - b.sort_order);
   });
 }
@@ -1364,7 +1375,8 @@ export function useUnplacedTasks(): Task[] {
 export function useUnplacedCount(): number {
   return useTaskStore((state) => {
     const today = toISODateOnly();
-    return Object.values(state.tasksById).filter((t) => isUnplaced(t, today)).length;
+    return Object.values(state.tasksById).filter((t) => isUnplaced(t, today, state.showDueTodayInMyDay))
+      .length;
   });
 }
 

@@ -103,48 +103,6 @@
   flex-direction: column;
 }
 
-.groupHeader {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--border-subtle);
-  font-size: var(--view-sub-size);
-  font-weight: var(--weight-semibold);
-  color: var(--text-primary);
-  cursor: pointer;
-  user-select: none;
-}
-
-.groupHeader:hover {
-  color: var(--text-primary);
-}
-
-.groupChevron {
-  width: 14px;
-  height: 14px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-tertiary);
-  transition: transform 160ms var(--ease-out, cubic-bezier(0, 0, 0.2, 1)), color var(--transition-fast, 150ms);
-}
-
-.groupHeader:hover .groupChevron {
-  color: var(--text-primary);
-}
-
-.groupChevronCollapsed {
-  transform: rotate(-90deg);
-}
-
-.groupCount {
-  margin-left: auto;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-normal);
-  color: var(--text-tertiary);
-}
-
 .collapsibleWrapper {
   display: grid;
   grid-template-rows: 1fr;

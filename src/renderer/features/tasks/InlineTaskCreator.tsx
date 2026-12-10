@@ -22,6 +22,7 @@ export interface InlineTaskCreatorProps {
   /** Set while something else takes the bar's place, such as the bar for picked tasks. */
   hideTrigger?: boolean;
   onTaskCreated?: (task: Task) => void;
+  onClose?: () => void;
 }
 
 /** What the creator saves, given the view it sits in and what was typed. */
@@ -74,6 +75,7 @@ export function InlineTaskCreator({
   initialOpen = false,
   hideTrigger = false,
   onTaskCreated,
+  onClose,
 }: InlineTaskCreatorProps): React.ReactElement {
   const [isOpen, setIsOpen] = useState(initialOpen);
   const [title, setTitle] = useState('');
@@ -185,7 +187,8 @@ export function InlineTaskCreator({
     if (notesInputRef.current) {
       notesInputRef.current.style.height = 'auto';
     }
-  }, [defaultDueDate]);
+    onClose?.();
+  }, [defaultDueDate, onClose]);
 
   // Commit task to store
   const commitTask = useCallback(async (): Promise<Task | null> => {

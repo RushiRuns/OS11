@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { invoke } from '../../services/ipc.js';
 import { IPC } from '@shared/ipc-channels.js';
 import { useUserLists } from '../../stores/listStore.js';
+import { useTaskStore } from '../../stores/taskStore.js';
 import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
 import { SettingSwitch } from './SettingSwitch.js';
 import styles from './SettingsView.module.css';
@@ -18,6 +19,7 @@ export function GeneralSettings(): React.ReactElement {
   const [showCompleted, setShowCompleted] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const userLists = useUserLists();
+  const showDueToday = useTaskStore((state) => state.showDueTodayInMyDay);
 
   useEffect(() => {
     async function load() {
@@ -50,6 +52,12 @@ export function GeneralSettings(): React.ReactElement {
   const handleDayStartsAtChange = async (val: string) => {
     setDayStartsAt(val);
     await invoke(IPC.SETTINGS.SET, { key: 'day_starts_at', value: val });
+  };
+
+  const handleShowDueTodayToggle = async () => {
+    const next = !showDueToday;
+    useTaskStore.setState({ showDueTodayInMyDay: next });
+    await invoke(IPC.SETTINGS.SET, { key: 'my_day_show_due_today', value: next });
   };
 
   const handleDefaultListChange = async (val: string) => {
@@ -140,6 +148,14 @@ export function GeneralSettings(): React.ReactElement {
             <option value="09:00">9:00 AM</option>
             <option value="10:00">10:00 AM</option>
           </select>
+        </div>
+
+        <div className={styles.settingRow}>
+          <div className={styles.settingInfo}>
+            <div className={styles.settingLabel}>Show tasks due today in My Day</div>
+            <div className={styles.settingDescription}>They appear without you adding them</div>
+          </div>
+          <SettingSwitch label="Show tasks due today in My Day" checked={showDueToday} onToggle={handleShowDueTodayToggle} />
         </div>
 
         <div className={styles.settingRow}>

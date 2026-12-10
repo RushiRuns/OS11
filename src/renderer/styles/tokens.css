@@ -464,6 +464,12 @@
   --panel-row-gap: 10px;
   --panel-add-size: 30px;
 
+  /* Groups: the name sits to the left of its tasks */
+  --group-name-width: 96px;
+  --group-name-offset: 10px; /* Lines the name up with the first task */
+  --group-padding-y: 10px;
+  --group-action-size: 24px;
+
   /* Task row */
   --task-row-padding-y: 7px;
   --task-row-padding-x: 10px;

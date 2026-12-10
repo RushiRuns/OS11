@@ -16,6 +16,7 @@ import { ViewSearch } from '../search/ViewSearch.js';
 import { ViewSearchContext } from '../search/ViewSearchContext.js';
 import { SearchCollapse } from '../search/SearchCollapse.js';
 import styles from './AnytimeView.module.css';
+import groups from '../tasks/Groups.module.css';
 import { RollingCount } from '../tasks/RollingCount.js';
 
 interface AnytimeViewProps {
@@ -276,7 +277,8 @@ export function AnytimeView({
               description="Mark undated tasks as Anytime when you're ready to execute them as soon as possible."
             />
           ) : (
-            groupedTasks.map((group) => {
+            <div className={groupBy === 'none' ? undefined : groups.groupedContainer}>
+            {groupedTasks.map((group) => {
               const hasMatches = search.isFiltering
                 ? group.tasks.some((t) => search.isRowVisible(t.id))
                 : true;
@@ -291,10 +293,10 @@ export function AnytimeView({
                 : group.tasks.length;
 
               return (
-                <section key={group.key} className={styles.groupSection}>
+                <section key={group.key} className={groupBy === 'none' ? styles.groupSection : groups.groupSection}>
                   {groupBy !== 'none' && (
                     <div
-                      className={styles.groupHeader}
+                      className={groups.groupHeader}
                       role="button"
                       tabIndex={0}
                       aria-expanded={!isCollapsed}
@@ -318,15 +320,15 @@ export function AnytimeView({
                       }}
                     >
                       <span
-                        className={`${styles.groupChevron} ${isCollapsed ? styles.groupChevronCollapsed : ''}`}
+                        className={`${groups.groupChevron} ${isCollapsed ? groups.groupChevronCollapsed : ''}`}
                         aria-hidden="true"
                       >
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                           <polyline points="6 9 12 15 18 9" />
                         </svg>
                       </span>
-                      <span>{group.title}</span>
-                      <span className={styles.groupCount}>{matchingCount}</span>
+                      <span className={groups.groupHeaderTitle}>{group.title}</span>
+                      <span className={groups.groupCount}>{matchingCount}</span>
                     </div>
                   )}
                   <div
@@ -365,7 +367,8 @@ export function AnytimeView({
                   </div>
                 </section>
               );
-            })
+            })}
+            </div>
           )}
 
           {/* Collapsible Completed Section */}

@@ -144,10 +144,6 @@
   line-height: 16px;
 }
 
-.metaDateToday {
-  color: var(--card-time);
-}
-
 .metaDateOverdue {
   color: var(--card-overdue) !important;
   font-weight: var(--weight-medium);
@@ -663,27 +659,10 @@
   text-decoration: underline;
 }
 
-.smartBadgeGlyph {
-  display: inline-flex;
-  align-items: center;
-}
-
 .inlineSmartBadgeLabel {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.inlineSmartBadge_my_day {
-  color: var(--color-warning);
-}
-
-.inlineSmartBadge_anytime {
-  color: var(--card-time);
-}
-
-.inlineSmartBadge_someday {
-  color: var(--tag-purple);
 }
 
 /* "@Landlord" in a soft pill */

@@ -50,6 +50,8 @@ export interface SettingsMap {
   // Sidebar Smart Lists
   sidebar_show_all_tasks: boolean;
   sidebar_show_completed: boolean;
+  // My Day
+  my_day_show_due_today: boolean;
   // GTD Buckets
   gtd_someday_review_interval_days: number;
   gtd_auto_clear_waiting_on_complete: boolean;

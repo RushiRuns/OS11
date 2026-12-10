@@ -30,6 +30,7 @@ import { isStalled } from '@shared/utils/project-health.js';
 import { showPrompt } from '../../components/PromptDialog/PromptDialog.js';
 import { Popover } from '../../components/Popover/Popover.js';
 import { toISODateOnly } from '@shared/utils/date.js';
+import { isInMyDay } from '../lists/my-day.js';
 import { SMART_LISTS } from '@shared/constants/index.js';
 import { useUndoRedoStore } from '../../hooks/useUndoRedo.js';
 import styles from './Sidebar.module.css';
@@ -175,6 +176,7 @@ export function Sidebar(): React.ReactElement {
   } = useProjectStore();
 
   const tasksById = useTaskStore((state) => state.tasksById);
+  const showDueToday = useTaskStore((state) => state.showDueTodayInMyDay);
 
   const { tagsById, loadTags } = useTagStore();
 
@@ -520,7 +522,7 @@ export function Sidebar(): React.ReactElement {
             ).length
           );
         case 'smart_my_day':
-          return tasks.filter((t) => t.my_day_date === today && t.is_completed === 0).length;
+          return tasks.filter((t) => isInMyDay(t, today, showDueToday) && t.is_completed === 0).length;
         case 'smart_important':
           return tasks.filter((t) => t.is_starred === 1 && t.is_completed === 0).length;
         case 'smart_planned':
@@ -539,7 +541,7 @@ export function Sidebar(): React.ReactElement {
           return tasks.filter((t) => (t.list_id === listId || t.project_id === listId) && t.is_completed === 0).length;
       }
     },
-    [tasksById, counts]
+    [tasksById, counts, showDueToday]
   );
 
   // Compute active loose task count per area

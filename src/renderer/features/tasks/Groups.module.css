@@ -1,0 +1,173 @@
+/* A grouped list: each group's name sits to the left of its tasks. Used by lists, projects and Anytime. */
+.groupedContainer {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--space-4);
+}
+
+.groupSection {
+  display: grid;
+  grid-template-columns: var(--group-name-width) minmax(0, 1fr);
+  column-gap: var(--space-3);
+  align-items: start;
+  padding: var(--group-padding-y) 0;
+}
+
+.groupSection + .groupSection {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.groupHeader {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-0-5);
+  min-width: 0;
+  padding-top: var(--group-name-offset);
+  border-radius: var(--radius-sm);
+  user-select: none;
+  cursor: pointer;
+}
+
+.groupHeaderTitle {
+  max-width: 100%;
+  /* Room for the arrow */
+  padding-right: var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  line-height: var(--task-meta-leading);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.groupHeader:hover .groupHeaderTitle {
+  color: var(--text-primary);
+}
+
+.groupHeaderEmpty .groupHeaderTitle {
+  font-weight: var(--weight-medium);
+  color: var(--text-tertiary);
+}
+
+.groupCount {
+  font-size: var(--text-sm);
+  line-height: var(--task-meta-leading);
+  color: var(--text-tertiary);
+}
+
+/* The arrow shows on hover, and stays while the group is closed */
+.groupChevron {
+  position: absolute;
+  top: var(--group-name-offset);
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: var(--task-meta-leading);
+  color: var(--text-tertiary);
+  opacity: 0;
+  transition: transform 160ms var(--ease-out), opacity var(--transition-fast);
+}
+
+.groupHeader:hover .groupChevron,
+.groupHeader:focus-visible .groupChevron,
+.groupChevron.groupChevronCollapsed {
+  opacity: 1;
+}
+
+.groupChevronCollapsed {
+  transform: rotate(-90deg);
+}
+
+.groupHeaderDropActive {
+  background-color: var(--accent-muted);
+}
+
+.groupHeader.groupHeaderDropActive .groupHeaderTitle {
+  color: var(--accent);
+}
+
+/* Add, rename and hide, under the name */
+.groupActions {
+  display: flex;
+  margin-left: calc(-1 * var(--space-1));
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.groupHeader:hover .groupActions,
+.groupHeader:focus-visible .groupActions,
+.groupActions:focus-within {
+  opacity: 1;
+}
+
+.groupActionBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--group-action-size);
+  height: var(--group-action-size);
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+
+.groupActionBtn:hover:not(:disabled) {
+  color: var(--text-primary);
+  background-color: var(--surface-hover);
+}
+
+.groupActionBtn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.renameInput {
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-px) var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  background-color: var(--surface-raised);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-xs);
+  outline: none;
+}
+
+.emptyTime {
+  margin: 0;
+  padding-top: var(--group-name-offset);
+  color: var(--text-tertiary);
+  font-size: var(--text-sm);
+  line-height: var(--task-meta-leading);
+}
+
+/* Where an empty group takes a task. It only shows while one is being dragged. */
+.emptyDrop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--task-row-min-height);
+  border: 1px dashed transparent;
+  border-radius: var(--radius-md);
+  color: transparent;
+  font-size: var(--text-sm);
+  user-select: none;
+}
+
+[data-dragging='true'] .emptyDrop {
+  border-color: var(--border-default);
+  color: var(--text-tertiary);
+}
+
+[data-dragging='true'] .groupSection:has(> .groupHeaderDropActive) .emptyDrop {
+  border-color: var(--accent);
+  background-color: var(--accent-muted);
+  color: var(--accent);
+}

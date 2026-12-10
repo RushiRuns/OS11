@@ -1,5 +1,6 @@
 import React, { useMemo, useEffect, useState, useRef } from 'react';
 import { useTaskStore } from '../../stores/taskStore.js';
+import { isInMyDay } from './my-day.js';
 import { EmptyState } from '../../components/EmptyState/EmptyState.js';
 import type { Task } from '@shared/types/task.js';
 import styles from './SuggestionsSidebar.module.css';
@@ -63,7 +64,7 @@ interface SectionGroup {
 }
 
 export function SuggestionsSidebar({ onClose }: SuggestionsSidebarProps): React.ReactElement {
-  const { tasksById, updateTask } = useTaskStore();
+  const { tasksById, updateTask, showDueTodayInMyDay } = useTaskStore();
   const todayStr = useToday();
   const projectsById = useProjectStore((s) => s.projectsById);
   const areasById = useAreaStore((s) => s.areasById);
@@ -81,7 +82,7 @@ export function SuggestionsSidebar({ onClose }: SuggestionsSidebarProps): React.
 
     for (const t of Object.values(tasksById)) {
       if (t.is_trashed === 1 || t.is_completed === 1) continue;
-      if (t.my_day_date === todayStr) continue;
+      if (isInMyDay(t, todayStr, showDueTodayInMyDay)) continue;
 
       if (t.bucket === 'someday') {
         somedayTasks.push({ task: t, section: 'someday' });
@@ -102,7 +103,7 @@ export function SuggestionsSidebar({ onClose }: SuggestionsSidebarProps): React.
     somedayTasks.sort(newestFirst);
 
     return [...dueTasks, ...followUps, ...priorityTasks, ...anytimeTasks, ...somedayTasks];
-  }, [tasksById, todayStr]);
+  }, [tasksById, todayStr, showDueTodayInMyDay]);
 
   const handleAddToMyDay = async (task: Task) => {
     await updateTask({

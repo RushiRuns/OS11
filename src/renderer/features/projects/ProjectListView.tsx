@@ -35,6 +35,8 @@ import {
 } from '../tasks/TaskList.js';
 import { useOptionalViewSearchContext } from '../search/ViewSearchContext.js';
 import styles from './ProjectListView.module.css';
+import groups from '../tasks/Groups.module.css';
+import { GroupActions } from '../tasks/GroupActions.js';
 import { RollingCount } from '../tasks/RollingCount.js';
 
 interface DroppableGroupHeaderProps {
@@ -50,6 +52,7 @@ interface DroppableGroupHeaderProps {
   onRename?: (newName: string) => void;
   onHide?: () => void;
   onResetOverride?: () => void;
+  onAdd?: () => void;
 }
 
 function DroppableGroupHeader({
@@ -65,14 +68,22 @@ function DroppableGroupHeader({
   onRename,
   onHide,
   onResetOverride,
+  onAdd,
 }: DroppableGroupHeaderProps): React.ReactElement {
+  // An empty or closed group takes a task anywhere across its row. An open one has its tasks for that.
+  const takesWholeRow = Boolean(isEmpty || isCollapsed);
   const { setNodeRef, isOver } = useDroppable({
     id: `group-header:${groupKey}`,
     data: {
       type: 'group-header',
       groupKey,
+      takesWholeRow,
     },
   });
+  const setDropRef = useCallback(
+    (node: HTMLDivElement | null) => setNodeRef(takesWholeRow ? (node?.parentElement ?? null) : node),
+    [setNodeRef, takesWholeRow]
+  );
 
   const [isRenaming, setIsRenaming] = useState(false);
   const [renameText, setRenameText] = useState(title);
@@ -101,10 +112,10 @@ function DroppableGroupHeader({
 
   return (
     <div
-      ref={setNodeRef}
-      className={`${styles.groupHeader} ${isOver ? styles.groupHeaderDropActive : ''} ${
-        isEmpty ? styles.groupHeaderEmpty : ''
-      } ${groupKey.startsWith('time-') ? styles.groupHeaderTime : ''}`}
+      ref={setDropRef}
+      className={`${groups.groupHeader} ${isOver ? groups.groupHeaderDropActive : ''} ${
+        isEmpty ? groups.groupHeaderEmpty : ''
+      }`}
       role="button"
       tabIndex={0}
       aria-expanded={!isCollapsed}
@@ -122,7 +133,7 @@ function DroppableGroupHeader({
       }}
     >
       <span
-        className={`${styles.groupChevron} ${isCollapsed ? styles.groupChevronCollapsed : ''}`}
+        className={`${groups.groupChevron} ${isCollapsed ? groups.groupChevronCollapsed : ''}`}
         aria-hidden="true"
       >
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -133,7 +144,7 @@ function DroppableGroupHeader({
         <input
           ref={renameInputRef}
           type="text"
-          className={styles.renameInput}
+          className={groups.renameInput}
           value={renameText}
           maxLength={40}
           onClick={(e) => e.stopPropagation()}
@@ -151,7 +162,7 @@ function DroppableGroupHeader({
         />
       ) : (
         <span
-          className={styles.groupHeaderTitle}
+          className={groups.groupHeaderTitle}
           onDoubleClick={(e) => {
             if (isCustomSection) {
               e.stopPropagation();
@@ -162,67 +173,32 @@ function DroppableGroupHeader({
           {title}
         </span>
       )}
-      <span className={styles.groupCount}>{groupKey.startsWith('time-') ? `· ${count}` : `(${count})`}</span>
+      {count > 0 && <span className={groups.groupCount}>{count}</span>}
 
-      {isCustomSection && !isRenaming && (
-        <div className={styles.groupHeaderActions} onClick={(e) => e.stopPropagation()}>
-          <button
-            type="button"
-            className={styles.groupActionBtn}
-            title="Rename section for this project"
-            aria-label="Rename section for this project"
-            onClick={() => setIsRenaming(true)}
-          >
-            ✏️
-          </button>
-          <button
-            type="button"
-            className={styles.groupActionBtn}
-            title={
-              canHide
-                ? 'Hide section in this project'
-                : 'Cannot hide a section with active tasks. Move or complete tasks first.'
-            }
-            aria-label="Hide section in this project"
-            disabled={!canHide}
-            onClick={onHide}
-          >
-            👁️
-          </button>
-          {hasOverride && (
-            <button
-              type="button"
-              className={styles.groupActionBtn}
-              title="Reset to group default"
-              aria-label="Reset to group default"
-              onClick={onResetOverride}
-            >
-              ↺
-            </button>
-          )}
-        </div>
+      {!isRenaming && (onAdd || isCustomSection) && (
+        <GroupActions
+          onAdd={onAdd}
+          section={
+            isCustomSection
+              ? {
+                  renameLabel: 'Rename section for this project',
+                  hideLabel: 'Hide section in this project',
+                  canHide: Boolean(canHide),
+                  onRename: () => setIsRenaming(true),
+                  onHide,
+                  onReset: hasOverride ? onResetOverride : undefined,
+                }
+              : undefined
+          }
+        />
       )}
     </div>
   );
 }
 
-function EmptySectionDropTarget({ groupKey }: { groupKey: string }): React.ReactElement {
-  const { setNodeRef, isOver } = useDroppable({
-    id: `group-header:${groupKey}`,
-    data: {
-      type: 'group-header',
-      groupKey,
-    },
-  });
-
-  return (
-    <div
-      ref={setNodeRef}
-      className={`${styles.emptySectionDropTarget} ${isOver ? styles.emptySectionDropTargetActive : ''}`}
-    >
-      Drop tasks here
-    </div>
-  );
+/** Shows while a task is dragged. The group's whole row is what takes it. */
+function EmptySectionDropTarget(): React.ReactElement {
+  return <div className={groups.emptyDrop}>Drop here</div>;
 }
 
 const TICK_ICON = (
@@ -295,6 +271,8 @@ export function ProjectListView({
   const { toggleGroupCollapsed } = useViewGroupStore.getState();
   const activeGroupId = useViewGroupStore((state) => state.getActiveCustomGroup(viewId));
   const hideEmpty = useViewGroupStore((state) => state.isHideEmpty(viewId));
+  // The group whose "+" was used, which has the box for a new task open
+  const [addingGroupKey, setAddingGroupKey] = useState<string | null>(null);
 
   const customGroups = useCustomGroupStore((state) => state.groups);
   const overrides = useCustomGroupStore((state) => state.overrides);
@@ -773,7 +751,7 @@ export function ProjectListView({
           </SortableContext>
         ) : (
           <SortableContext items={sortableTaskIds} strategy={verticalListSortingStrategy}>
-            <div className={styles.groupedContainer} role="list" aria-label="Grouped tasks">
+            <div className={groups.groupedContainer} role="list" aria-label="Grouped tasks">
               {groupedTasks.map((group) => {
                 if (search?.isFiltering && group.items.length === 0) return null;
                 const userCollapsed = Boolean(collapsedGroupsMap[`${viewId}:${group.key}`]);
@@ -793,11 +771,19 @@ export function ProjectListView({
                 return (
                   <section
                     key={group.key}
-                    className={styles.groupSection}
+                    className={groups.groupSection}
                     role="region"
                     aria-label={group.title}
                   >
                     <DroppableGroupHeader
+                      onAdd={
+                        groupBy === 'custom' && activeGroupId
+                          ? () => {
+                              if (isCollapsed) toggleGroupCollapsed(viewId, group.key);
+                              setAddingGroupKey(group.key);
+                            }
+                          : undefined
+                      }
                       groupKey={group.key}
                       title={group.title}
                       count={group.items.length}
@@ -875,14 +861,17 @@ export function ProjectListView({
                             ))}
                           </div>
                         ) : emptyTimeText(group.key) ? (
-                          <p className={styles.emptyTime}>{emptyTimeText(group.key)}</p>
+                          <p className={groups.emptyTime}>{emptyTimeText(group.key)}</p>
                         ) : (
-                          <EmptySectionDropTarget groupKey={group.key} />
+                          <EmptySectionDropTarget />
                         )}
 
-                        {groupBy === 'custom' && activeGroupId && (
+                        {groupBy === 'custom' && activeGroupId && addingGroupKey === group.key && (
                           <div className={styles.sectionInlineCreator}>
                             <InlineTaskCreator
+                              initialOpen
+                              hideTrigger
+                              onClose={() => setAddingGroupKey((key) => (key === group.key ? null : key))}
                               defaultProjectId={project.id}
                               customValue={{
                                 groupId: activeGroupId,

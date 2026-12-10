@@ -581,9 +581,7 @@ export const TaskCard = memo(function TaskCard({
       segments.push(
         <span
           key="due-date"
-          className={`${styles.metaDate} ${
-            dueInfo.isOverdue ? styles.metaDateOverdue : dueInfo.label.startsWith('Today') ? styles.metaDateToday : ''
-          }`}
+          className={`${styles.metaDate} ${dueInfo.isOverdue ? styles.metaDateOverdue : ''}`}
           title={`Due: ${dueInfo.label}`}
         >
           {dueText}
@@ -619,12 +617,8 @@ export const TaskCard = memo(function TaskCard({
       );
     }
 
-    // 4. Smart Status Badges (tinted status glyph + label)
+    // 4. Smart lists, as plain words (a waiting task is a pill with its name)
     for (const smartBadge of smartBadges) {
-      let glyphName: 'sun' | 'bolt' | 'box' = 'sun';
-      if (smartBadge.badgeType === 'anytime') glyphName = 'bolt';
-      else if (smartBadge.badgeType === 'someday') glyphName = 'box';
-
       segments.push(
         <span
           key={`smart-badge-${smartBadge.id}`}
@@ -648,8 +642,6 @@ export const TaskCard = memo(function TaskCard({
             }
           }}
         >
-          {/* A waiting task is a pill with its name; the others keep their glyph */}
-          {smartBadge.badgeType !== 'waiting' && <CardGlyph name={glyphName} className={styles.smartBadgeGlyph} />}
           <span className={styles.inlineSmartBadgeLabel}>{smartBadge.shortLabel ?? smartBadge.label}</span>
         </span>
       );

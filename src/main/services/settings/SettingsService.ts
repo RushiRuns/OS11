@@ -103,6 +103,7 @@ export class SettingsService {
       ambient_sound_track: 'rain',
       sidebar_show_all_tasks: false,
       sidebar_show_completed: false,
+      my_day_show_due_today: false,
     };
 
     for (const [key, value] of Object.entries(defaults)) {

@@ -117,6 +117,15 @@ export const schedulerCollisionDetection: CollisionDetection = (args) => {
   }
 
   const listContainers = filteredContainers.filter((c) => !isSidebarItem(c) && !isProjectTile(c));
+
+  // An empty or closed group has no tasks to aim at: the pointer on its row is enough
+  const onEmptyGroup = pointerWithin({
+    ...args,
+    droppableContainers: listContainers.filter((c) => c.data.current?.takesWholeRow),
+  });
+  if (onEmptyGroup.length > 0) {
+    return onEmptyGroup;
+  }
   const onPointerLine = listContainers.filter((c) => {
     const rect = c.data.current?.type === 'planned-group' ? droppableRects.get(c.id) : undefined;
     return rect && pointerCoordinates.y >= rect.top && pointerCoordinates.y <= rect.bottom;

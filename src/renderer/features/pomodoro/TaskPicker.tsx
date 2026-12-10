@@ -17,6 +17,7 @@ export interface TaskPickerProps {
 export function TaskPicker({ taskId, title, onChoose }: TaskPickerProps): React.ReactElement {
   const tasksById = useTaskStore((state) => state.tasksById);
   const loadTasks = useTaskStore((state) => state.loadTasks);
+  const showDueToday = useTaskStore((state) => state.showDueTodayInMyDay);
   const today = useToday();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -31,8 +32,8 @@ export function TaskPicker({ taskId, title, onChoose }: TaskPickerProps): React.
       .sort((a, b) => a.sort_order - b.sort_order);
     return sought
       ? unfinished.filter((t) => t.title.toLowerCase().includes(sought)).slice(0, MOST_RESULTS)
-      : unfinished.filter((t) => t.my_day_date === today);
-  }, [tasksById, sought, today]);
+      : unfinished.filter((t) => t.my_day_date === today || (showDueToday && t.due_date === today));
+  }, [tasksById, sought, today, showDueToday]);
 
   // The row after the last task is "No task"
   const choices: (string | null)[] = [...tasks.map((t) => t.id), null];
