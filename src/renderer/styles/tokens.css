@@ -278,7 +278,7 @@
 
   /* Sidebar tags. The label gives up the room that the tags keep above them for a focus ring. */
   --sidebar-label-height: 21px;
-  --sidebar-label-space-above: 6px;
+  --sidebar-label-space-above: 14px;
   --sidebar-label-tracking: 0.07em;
   --sidebar-focus-room: 3px;
   --sidebar-tag-height: 26px;
@@ -416,14 +416,15 @@
   --view-header-padding-bottom: 8px;
   --view-title-size: calc(var(--text-base) * 2);
   --view-title-leading: 36px;
-  --view-title-gap: 6px;
+  --view-title-gap: 1px;
+  --view-tabs-gap: 6px;
   --view-sub-size: calc(var(--text-base) - 1px);
   --view-sub-leading: 16px;
   --view-rule-space: 10px; /* Between the date and the line under it */
   --view-tool-width: 38px;
   --view-tool-height: 34px;
   --view-tool-radius: 8px;
-  --view-tools-drop: 0px; /* Header buttons sit level with the middle of the title block */
+  --view-tools-drop: 2px; /* Header buttons sit at the foot of the title block, near the line */
   --view-title-min-width: 220px; /* A long description wraps down to this before the buttons drop */
   --board-column-width: 244px; /* Four columns fill a 1340px window */
   --board-card-padding: 10px;

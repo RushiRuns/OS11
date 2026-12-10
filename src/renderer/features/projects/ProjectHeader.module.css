@@ -6,7 +6,7 @@
 .topRow {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-2) var(--space-4);
   padding-bottom: var(--view-rule-space);
@@ -19,8 +19,6 @@
   flex-direction: column;
   gap: var(--view-title-gap);
   min-width: 0;
-  /* A project without a description keeps its line level with the others */
-  min-height: calc(var(--view-title-leading) + var(--view-title-gap) + var(--view-sub-leading));
 }
 
 .titleRow {

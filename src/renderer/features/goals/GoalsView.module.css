@@ -24,9 +24,9 @@
 .titleArea {
   display: flex;
   flex-direction: column;
-  gap: var(--view-title-gap);
+  gap: var(--view-tabs-gap);
   /* The line stays put when the Habits tab is switched off */
-  min-height: calc(var(--view-title-leading) + var(--view-title-gap) + var(--goal-tab-height));
+  min-height: calc(var(--view-title-leading) + var(--view-tabs-gap) + var(--goal-tab-height));
 }
 
 .title {
