@@ -4,6 +4,7 @@ import type { Area, Project, Task, Tag } from '@shared/types/index.js';
 import type { ParsedQuickAddResult } from '@shared/types/nlp.js';
 import type { SearchResult } from '@shared/types/search.js';
 import { isInMyDay } from '../lists/my-day.js';
+import { isWaitingForRepeatTime } from '@shared/utils/repeat-time.js';
 
 /** What the quick bar needs to know, read each time it is opened. */
 export interface QuickBarData {
@@ -169,7 +170,7 @@ function lists(data: QuickBarData): ListEntry[] {
   const count = (test: (task: Task) => boolean) => active.filter(test).length;
 
   return [
-    ...smart('smart_my_day', 'My Day', count((t) => isInMyDay(t, today, data.showDueToday)), 'my_day'),
+    ...smart('smart_my_day', 'My Day', count((t) => isInMyDay(t, today, data.showDueToday) && !isWaitingForRepeatTime(t)), 'my_day'),
     ...smart(
       'list_inbox',
       'Inbox',

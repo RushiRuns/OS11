@@ -34,6 +34,7 @@ import { isInMyDay } from '../lists/my-day.js';
 import { SMART_LISTS } from '@shared/constants/index.js';
 import { useUndoRedoStore } from '../../hooks/useUndoRedo.js';
 import styles from './Sidebar.module.css';
+import { isHiddenUntilTime, shownTasks } from '@shared/utils/repeat-time.js';
 
 const KNOWN_ICON_MAP: Record<string, string> = {
   Layers: '⚡',
@@ -503,7 +504,8 @@ export function Sidebar(): React.ReactElement {
   const getTaskCount = useCallback(
     (listId: string): number => {
       const today = toISODateOnly();
-      const tasks = Object.values(tasksById).filter((t) => t.is_trashed === 0);
+      const listed = listId === 'smart_planned' ? Object.values(tasksById) : shownTasks(tasksById);
+      const tasks = listed.filter((t) => t.is_trashed === 0);
 
       switch (listId) {
         case 'list_inbox':
@@ -548,7 +550,7 @@ export function Sidebar(): React.ReactElement {
   const getAreaLooseTaskCount = useCallback(
     (areaId: string): number => {
       let count = 0;
-      for (const task of Object.values(tasksById)) {
+      for (const task of shownTasks(tasksById)) {
         if (
           task &&
           task.area_id === areaId &&
@@ -572,7 +574,7 @@ export function Sidebar(): React.ReactElement {
       for (const [taskId, tagIds] of Object.entries(taskTags)) {
         if (tagIds.includes(tagId)) {
           const task = tasksById[taskId];
-          if (task && task.is_trashed === 0 && task.is_completed === 0) {
+          if (task && task.is_trashed === 0 && task.is_completed === 0 && !isHiddenUntilTime(task, tasksById)) {
             count++;
           }
         }
@@ -624,7 +626,7 @@ export function Sidebar(): React.ReactElement {
   const getProjectTaskCount = useCallback(
     (projectId: string) => {
       let count = 0;
-      for (const task of Object.values(tasksById)) {
+      for (const task of shownTasks(tasksById)) {
         if (task && task.project_id === projectId && task.is_trashed === 0 && task.is_completed === 0) {
           count++;
         }

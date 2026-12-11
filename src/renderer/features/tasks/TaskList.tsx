@@ -25,6 +25,7 @@ import { useTagStore } from '../../stores/tagStore.js';
 import { useSelectionStore } from '../../stores/selectionStore.js';
 import { useViewGroupStore } from '../../stores/viewGroupStore.js';
 import { useCustomGroupStore } from '../../stores/customGroupStore.js';
+import { useCollapsedTasksStore } from '../../stores/collapsedTasksStore.js';
 import { useGroupedTasks, resolveGroupDropMutation, emptyTimeText } from '../../hooks/useGroupedTasks.js';
 import { TaskCard } from './TaskCard.js';
 import { TaskListHeader } from './TaskListHeader.js';
@@ -49,6 +50,7 @@ import type { Task } from '@shared/types/task.js';
 import styles from './TaskList.module.css';
 import { useToday } from '../../hooks/useToday.js';
 import { RollingCount } from './RollingCount.js';
+import { shownTasks } from '@shared/utils/repeat-time.js';
 
 /** The line under the title of a list that has one */
 const LIST_SUBTITLES: Record<string, string> = {
@@ -577,19 +579,8 @@ export function TaskList({
   );
 
   const tasksById = useTaskStore((state) => state.tasksById);
-  const [collapsedParentIds, setCollapsedParentIds] = useState<Set<string>>(new Set());
-
-  const toggleParentExpand = useCallback((parentId: string) => {
-    setCollapsedParentIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(parentId)) {
-        next.delete(parentId);
-      } else {
-        next.add(parentId);
-      }
-      return next;
-    });
-  }, []);
+  const collapsedParentIds = useCollapsedTasksStore((state) => state.collapsedIds);
+  const toggleParentExpand = useCollapsedTasksStore((state) => state.toggle);
 
   useEffect(() => {
     loadTasks();
@@ -599,7 +590,12 @@ export function TaskList({
   const activeTasks = useTaskStore(
     useCallback(
       (state) => {
-        const tasks = Object.values(state.tasksById).filter((t) => t.is_trashed === 0);
+        // Planned and Completed show everything; the other lists wait for a repeating task's time
+        const listed =
+          activeListId === 'smart_planned' || activeListId === 'smart_completed'
+            ? Object.values(state.tasksById)
+            : shownTasks(state.tasksById);
+        const tasks = listed.filter((t) => t.is_trashed === 0);
         const today = toISODateOnly(new Date());
         switch (activeListId) {
           case 'smart_my_day':
@@ -750,7 +746,8 @@ export function TaskList({
     }
 
     const childrenByParentId = new Map<string, Task[]>();
-    for (const t of Object.values(tasksById)) {
+    const shown = shownTasks(tasksById);
+    for (const t of shown) {
       if (t.is_trashed === 0 && t.is_completed === 0 && t.parent_task_id) {
         const list = childrenByParentId.get(t.parent_task_id) || [];
         list.push(t);
@@ -763,7 +760,7 @@ export function TaskList({
     }
 
     const subtaskStats = new Map<string, { completed: number; total: number }>();
-    for (const t of Object.values(tasksById)) {
+    for (const t of shown) {
       if (t.is_trashed === 0 && t.parent_task_id) {
         const stats = subtaskStats.get(t.parent_task_id) || { completed: 0, total: 0 };
         stats.total += 1;

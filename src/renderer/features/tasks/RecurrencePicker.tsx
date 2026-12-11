@@ -4,6 +4,10 @@ import {
   buildCustomRRule,
   type BuildCustomRRuleOptions,
 } from '../../../shared/utils/recurrence.js';
+import { Dialog } from '../../components/primitives/Dialog/Dialog.js';
+import { TimeField } from '../../components/TimeField/TimeField.js';
+import { formatTime } from '../../components/TimeField/timeText.js';
+import { SettingSwitch } from '../settings/SettingSwitch.js';
 import styles from './RecurrencePicker.module.css';
 
 export interface RecurrencePickerProps {
@@ -11,7 +15,9 @@ export interface RecurrencePickerProps {
   onClose: () => void;
   currentRule?: string | null;
   currentBasis?: 'fixed' | 'after_completion' | null;
-  onSave: (rule: string | null, basis: 'fixed' | 'after_completion' | null) => void;
+  /** "HH:MM", when the task has a time */
+  currentTime?: string | null;
+  onSave: (rule: string | null, basis: 'fixed' | 'after_completion' | null, time: string | null) => void;
   onSkipOccurrence?: () => void;
 }
 
@@ -24,25 +30,37 @@ const PRESETS = [
 ];
 
 const DAYS_OF_WEEK = [
-  { key: 'MO', label: 'M' },
-  { key: 'TU', label: 'T' },
-  { key: 'WE', label: 'W' },
-  { key: 'TH', label: 'Th' },
-  { key: 'FR', label: 'F' },
-  { key: 'SA', label: 'Sa' },
-  { key: 'SU', label: 'Su' },
+  { key: 'MO', label: 'M', name: 'Monday' },
+  { key: 'TU', label: 'T', name: 'Tuesday' },
+  { key: 'WE', label: 'W', name: 'Wednesday' },
+  { key: 'TH', label: 'T', name: 'Thursday' },
+  { key: 'FR', label: 'F', name: 'Friday' },
+  { key: 'SA', label: 'S', name: 'Saturday' },
+  { key: 'SU', label: 'S', name: 'Sunday' },
 ];
+
+const UNITS: { value: BuildCustomRRuleOptions['frequency']; one: string; many: string }[] = [
+  { value: 'DAILY', one: 'day', many: 'days' },
+  { value: 'WEEKLY', one: 'week', many: 'weeks' },
+  { value: 'MONTHLY', one: 'month', many: 'months' },
+  { value: 'YEARLY', one: 'year', many: 'years' },
+];
+
+/** The phone writes rules without the "RRULE:" in front */
+const bare = (rule: string) => rule.replace(/^RRULE:/, '');
 
 export function RecurrencePicker({
   isOpen,
   onClose,
   currentRule,
   currentBasis,
+  currentTime,
   onSave,
   onSkipOccurrence,
 }: RecurrencePickerProps): React.ReactElement | null {
-  const [selectedRule, setSelectedRule] = useState<string | null>(currentRule ?? null);
+  const [selectedRule, setSelectedRule] = useState<string>(currentRule ?? PRESETS[0].rule);
   const [isAfterCompletion, setIsAfterCompletion] = useState<boolean>(currentBasis === 'after_completion');
+  const [time, setTime] = useState<string | null>(currentTime ?? null);
 
   // Custom builder state
   const [isCustomMode, setIsCustomMode] = useState<boolean>(false);
@@ -52,11 +70,12 @@ export function RecurrencePicker({
 
   useEffect(() => {
     if (isOpen) {
-      setSelectedRule(currentRule ?? null);
+      setSelectedRule(currentRule ?? PRESETS[0].rule);
       setIsAfterCompletion(currentBasis === 'after_completion');
+      setTime(currentTime ?? null);
       setIsCustomMode(false);
     }
-  }, [isOpen, currentRule, currentBasis]);
+  }, [isOpen, currentRule, currentBasis, currentTime]);
 
   // Compute live custom rule if in custom mode
   const activeCustomRule = useMemo(() => {
@@ -68,11 +87,13 @@ export function RecurrencePicker({
   }, [freq, interval, selectedDays]);
 
   const effectiveRule = isCustomMode ? activeCustomRule : selectedRule;
+  const isPreset = PRESETS.some((p) => bare(p.rule) === bare(selectedRule));
 
-  const humanPreview = useMemo(() => {
-    if (!effectiveRule) return 'Does not repeat';
-    return humanReadableRRule(effectiveRule);
-  }, [effectiveRule]);
+  const summary = useMemo(() => {
+    const text = humanReadableRRule(effectiveRule);
+    const sentence = text.charAt(0).toUpperCase() + text.slice(1);
+    return time ? `${sentence} at ${formatTime(time)}` : sentence;
+  }, [effectiveRule, time]);
 
   if (!isOpen) return null;
 
@@ -82,162 +103,163 @@ export function RecurrencePicker({
     );
   };
 
-  const handleApplyPreset = (rule: string) => {
-    setSelectedRule(rule);
-    setIsCustomMode(false);
-  };
-
   const handleSave = () => {
-    const basis = isAfterCompletion ? 'after_completion' : 'fixed';
-    onSave(effectiveRule, effectiveRule ? basis : null);
+    onSave(effectiveRule, isAfterCompletion ? 'after_completion' : 'fixed', time);
     onClose();
   };
 
   const handleRemove = () => {
-    onSave(null, null);
+    onSave(null, null, null);
     onClose();
   };
 
   return (
-    <div className={styles.overlay} onClick={onClose} role="dialog" aria-modal="true">
-      <div className={styles.container} onClick={(e) => e.stopPropagation()}>
-        {/* Header */}
-        <div className={styles.header}>
-          <h2 className={styles.title}>Repeat Task</h2>
-          <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="Close">
-            ✕
-          </button>
-        </div>
+    <Dialog open onOpenChange={(open) => !open && onClose()} title="Repeat" className={styles.window} bare>
+      <div className={styles.head}>
+        <span className={styles.title} aria-hidden="true">
+          Repeat
+        </span>
+        <span className={styles.summary} aria-live="polite">
+          {summary}
+        </span>
+      </div>
 
-        {/* Presets */}
-        <div className={styles.presetGrid}>
-          {PRESETS.map((p) => {
-            const isActive = !isCustomMode && selectedRule === p.rule;
-            return (
-              <button
-                key={p.label}
-                type="button"
-                className={`${styles.presetBtn} ${isActive ? styles.presetBtnActive : ''}`}
-                onClick={() => handleApplyPreset(p.rule)}
-              >
-                {p.label}
-              </button>
-            );
-          })}
+      <div className={styles.body}>
+        <div className={styles.presets} role="group" aria-label="How often">
+          {PRESETS.map((p) => (
+            <button
+              key={p.label}
+              type="button"
+              className={styles.choice}
+              aria-pressed={!isCustomMode && bare(selectedRule) === bare(p.rule)}
+              onClick={() => {
+                setSelectedRule(p.rule);
+                setIsCustomMode(false);
+              }}
+            >
+              {p.label}
+            </button>
+          ))}
           <button
             type="button"
-            className={`${styles.presetBtn} ${isCustomMode ? styles.presetBtnActive : ''}`}
+            className={styles.choice}
+            aria-pressed={isCustomMode || !isPreset}
             onClick={() => setIsCustomMode(true)}
           >
-            Custom...
+            Custom
           </button>
         </div>
 
-        {/* Custom Builder */}
         {isCustomMode && (
-          <div className={styles.customSection}>
-            <div className={styles.customRow}>
-              <span className={styles.customLabel}>Every</span>
+          <div className={styles.custom}>
+            <div className={styles.every}>
+              <span>Every</span>
               <input
                 type="number"
                 min="1"
                 max="99"
-                className={styles.numberInput}
+                className={styles.input}
+                aria-label="How many"
                 value={interval}
                 onChange={(e) => setInterval(Math.max(1, parseInt(e.target.value, 10) || 1))}
               />
               <select
-                className={styles.selectInput}
+                className={styles.select}
+                aria-label="Days, weeks, months or years"
                 value={freq}
                 onChange={(e) => setFreq(e.target.value as BuildCustomRRuleOptions['frequency'])}
               >
-                <option value="DAILY">Day(s)</option>
-                <option value="WEEKLY">Week(s)</option>
-                <option value="MONTHLY">Month(s)</option>
-                <option value="YEARLY">Year(s)</option>
+                {UNITS.map((unit) => (
+                  <option key={unit.value} value={unit.value}>
+                    {interval === 1 ? unit.one : unit.many}
+                  </option>
+                ))}
               </select>
             </div>
 
             {freq === 'WEEKLY' && (
-              <div className={styles.dayButtonGroup}>
-                {DAYS_OF_WEEK.map((d) => {
-                  const isDaySelected = selectedDays.includes(d.key);
-                  return (
-                    <button
-                      key={d.key}
-                      type="button"
-                      className={`${styles.dayBtn} ${isDaySelected ? styles.dayBtnActive : ''}`}
-                      onClick={() => handleDayToggle(d.key)}
-                    >
-                      {d.label}
-                    </button>
-                  );
-                })}
+              <div className={styles.days}>
+                {DAYS_OF_WEEK.map((d) => (
+                  <button
+                    key={d.key}
+                    type="button"
+                    className={styles.day}
+                    aria-label={d.name}
+                    aria-pressed={selectedDays.includes(d.key)}
+                    onClick={() => handleDayToggle(d.key)}
+                  >
+                    {d.label}
+                  </button>
+                ))}
               </div>
             )}
           </div>
         )}
 
-        {/* After Completion Toggle */}
-        <div className={styles.basisToggle}>
-          <div className={styles.basisInfo}>
-            <span className={styles.basisTitle}>Repeat after completion</span>
-            <span className={styles.basisDesc}>
-              {isAfterCompletion
-                ? 'Next instance schedules from today when completed'
-                : 'Next instance follows strict fixed calendar dates'}
+        <div className={styles.row}>
+          <div className={styles.rowText}>
+            <span className={styles.rowTitle}>Time</span>
+            <span className={styles.rowHint}>
+              {time
+                ? 'The task stays hidden until then, and you get a reminder.'
+                : 'Add a time to hide the task until then and get a reminder.'}
             </span>
           </div>
-          <label className={styles.switch}>
-            <input
-              type="checkbox"
-              checked={isAfterCompletion}
-              onChange={(e) => setIsAfterCompletion(e.target.checked)}
-            />
-            <span className={styles.slider} />
-          </label>
+          {time && (
+            <button type="button" className={styles.quietButton} onClick={() => setTime(null)}>
+              Clear
+            </button>
+          )}
+          <div className={styles.timeBox}>
+            <TimeField value={time} label="Repeat time" placeholder="Add time" modal onChange={setTime} />
+          </div>
         </div>
 
-        {/* Live Preview */}
-        <div className={styles.previewBox}>
-          Schedule: <span className={styles.previewHighlight}>{humanPreview}</span>
-          {effectiveRule && isAfterCompletion && <span> (calculated after completion)</span>}
-        </div>
-
-        {/* Action Controls */}
-        <div className={styles.actions}>
-          <div className={styles.leftActions}>
-            {selectedRule && (
-              <button type="button" className={`${styles.btn} ${styles.btnDanger}`} onClick={handleRemove}>
-                Remove
-              </button>
-            )}
-            {currentRule && onSkipOccurrence && (
-              <button
-                type="button"
-                className={`${styles.btn} ${styles.btnWarning}`}
-                onClick={() => {
-                  onSkipOccurrence();
-                  onClose();
-                }}
-                title="Complete task now without generating next recurring instance"
-              >
-                Skip occurrence
-              </button>
-            )}
+        <div className={styles.row}>
+          <div className={styles.rowText}>
+            <span className={styles.rowTitle}>Repeat after completion</span>
+            <span className={styles.rowHint}>
+              {isAfterCompletion
+                ? 'The next date counts from the day you finish it.'
+                : 'The next date follows the calendar.'}
+            </span>
           </div>
-
-          <div className={styles.rightActions}>
-            <button type="button" className={`${styles.btn} ${styles.btnSecondary}`} onClick={onClose}>
-              Cancel
-            </button>
-            <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} onClick={handleSave}>
-              Save
-            </button>
-          </div>
+          <SettingSwitch
+            label="Repeat after completion"
+            checked={isAfterCompletion}
+            onToggle={() => setIsAfterCompletion((on) => !on)}
+          />
         </div>
       </div>
-    </div>
+
+      <div className={styles.footer}>
+        {currentRule && (
+          <button type="button" className={styles.dangerButton} onClick={handleRemove}>
+            Stop repeating
+          </button>
+        )}
+        {currentRule && onSkipOccurrence && (
+          <button
+            type="button"
+            className={styles.quietButton}
+            onClick={() => {
+              onSkipOccurrence();
+              onClose();
+            }}
+            title="Complete task now without generating next recurring instance"
+          >
+            Skip occurrence
+          </button>
+        )}
+        <span className={styles.spacer} />
+        <button type="button" className={styles.cancelButton} onClick={onClose}>
+          Cancel
+        </button>
+        <button type="button" className={styles.saveButton} onClick={handleSave}>
+          Save
+        </button>
+      </div>
+    </Dialog>
   );
 }
 

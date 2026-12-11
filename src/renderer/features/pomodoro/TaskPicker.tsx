@@ -5,6 +5,8 @@ import { useToday } from '../../hooks/useToday.js';
 import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
 import { Tomato } from './Tomato.js';
 import styles from './PomodoroView.module.css';
+import { shownTasks } from '@shared/utils/repeat-time.js';
+import { isInMyDay } from '../lists/my-day.js';
 
 const MOST_RESULTS = 50;
 
@@ -27,12 +29,12 @@ export function TaskPicker({ taskId, title, onChoose }: TaskPickerProps): React.
 
   // My Day until something is typed, then every unfinished task
   const tasks = useMemo(() => {
-    const unfinished = Object.values(tasksById)
+    const unfinished = shownTasks(tasksById)
       .filter((t) => !t.completed_at && !t.is_trashed)
       .sort((a, b) => a.sort_order - b.sort_order);
     return sought
       ? unfinished.filter((t) => t.title.toLowerCase().includes(sought)).slice(0, MOST_RESULTS)
-      : unfinished.filter((t) => t.my_day_date === today || (showDueToday && t.due_date === today));
+      : unfinished.filter((t) => t.my_day_date === today || isInMyDay(t, today, showDueToday));
   }, [tasksById, sought, today, showDueToday]);
 
   // The row after the last task is "No task"

@@ -153,6 +153,17 @@ export class TaskRepository extends BaseRepository {
     };
   }
 
+  /** Open repeating tasks that have a day and a time */
+  public getTimedRepeats(): Task[] {
+    return this.db
+      .prepare(
+        `SELECT * FROM tasks
+         WHERE recurrence_rule IS NOT NULL AND due_date IS NOT NULL AND due_time IS NOT NULL
+           AND is_completed = 0 AND is_trashed = 0`
+      )
+      .all() as Task[];
+  }
+
   public getDueFollowUps(today: string): Task[] {
     if (!this.hasGtdCols()) {
       return [];

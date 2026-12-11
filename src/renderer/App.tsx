@@ -109,6 +109,8 @@ import {
 } from './utils/theme.js';
 
 import layoutStyles from './styles/layout.module.css';
+import { isInMyDay } from './features/lists/my-day.js';
+import { watchRepeatTimes } from './services/repeat-reveal.js';
 
 function ViewSkeleton(): React.ReactElement {
   return (
@@ -172,7 +174,8 @@ function resolveGridPlacement(
   const desiredStart = snapToGrid(yToMinutes(activeTop - gridTop, HOUR_HEIGHT));
   const duration = isTimeBlock ? (task.scheduled_duration_min ?? 30) : defaultDuration(task);
   const today = toISODate(new Date());
-  const isDueToday = useTaskStore.getState().showDueTodayInMyDay && task.due_date === today;
+  const isDueToday =
+    task.due_date === today && isInMyDay(task, today, useTaskStore.getState().showDueTodayInMyDay);
   const day = isDueToday ? today : (task.my_day_date ?? today);
   const others: BlockInterval[] = Object.values(useTaskStore.getState().tasksById)
     .filter(
@@ -231,6 +234,9 @@ export function App(): React.ReactElement {
       closeDetail();
     }
   };
+
+  // Repeating tasks with a time appear in the lists when it comes
+  useEffect(() => watchRepeatTimes(), []);
 
   // Auto-close detail sidebar if task is deleted or trashed
   useEffect(() => {

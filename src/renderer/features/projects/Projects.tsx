@@ -18,6 +18,7 @@ import type { Task } from '@shared/types/index.js';
 import { useViewSearch } from '../../hooks/useViewSearch.js';
 import { ViewSearchContext } from '../search/ViewSearchContext.js';
 import styles from './Projects.module.css';
+import { isHiddenUntilTime } from '@shared/utils/repeat-time.js';
 
 export function Projects(): React.ReactElement {
   const shouldReduceMotion = useReducedMotion();
@@ -119,6 +120,12 @@ export function Projects(): React.ReactElement {
     );
   }, [tasksById, currentProject]);
 
+  // The list, board and table wait for a repeating task's time; the timeline and calendar show it on its day
+  const shownProjectTasks = useMemo(
+    () => projectTasks.filter((t) => !isHiddenUntilTime(t, tasksById)),
+    [projectTasks, tasksById]
+  );
+
   const handleOpenTaskDetail = useCallback(
     (taskId: string) => {
       openDetail(taskId);
@@ -202,7 +209,7 @@ export function Projects(): React.ReactElement {
                     milestones={projectMilestones}
                     onOpenMilestones={() => setIsMilestonesModalOpen(true)}
                     sections={projectSections}
-                    tasks={projectTasks}
+                    tasks={shownProjectTasks}
                     onSelectTask={handleSelectTask}
                     selectedTaskId={selectedTaskId}
                   />
@@ -212,7 +219,7 @@ export function Projects(): React.ReactElement {
                   <ProjectBoardView
                     project={currentProject}
                     sections={projectSections}
-                    tasks={projectTasks}
+                    tasks={shownProjectTasks}
                     onSelectTask={handleSelectTask}
                     selectedTaskId={selectedTaskId}
                   />
@@ -241,7 +248,7 @@ export function Projects(): React.ReactElement {
                   <ProjectTableView
                     project={currentProject}
                     sections={projectSections}
-                    tasks={projectTasks}
+                    tasks={shownProjectTasks}
                     onSelectTask={handleSelectTask}
                     selectedTaskId={selectedTaskId}
                   />

@@ -6,6 +6,7 @@ import { ModuleRepository } from './repositories/ModuleRepository.js';
 import { IdentityRepository } from './repositories/IdentityRepository.js';
 import { workerManager } from './services/worker-manager.js';
 import { ReminderService } from './services/reminder/ReminderService.js';
+import { RepeatAlertService } from './services/reminder/RepeatAlertService.js';
 import { TaskHistoryRepository } from './repositories/TaskHistoryRepository.js';
 import { BackupService } from './services/backup/BackupService.js';
 import { TaskSchedulingService } from './services/task/TaskSchedulingService.js';
@@ -57,6 +58,7 @@ export async function runStartupSequence(): Promise<StartupPayload> {
   reminderServiceInstance = new ReminderService();
   reminderServiceInstance.processOverdueAtStartup();
   reminderServiceInstance.startPeriodicFollowUpCheck();
+  new RepeatAlertService().start();
 
   // Background maintenance tasks (purge old history > 30 days & daily auto-backup)
   setTimeout(async () => {

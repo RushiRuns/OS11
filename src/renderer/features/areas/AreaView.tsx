@@ -12,6 +12,7 @@ import { useArea, useAreaStore } from '../../stores/areaStore.js';
 import { useProjectStore } from '../../stores/projectStore.js';
 import { useTaskStore, useTasksByArea } from '../../stores/taskStore.js';
 import { useAppStore } from '../../stores/app-store.js';
+import { useCollapsedTasksStore } from '../../stores/collapsedTasksStore.js';
 import { TaskCard } from '../tasks/TaskCard.js';
 import { TaskContextMenu, type TaskContextMenuPosition } from '../tasks/TaskContextMenu.js';
 import { InlineTaskCreator } from '../tasks/InlineTaskCreator.js';
@@ -37,6 +38,7 @@ import {
 } from '../tasks/TaskList.js';
 import styles from './AreaView.module.css';
 import { RollingCount } from '../tasks/RollingCount.js';
+import { shownTasks } from '@shared/utils/repeat-time.js';
 
 export interface AreaViewProps {
   areaId: string;
@@ -159,25 +161,14 @@ export function AreaView({
   const [focusedTaskId, setFocusedTaskId] = useState<string | null>(null);
   const [contextMenuTask, setContextMenuTask] = useState<Task | null>(null);
   const [contextMenuPos, setContextMenuPos] = useState<TaskContextMenuPosition | null>(null);
-  const [collapsedParentIds, setCollapsedParentIds] = useState<Set<string>>(new Set());
+  const collapsedParentIds = useCollapsedTasksStore((state) => state.collapsedIds);
+  const handleToggleExpand = useCollapsedTasksStore((state) => state.toggle);
   const tasksSectionRef = useRef<HTMLDivElement>(null);
   const [dropIndicator, setDropIndicator] = useState<{
     top: number;
     left: number;
     width: number;
   } | null>(null);
-
-  const handleToggleExpand = useCallback((taskId: string) => {
-    setCollapsedParentIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(taskId)) {
-        next.delete(taskId);
-      } else {
-        next.add(taskId);
-      }
-      return next;
-    });
-  }, []);
 
   const activeLooseTasks = useMemo(() => {
     return looseTasks.filter((t) => (t.is_completed === 0 || isLingering(t.id)) && t.is_trashed === 0);
@@ -192,7 +183,7 @@ export function AreaView({
   // Subtask hierarchy indexing
   const childrenByParentId = useMemo(() => {
     const map = new Map<string, Task[]>();
-    for (const t of Object.values(tasksById)) {
+    for (const t of shownTasks(tasksById)) {
       if (t.is_trashed === 0 && t.parent_task_id) {
         const list = map.get(t.parent_task_id) || [];
         list.push(t);
@@ -207,7 +198,7 @@ export function AreaView({
 
   const subtaskStats = useMemo(() => {
     const stats = new Map<string, { completed: number; total: number }>();
-    for (const t of Object.values(tasksById)) {
+    for (const t of shownTasks(tasksById)) {
       if (t.is_trashed === 0 && t.parent_task_id) {
         const s = stats.get(t.parent_task_id) || { completed: 0, total: 0 };
         s.total += 1;
@@ -396,7 +387,7 @@ export function AreaView({
 
   // What each project tile says: how many tasks are open, how far it is, and what comes next
   const projectStats = useMemo(() => {
-    const allTasks = Object.values(tasksById).filter((t) => t.is_trashed === 0);
+    const allTasks = shownTasks(tasksById).filter((t) => t.is_trashed === 0);
     const stats: Record<string, { open: number; percentage: number; nextTitle?: string }> = {};
 
     for (const p of projects) {

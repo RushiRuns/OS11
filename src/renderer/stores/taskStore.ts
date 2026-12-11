@@ -10,6 +10,7 @@ import { useUndoRedoStore } from '../hooks/useUndoRedo.js';
 import { localDateKey } from '@shared/utils/okr.js';
 import { toISODateOnly } from '@shared/utils/date.js';
 import { isInMyDay } from '../features/lists/my-day.js';
+import { shownTasks } from '@shared/utils/repeat-time.js';
 
 function maybeCheckInLinkedHabit(taskId: string) {
   try {
@@ -1138,7 +1139,7 @@ export function useTask(id: string): Task | undefined {
 
 export function useTasksByList(listId: string): Task[] {
   return useTaskStore((state) => {
-    const tasks = Object.values(state.tasksById);
+    const tasks = shownTasks(state.tasksById);
     if (listId === 'list_inbox') {
       return tasks
         .filter(
@@ -1177,7 +1178,7 @@ export function useTasksByList(listId: string): Task[] {
 
 export function useTasksByArea(areaId: string): Task[] {
   return useTaskStore((state) => {
-    const tasks = Object.values(state.tasksById);
+    const tasks = shownTasks(state.tasksById);
     return tasks
       .filter((t) => t.area_id === areaId && !t.project_id && t.is_trashed === 0 && t.parent_task_id === null)
       .sort((a, b) => a.sort_order - b.sort_order);
@@ -1186,7 +1187,7 @@ export function useTasksByArea(areaId: string): Task[] {
 
 export function useInboxTasks(): Task[] {
   return useTaskStore((state) => {
-    const tasks = Object.values(state.tasksById);
+    const tasks = shownTasks(state.tasksById);
     return tasks
       .filter(
         (t) =>
@@ -1205,7 +1206,7 @@ export function useInboxTasks(): Task[] {
 
 export function useAnytimeTasks(): Task[] {
   return useTaskStore((state) => {
-    return Object.values(state.tasksById)
+    return shownTasks(state.tasksById)
       .filter((t) => t.bucket === 'anytime' && t.is_completed === 0 && t.is_trashed === 0)
       .sort((a, b) => a.sort_order - b.sort_order);
   });
@@ -1213,7 +1214,7 @@ export function useAnytimeTasks(): Task[] {
 
 export function useSomedayTasks(): Task[] {
   return useTaskStore((state) => {
-    return Object.values(state.tasksById)
+    return shownTasks(state.tasksById)
       .filter((t) => t.bucket === 'someday' && t.is_completed === 0 && t.is_trashed === 0)
       .sort((a, b) => a.sort_order - b.sort_order);
   });
@@ -1221,7 +1222,7 @@ export function useSomedayTasks(): Task[] {
 
 export function useWaitingForTasks(): Task[] {
   return useTaskStore((state) => {
-    return Object.values(state.tasksById)
+    return shownTasks(state.tasksById)
       .filter((t) => t.waiting_since !== null && t.is_completed === 0 && t.is_trashed === 0)
       .sort((a, b) => a.sort_order - b.sort_order);
   });
@@ -1230,7 +1231,7 @@ export function useWaitingForTasks(): Task[] {
 export function useMyDay(): Task[] {
   return useTaskStore((state) => {
     const today = toISODateOnly();
-    return Object.values(state.tasksById)
+    return shownTasks(state.tasksById)
       .filter((t) => isInMyDay(t, today, state.showDueTodayInMyDay) && t.is_trashed === 0)
       .sort((a, b) => a.sort_order - b.sort_order);
   });
@@ -1238,7 +1239,7 @@ export function useMyDay(): Task[] {
 
 export function useImportant(): Task[] {
   return useTaskStore((state) => {
-    return Object.values(state.tasksById)
+    return shownTasks(state.tasksById)
       .filter((t) => t.is_starred === 1 && t.is_trashed === 0)
       .sort((a, b) => a.sort_order - b.sort_order);
   });
@@ -1319,7 +1320,7 @@ export function useCompletedTasks(containerId?: string): Task[] {
 
 export function useAllActiveTasks(): Task[] {
   return useTaskStore((state) => {
-    return Object.values(state.tasksById)
+    return shownTasks(state.tasksById)
       .filter((t) => t.is_trashed === 0 && t.parent_task_id === null)
       .sort((a, b) => a.sort_order - b.sort_order);
   });
@@ -1366,7 +1367,7 @@ const isUnplaced = (t: Task, today: string, showDueToday: boolean): boolean =>
 export function useUnplacedTasks(): Task[] {
   return useTaskStore((state) => {
     const today = toISODateOnly();
-    return Object.values(state.tasksById)
+    return shownTasks(state.tasksById)
       .filter((t) => isUnplaced(t, today, state.showDueTodayInMyDay))
       .sort((a, b) => a.sort_order - b.sort_order);
   });
@@ -1375,7 +1376,7 @@ export function useUnplacedTasks(): Task[] {
 export function useUnplacedCount(): number {
   return useTaskStore((state) => {
     const today = toISODateOnly();
-    return Object.values(state.tasksById).filter((t) => isUnplaced(t, today, state.showDueTodayInMyDay))
+    return shownTasks(state.tasksById).filter((t) => isUnplaced(t, today, state.showDueTodayInMyDay))
       .length;
   });
 }

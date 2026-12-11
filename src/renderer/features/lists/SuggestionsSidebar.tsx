@@ -12,6 +12,7 @@ import { useViewGroupStore } from '../../stores/viewGroupStore.js';
 import { resolveContainerBadge } from '../tasks/task-badges.js';
 import { formatDueLabel } from '../tasks/due-label.js';
 import { CardGlyph } from '../tasks/card-glyphs.js';
+import { shownTasks } from '@shared/utils/repeat-time.js';
 
 export interface SuggestionsSidebarProps {
   onClose: () => void;
@@ -80,7 +81,7 @@ export function SuggestionsSidebar({ onClose }: SuggestionsSidebarProps): React.
     const anytimeTasks: SuggestionItem[] = [];
     const somedayTasks: SuggestionItem[] = [];
 
-    for (const t of Object.values(tasksById)) {
+    for (const t of shownTasks(tasksById)) {
       if (t.is_trashed === 1 || t.is_completed === 1) continue;
       if (isInMyDay(t, todayStr, showDueTodayInMyDay)) continue;
 

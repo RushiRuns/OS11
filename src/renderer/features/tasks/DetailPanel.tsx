@@ -36,6 +36,8 @@ import { toISODateOnly } from '@shared/utils/date.js';
 import { formatDueLabel } from './due-label.js';
 import { DateField } from '../../components/DateField/DateField.js';
 import { TimeField } from '../../components/TimeField/TimeField.js';
+import { formatTime } from '../../components/TimeField/timeText.js';
+import { saveRepeat } from './saveRepeat.js';
 
 const DatePicker = React.lazy(() => import('../../components/DatePicker/DatePicker.js'));
 const KeyResultPickerPopover = React.lazy(() =>
@@ -450,6 +452,8 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
           setIsRecurrencePickerOpen(false);
           return;
         }
+        // A window above the panel has already used this press
+        if (e.defaultPrevented) return;
         onClose();
       }
     };
@@ -1188,7 +1192,12 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
               </div>
               <div className={styles.propertyValue}>
                 {currentTask.recurrence_rule ? (
-                  <span>{humanReadableRRule(currentTask.recurrence_rule)}</span>
+                  <span>
+                    {humanReadableRRule(currentTask.recurrence_rule)}
+                    {currentTask.due_time && currentTask.all_day !== 1
+                      ? ` at ${formatTime(currentTask.due_time)}`
+                      : ''}
+                  </span>
                 ) : (
                   <span className={styles.valueEmpty}>Does not repeat</span>
                 )}
@@ -1691,12 +1700,9 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
           onClose={() => setIsRecurrencePickerOpen(false)}
           currentRule={currentTask.recurrence_rule}
           currentBasis={currentTask.recurrence_basis}
-          onSave={(rule, basis) => {
-            updateTask({
-              id: currentTask.id,
-              recurrence_rule: rule,
-              recurrence_basis: basis,
-            });
+          currentTime={currentTask.all_day === 1 ? null : (currentTask.due_time?.slice(0, 5) ?? null)}
+          onSave={(rule, basis, time) => {
+            void saveRepeat(currentTask, rule, basis, time);
           }}
           onSkipOccurrence={() => {
             useTaskStore.getState().completeTask(currentTask.id, { skipRecurrence: true });

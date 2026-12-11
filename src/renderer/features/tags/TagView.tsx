@@ -22,6 +22,7 @@ import { DropdownMenu, type DropdownMenuItemConfig } from '../../components/prim
 import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
 import { TagEditModal } from './TagEditModal.js';
 import styles from './TagView.module.css';
+import { isWaitingForRepeatTime } from '@shared/utils/repeat-time.js';
 
 export interface TagViewProps {
   tagId: string;
@@ -85,7 +86,8 @@ export function TagView({
   const fetchTasksForTag = useCallback(async () => {
     try {
       const result = await ipc.invoke<Task[]>(IPC.TAGS.GET_TASKS_FOR_TAG, tagId);
-      setTasks(result || []);
+      // A repeating task with a time joins the list when that time comes
+      setTasks((result || []).filter((t) => !isWaitingForRepeatTime(t)));
     } catch (err) {
       console.error('Failed to fetch tasks for tag:', err);
     } finally {

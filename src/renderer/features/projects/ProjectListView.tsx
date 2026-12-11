@@ -21,6 +21,7 @@ import { InlineTaskCreator } from '../tasks/InlineTaskCreator.js';
 import { useTaskStore } from '../../stores/taskStore.js';
 import { useViewGroupStore } from '../../stores/viewGroupStore.js';
 import { useCustomGroupStore } from '../../stores/customGroupStore.js';
+import { useCollapsedTasksStore } from '../../stores/collapsedTasksStore.js';
 import { useTagStore } from '../../stores/tagStore.js';
 import { useGroupedTasks, resolveGroupDropMutation, emptyTimeText } from '../../hooks/useGroupedTasks.js';
 import { useCompletionLinger } from '../../hooks/useCompletionLinger.js';
@@ -38,6 +39,7 @@ import styles from './ProjectListView.module.css';
 import groups from '../tasks/Groups.module.css';
 import { GroupActions } from '../tasks/GroupActions.js';
 import { RollingCount } from '../tasks/RollingCount.js';
+import { shownTasks } from '@shared/utils/repeat-time.js';
 
 interface DroppableGroupHeaderProps {
   groupKey: string;
@@ -248,15 +250,8 @@ export function ProjectListView({
     depth: number;
   } | null>(null);
 
-  const [collapsedParentIds, setCollapsedParentIds] = useState<Set<string>>(() => new Set());
-  const toggleParentExpand = useCallback((id: string) => {
-    setCollapsedParentIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }, []);
+  const collapsedParentIds = useCollapsedTasksStore((state) => state.collapsedIds);
+  const toggleParentExpand = useCollapsedTasksStore((state) => state.toggle);
 
   const [isCompletedOpen, setIsCompletedOpen] = useState(false);
   const [focusedTaskId, setFocusedTaskId] = useState<string | null>(null);
@@ -330,7 +325,8 @@ export function ProjectListView({
     }
 
     const childrenByParentId = new Map<string, Task[]>();
-    for (const t of Object.values(tasksById)) {
+    const shown = shownTasks(tasksById);
+    for (const t of shown) {
       if (t.is_trashed === 0 && t.is_completed === 0 && t.parent_task_id) {
         const list = childrenByParentId.get(t.parent_task_id) || [];
         list.push(t);
@@ -342,7 +338,7 @@ export function ProjectListView({
     }
 
     const subtaskStats = new Map<string, { completed: number; total: number }>();
-    for (const t of Object.values(tasksById)) {
+    for (const t of shown) {
       if (t.is_trashed === 0 && t.parent_task_id) {
         const stats = subtaskStats.get(t.parent_task_id) || { completed: 0, total: 0 };
         stats.total += 1;

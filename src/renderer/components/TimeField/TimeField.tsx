@@ -6,24 +6,29 @@ import { formatTime } from './timeText.js';
 import styles from './TimeField.module.css';
 
 interface TimeFieldProps {
-  /** "HH:MM" */
-  value: string;
+  /** "HH:MM", or null for no time yet */
+  value: string | null;
   label: string;
+  /** Shown while there is no time */
+  placeholder?: string;
+  /** Needed inside a dialog, or the list of times cannot be scrolled */
+  modal?: boolean;
   onChange: (time: string) => void;
 }
 
-export function TimeField({ value, label, onChange }: TimeFieldProps): React.ReactElement {
+export function TimeField({ value, label, placeholder, modal, onChange }: TimeFieldProps): React.ReactElement {
+  const shown = value ? formatTime(value) : (placeholder ?? '');
   const [open, setOpen] = useState(false);
 
   return (
-    <RadixPopover.Root open={open} onOpenChange={setOpen}>
+    <RadixPopover.Root open={open} onOpenChange={setOpen} modal={modal}>
       <RadixPopover.Trigger asChild>
-        <button type="button" className={styles.box} aria-label={`${label}: ${formatTime(value)}`}>
+        <button type="button" className={styles.box} aria-label={`${label}: ${shown}`}>
           <svg className={styles.icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="10" />
             <polyline points="12 6 12 12 16 14" />
           </svg>
-          <span>{formatTime(value)}</span>
+          <span className={value ? undefined : styles.empty}>{shown}</span>
         </button>
       </RadixPopover.Trigger>
       <RadixPopover.Portal container={getRadixPortalContainer()}>

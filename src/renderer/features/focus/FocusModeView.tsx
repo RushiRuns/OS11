@@ -6,6 +6,7 @@ import { Checkbox } from '../../components/Checkbox/Checkbox.js';
 import { Button } from '../../components/Button/Button.js';
 import type { Task } from '@shared/types/task.js';
 import styles from './FocusModeView.module.css';
+import { shownTasks } from '@shared/utils/repeat-time.js';
 
 interface FocusModeViewProps {
   task: Task | null;
@@ -100,7 +101,7 @@ export function FocusModeView({
 
   // Fallback candidate tasks if no task is currently focused
   const candidateTasks = useMemo(() => {
-    return Object.values(tasksById)
+    return shownTasks(tasksById)
       .filter((t) => t.is_trashed === 0 && t.is_completed === 0)
       .slice(0, 5);
   }, [tasksById]);
