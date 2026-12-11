@@ -7,6 +7,7 @@ import {
 } from '../../src/shared/utils/repeat-time.js';
 import { isInMyDay } from '../../src/renderer/features/lists/my-day.js';
 import { RepeatAlertService } from '../../src/main/services/reminder/RepeatAlertService.js';
+import { skipChanges } from '../../src/renderer/features/tasks/saveRepeat.js';
 import type { Task } from '../../src/shared/types/task.js';
 
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
@@ -64,6 +65,25 @@ describe('a repeating task with a time', () => {
     expect(firstRepeatDay('RRULE:FREQ=DAILY', '19:00', noon)).toBe('2026-12-11');
     expect(firstRepeatDay('RRULE:FREQ=DAILY', '09:00', noon)).toBe('2026-12-12');
     expect(firstRepeatDay('RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', '09:00', noon)).toBe('2026-12-14');
+  });
+});
+
+describe('skipping one time', () => {
+  it('moves the task to its next day, out of My Day, and leaves it open', () => {
+    expect(skipChanges(task({ my_day_date: '2026-12-11' }))).toEqual({
+      id: 't1',
+      due_date: '2026-12-12',
+      my_day_date: null,
+    });
+  });
+
+  it('counts from the due date, whatever the repeat is based on', () => {
+    const weekly = task({ recurrence_rule: 'RRULE:FREQ=WEEKLY', recurrence_basis: 'after_completion' });
+    expect(skipChanges(weekly, new Date(2026, 11, 20))?.due_date).toBe('2026-12-18');
+  });
+
+  it('does nothing to a task that does not repeat', () => {
+    expect(skipChanges(task({ recurrence_rule: null }))).toBeNull();
   });
 });
 

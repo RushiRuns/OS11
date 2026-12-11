@@ -246,7 +246,7 @@ export function RecurrencePicker({
               onSkipOccurrence();
               onClose();
             }}
-            title="Complete task now without generating next recurring instance"
+            title="Move to the next date without completing it"
           >
             Skip occurrence
           </button>

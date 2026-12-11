@@ -1,5 +1,6 @@
 import type { Task, UpdateTaskPayload } from '@shared/types/task.js';
 import { firstRepeatDay, isWaitingForRepeatTime } from '@shared/utils/repeat-time.js';
+import { calculateNextOccurrence } from '@shared/utils/recurrence.js';
 import { toISODateOnly } from '@shared/utils/date.js';
 import { formatTime } from '../../components/TimeField/timeText.js';
 import { useTaskStore } from '../../stores/taskStore.js';
@@ -41,6 +42,50 @@ function dayWords(day: string, now: Date): string {
     day: 'numeric',
     month: 'short',
   })}`;
+}
+
+/**
+ * What to change on a repeating task to leave out this one time: it stays open and moves to the next day of its rule,
+ * the same way as on the phone. Null if the rule has no next day.
+ */
+export function skipChanges(task: Task, now = new Date()): UpdateTaskPayload | null {
+  if (!task.recurrence_rule) return null;
+  // Counted from the due date whatever the basis, because nothing was completed
+  const next = calculateNextOccurrence(task.recurrence_rule, 'fixed', task.due_date, now);
+  if (!next) return null;
+
+  // The result is noon UTC of the day, so its UTC fields name that day
+  const two = (n: number) => String(n).padStart(2, '0');
+  const day = `${next.getUTCFullYear()}-${two(next.getUTCMonth() + 1)}-${two(next.getUTCDate())}`;
+  const changes: UpdateTaskPayload = { id: task.id, due_date: day };
+  if (task.my_day_date) changes.my_day_date = null;
+  if (!task.due_date) changes.bucket = null;
+  return changes;
+}
+
+/** Skips this one time, and says when the task comes next */
+export async function skipOccurrence(task: Task): Promise<void> {
+  const now = new Date();
+  const changes = skipChanges(task, now);
+  if (!changes?.due_date) return;
+  const before: UpdateTaskPayload = {
+    id: task.id,
+    due_date: task.due_date ?? null,
+    my_day_date: task.my_day_date ?? null,
+    bucket: task.bucket ?? null,
+  };
+  await useTaskStore.getState().updateTask(changes);
+
+  useUndoRedoStore.getState().pushAction({
+    description: `Skipped. The next one is ${dayWords(changes.due_date, now)}`,
+    showToast: true,
+    undoFn: async () => {
+      await useTaskStore.getState().updateTask(before);
+    },
+    redoFn: async () => {
+      await useTaskStore.getState().updateTask(changes);
+    },
+  });
 }
 
 /** Saves the repeat, and says where the task went if it is now waiting for its time */

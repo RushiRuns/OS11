@@ -37,7 +37,7 @@ import { formatDueLabel } from './due-label.js';
 import { DateField } from '../../components/DateField/DateField.js';
 import { TimeField } from '../../components/TimeField/TimeField.js';
 import { formatTime } from '../../components/TimeField/timeText.js';
-import { saveRepeat } from './saveRepeat.js';
+import { saveRepeat, skipOccurrence } from './saveRepeat.js';
 
 const DatePicker = React.lazy(() => import('../../components/DatePicker/DatePicker.js'));
 const KeyResultPickerPopover = React.lazy(() =>
@@ -1705,7 +1705,7 @@ export function DetailPanel({ task, onClose }: DetailPanelProps): React.ReactEle
             void saveRepeat(currentTask, rule, basis, time);
           }}
           onSkipOccurrence={() => {
-            useTaskStore.getState().completeTask(currentTask.id, { skipRecurrence: true });
+            void skipOccurrence(currentTask);
           }}
         />
       )}
