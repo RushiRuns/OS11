@@ -1,0 +1,35 @@
+/**
+ * The OS11 import format, written for a person and for an AI to read.
+ * Keep it in step with `import-text-reader.ts`.
+ */
+export const IMPORT_TEXT_RULES = [
+  'Write my tasks as a list for the OS11 task app. Follow these rules exactly.',
+  '',
+  'ONE TASK PER LINE. Start every task with "- ".',
+  'SUBTASK: indent the line by two spaces under its task. One level only.',
+  '',
+  'Add details to the end of a task line. Every part is optional.',
+  '',
+  '| Detail   | Write it as                                  | Example               |',
+  '|----------|----------------------------------------------|-----------------------|',
+  '| Note     | Text between two colons                      | :ask about fees:      |',
+  '| Priority | ! then low, medium, high or critical         | !high                 |',
+  '| Tag      | # then one word (letters, digits, - or _)    | #work  #deep-work     |',
+  '| Due date | @today, @tomorrow, @monday ... @sunday,      | @friday  @2026-12-20  |',
+  '|          | or @ then a date as YYYY-MM-DD               |                       |',
+  '',
+  'A weekday means the next one coming, never today. Use @today for today.',
+  'Put a space before the first colon of a note. Do not use colons in a title.',
+  '',
+  'Example:',
+  '',
+  '- Send the report !high #work #q4 @tomorrow :use the new template:',
+  '  - Draft the intro',
+  '  - Add the charts @friday',
+  '- Call the bank :ask about loan fees: @2026-12-20',
+  '- Buy milk',
+  '',
+  'Output only the list, with no other text.',
+  'Use only the priorities low, medium, high, critical.',
+  'Use only the date forms shown above.',
+].join('\n');

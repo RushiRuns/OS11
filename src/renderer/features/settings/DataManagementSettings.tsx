@@ -11,6 +11,7 @@ import type {
   ImportResult,
   List,
 } from '@shared/types/index.js';
+import { ImportTextModal } from './ImportTextModal.js';
 import { SettingSwitch } from './SettingSwitch.js';
 import baseStyles from './SettingsView.module.css';
 import styles from './DataManagementSettings.module.css';
@@ -42,6 +43,8 @@ export function DataManagementSettings(): React.ReactElement {
   const [exportStatus, setExportStatus] = useState<string | null>(null);
 
   // Import states
+  const [textImportOpen, setTextImportOpen] = useState(false);
+  const [textImportMessage, setTextImportMessage] = useState<string | null>(null);
   const [importFormat, setImportFormat] = useState<ImportFormat>('os11_json');
   const [selectedFile, setSelectedFile] = useState<{ filePath: string; fileName: string; content: string } | null>(null);
   const [targetListId, setTargetListId] = useState<string>('list_inbox');
@@ -294,6 +297,25 @@ export function DataManagementSettings(): React.ReactElement {
       {/* 2. IMPORT SECTION */}
       <section className={baseStyles.settingGroup}>
         <div className={baseStyles.groupTitle}>Import</div>
+        <div className={baseStyles.settingRow}>
+          <div className={baseStyles.settingInfo}>
+            <span className={baseStyles.settingLabel}>Import from text</span>
+            <span className={baseStyles.settingDescription}>
+              Paste a list of tasks, or one written by an AI
+            </span>
+          </div>
+          <button type="button" className={baseStyles.rowButton} onClick={() => setTextImportOpen(true)}>
+            Paste text
+          </button>
+        </div>
+        {textImportMessage && <div className={baseStyles.doneMessage}>{textImportMessage}</div>}
+        <ImportTextModal
+          open={textImportOpen}
+          onOpenChange={setTextImportOpen}
+          onImported={(count) =>
+            setTextImportMessage(`Imported ${count} ${count === 1 ? 'task' : 'tasks'}.`)
+          }
+        />
         <div className={baseStyles.settingRow}>
           <div className={baseStyles.settingInfo}>
             <span className={baseStyles.settingLabel}>Import from</span>

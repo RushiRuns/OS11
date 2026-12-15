@@ -1,0 +1,195 @@
+/* Wider than the New area window. Twice, to beat the dialog's own width */
+.window.window {
+  max-width: var(--import-window-width);
+}
+
+.title {
+  color: var(--text-primary);
+  font-size: var(--dialog-title-size);
+  font-weight: var(--dialog-title-weight);
+  line-height: var(--dialog-title-leading);
+}
+
+.about {
+  color: var(--text-secondary);
+  font-size: var(--text-base);
+}
+
+.rules {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.rulesText {
+  margin: 0;
+  max-height: 200px;
+  overflow: auto;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  white-space: pre;
+}
+
+.textarea {
+  flex-shrink: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-dialog);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--text-base);
+  resize: vertical;
+}
+
+.textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.preview {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+}
+
+.empty {
+  padding: var(--space-4) 0;
+  color: var(--text-tertiary);
+  font-size: var(--text-base);
+  text-align: center;
+}
+
+.row,
+.subRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-1-5) 0;
+}
+
+.subRow {
+  padding-left: var(--space-6);
+}
+
+.check {
+  display: flex;
+  flex-shrink: 0;
+  padding-top: var(--space-0-5);
+}
+
+.rowBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.rowTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.titleText {
+  color: var(--text-primary);
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+
+.savedLabel {
+  color: var(--text-tertiary);
+  font-size: var(--text-sm);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-0-5) var(--space-1-5);
+  background: var(--surface-raised);
+  border-radius: var(--radius-xs);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.dot {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-full);
+}
+
+.priorityLow {
+  background: var(--priority-low);
+}
+
+.priorityMedium {
+  background: var(--priority-medium);
+}
+
+.priorityHigh {
+  background: var(--priority-high);
+}
+
+.priorityCritical {
+  background: var(--priority-critical);
+}
+
+.newTag {
+  padding: 0 var(--space-1);
+  background: var(--accent-muted);
+  border-radius: var(--radius-xs);
+  color: var(--accent);
+  font-size: var(--text-xs);
+}
+
+.note {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.warning {
+  color: var(--color-warning);
+  font-size: var(--text-sm);
+}
+
+.skipped {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.skippedTitle {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.error {
+  padding: var(--space-2) 0;
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
