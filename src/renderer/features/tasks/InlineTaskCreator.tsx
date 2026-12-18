@@ -1,6 +1,12 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useTaskStore } from '../../stores/taskStore.js';
 import { useTagStore } from '../../stores/tagStore.js';
+import { useAreaStore } from '../../stores/areaStore.js';
+import { useProjectStore } from '../../stores/projectStore.js';
+import { ipc } from '../../services/ipc.js';
+import { IPC } from '@shared/ipc-channels.js';
+import type { ParsedQuickAddResult } from '@shared/types/nlp.js';
+import { applyTypedWords, findNotesColon, type WordsResult } from './creatorWords.js';
 import { playTaskCreateSound } from '../../utils/sound-effects.js';
 import { DatePicker } from '../../components/DatePicker/DatePicker.js';
 import { formatForDisplay, toISODateOnly } from '@shared/utils/date.js';
@@ -197,18 +203,35 @@ export function InlineTaskCreator({
 
     setIsSubmitting(true);
     try {
-      const created = await createTask(
-        buildCreatorPayload({
-          title: trimmedTitle,
-          notes,
-          dueDate,
-          listId,
-          defaultBucket,
-          defaultAreaId,
-          defaultProjectId,
-          customValue,
-        })
-      );
+      const payload = buildCreatorPayload({
+        title: trimmedTitle,
+        notes,
+        dueDate,
+        listId,
+        defaultBucket,
+        defaultAreaId,
+        defaultProjectId,
+        customValue,
+      });
+
+      // Read the typed words (date, tags, priority...). If that fails, save the task as typed.
+      let words: WordsResult | null = null;
+      try {
+        const parsed = await ipc.invoke<ParsedQuickAddResult>(IPC.NLP.PARSE, trimmedTitle);
+        if (parsed) {
+          words = applyTypedWords(payload, parsed, {
+            areas: Object.values(useAreaStore.getState().areasById),
+            projects: Object.values(useProjectStore.getState().projectsById),
+            tags: Object.values(useTagStore.getState().tagsById),
+            defaultDate: defaultDueDate ?? null,
+            chosenDate: dueDate,
+          });
+        }
+      } catch {
+        words = null;
+      }
+
+      const created = await createTask(words?.payload ?? payload);
 
       if (created && customValue?.sectionId) {
         import('../../stores/customGroupStore.js').then(({ useCustomGroupStore }) => {
@@ -220,6 +243,21 @@ export function InlineTaskCreator({
 
       if (created && defaultTagId) {
         await useTagStore.getState().addTagToTask(created.id, defaultTagId);
+      }
+
+      if (created && words) {
+        for (const typed of words.tags) {
+          try {
+            const tagId =
+              typed.id ??
+              (await useTagStore.getState().createTag({ name: typed.name, color: 'var(--tag-gray)' })).id;
+            if (tagId !== defaultTagId) {
+              await useTagStore.getState().addTagToTask(created.id, tagId);
+            }
+          } catch (err) {
+            console.error('[InlineTaskCreator] Failed to add tag:', typed.name, err);
+          }
+        }
       }
 
       playTaskCreateSound();
@@ -241,6 +279,7 @@ export function InlineTaskCreator({
     defaultBucket,
     defaultTagId,
     dueDate,
+    defaultDueDate,
     customValue,
     createTask,
     onTaskCreated,
@@ -277,13 +316,14 @@ export function InlineTaskCreator({
     handleClose();
   };
 
-  // Handle title input changes with ":" NLP colon trigger
+  // Handle title input changes with the ":" notes trigger
   const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
 
-    if (val.includes(':')) {
+    const colon = findNotesColon(val);
+    if (colon !== -1) {
       // Remove colon and transition smoothly to notes
-      const cleanTitle = val.replace(':', '');
+      const cleanTitle = val.slice(0, colon) + val.slice(colon + 1);
       setTitle(cleanTitle);
       setIsNotesOpen(true);
 
