@@ -1,0 +1,94 @@
+.panel {
+  display: flex;
+  gap: var(--menu-padding);
+  max-height: var(--radix-dropdown-menu-content-available-height);
+  overflow-y: auto;
+}
+
+.column {
+  width: var(--sort-filter-column-width);
+}
+
+.column + .column {
+  border-left: 1px solid var(--border-subtle);
+  padding-left: var(--menu-padding);
+}
+
+.flyout {
+  width: var(--sort-filter-flyout-width);
+  max-height: min(var(--sort-filter-flyout-height), var(--radix-dropdown-menu-content-available-height));
+  overflow-y: auto;
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tick {
+  display: inline-flex;
+  margin-left: auto;
+}
+
+/* Two classes, to win over the menu's own icon colour */
+.tick .tickMark {
+  color: var(--accent-active);
+}
+
+.column .priority1 {
+  color: var(--priority-low);
+}
+
+.column .priority2 {
+  color: var(--priority-medium);
+}
+
+.column .priority3 {
+  color: var(--priority-high);
+}
+
+.column .priority4 {
+  color: var(--priority-critical);
+}
+
+.column .star {
+  color: var(--color-star);
+}
+
+.slot {
+  width: var(--menu-icon-size);
+  flex: none;
+}
+
+.flyRow[data-state='open'] {
+  background-color: var(--surface-hover);
+}
+
+/* What is ticked, cut short before the row's own name is */
+.chosen {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  color: var(--text-tertiary);
+}
+
+.hash {
+  width: var(--menu-icon-size);
+  flex: none;
+  text-align: center;
+  font-weight: var(--weight-semibold);
+}
+
+.clear {
+  color: var(--text-secondary);
+}
+
+.clear[data-highlighted] {
+  color: var(--text-primary);
+}

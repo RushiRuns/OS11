@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import type { TaskFilterConfig, SortOption, SortDirection } from '../../hooks/useFilteredTasks.js';
+import React, { useRef, useState } from 'react';
+import type { TaskFilterConfig } from '../../hooks/useFilteredTasks.js';
+import { SortFilterMenu, type SortFilterPanel } from './SortFilterMenu.js';
 import { Button } from '../../components/Button/Button.js';
 import { Tooltip } from '../../components/Tooltip/Tooltip.js';
 import { DropdownMenu, type DropdownMenuItemConfig } from '../../components/primitives/DropdownMenu/DropdownMenu.js';
@@ -58,7 +59,15 @@ export function TaskListHeader({
   isHideEmpty = false,
   onToggleHideEmpty,
 }: TaskListHeaderProps): React.ReactElement {
-  const [isFilterExpanded, setIsFilterExpanded] = useState(false);
+  const [panel, setPanel] = useState<SortFilterPanel | null>(null);
+  // Set by the three dots; the panel opens once their menu has closed and let go of the focus
+  const askedFor = useRef<SortFilterPanel | null>(null);
+  const openAskedPanel = (event: Event) => {
+    if (!askedFor.current) return;
+    event.preventDefault();
+    setPanel(askedFor.current);
+    askedFor.current = null;
+  };
 
   const customGroups = useCustomGroupStore((state) => state.groups);
   const activeCustomGroup = customGroups.find((g) => g.id === activeCustomGroupId);
@@ -74,12 +83,16 @@ export function TaskListHeader({
     {
       id: 'sort_by',
       label: 'Sort by',
-      onClick: () => setIsFilterExpanded((prev) => !prev),
+      onClick: () => {
+        askedFor.current = { sort: true, filter: false };
+      },
     },
     {
       id: 'filter',
       label: 'Filter',
-      onClick: () => setIsFilterExpanded((prev) => !prev),
+      onClick: () => {
+        askedFor.current = { sort: false, filter: true };
+      },
     },
     {
       id: 'group_by',
@@ -257,6 +270,8 @@ export function TaskListHeader({
             </div>
           )}
 
+          <SortFilterMenu config={filterConfig} onChange={onFilterChange} panel={panel} onPanelChange={setPanel} />
+
           {searchState && (
             <ViewSearch searchState={searchState} onOpenDetail={onOpenTaskDetail} />
           )}
@@ -356,100 +371,10 @@ export function TaskListHeader({
             }
             items={menuItems}
             align="end"
+            onCloseAutoFocus={openAskedPanel}
           />
         </div>
       </div>
-
-      {isFilterExpanded && (
-        <div className={styles.filterBar}>
-          {/* Sort Option */}
-          <div className={styles.filterGroup}>
-            <label>Sort:</label>
-            <select
-              className={styles.filterSelect}
-              value={filterConfig.sortBy}
-              onChange={(e) =>
-                onFilterChange({
-                  ...filterConfig,
-                  sortBy: e.target.value as SortOption,
-                })
-              }
-            >
-              <option value="manual">Manual (Default)</option>
-              <option value="due_date">Due Date</option>
-              <option value="priority">Priority</option>
-              <option value="alphabetical">Title (A-Z)</option>
-              <option value="created_at">Created Date</option>
-            </select>
-
-            <select
-              className={styles.filterSelect}
-              value={filterConfig.sortDirection}
-              onChange={(e) =>
-                onFilterChange({
-                  ...filterConfig,
-                  sortDirection: e.target.value as SortDirection,
-                })
-              }
-            >
-              <option value="asc">Asc</option>
-              <option value="desc">Desc</option>
-            </select>
-          </div>
-
-          {/* Priority Filter */}
-          <div className={styles.filterGroup}>
-            <label>Priority:</label>
-            <select
-              className={styles.filterSelect}
-              value={filterConfig.priorityFilter === null ? '' : filterConfig.priorityFilter}
-              onChange={(e) =>
-                onFilterChange({
-                  ...filterConfig,
-                  priorityFilter: e.target.value === '' ? null : Number(e.target.value),
-                })
-              }
-            >
-              <option value="">All Priorities</option>
-              <option value="4">Critical (P4)</option>
-              <option value="3">High (P3)</option>
-              <option value="2">Medium (P2)</option>
-              <option value="1">Low (P1)</option>
-              <option value="0">None (P0)</option>
-            </select>
-          </div>
-
-          {/* Incomplete Only Checkbox */}
-          <label className={styles.filterCheckboxLabel}>
-            <input
-              type="checkbox"
-              checked={filterConfig.incompleteOnly}
-              onChange={(e) =>
-                onFilterChange({
-                  ...filterConfig,
-                  incompleteOnly: e.target.checked,
-                })
-              }
-            />
-            <span>Incomplete only</span>
-          </label>
-
-          {/* Starred Only Checkbox */}
-          <label className={styles.filterCheckboxLabel}>
-            <input
-              type="checkbox"
-              checked={filterConfig.starredOnly}
-              onChange={(e) =>
-                onFilterChange({
-                  ...filterConfig,
-                  starredOnly: e.target.checked,
-                })
-              }
-            />
-            <span>Starred ★ only</span>
-          </label>
-        </div>
-      )}
     </div>
   );
 }

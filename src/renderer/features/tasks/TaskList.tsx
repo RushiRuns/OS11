@@ -26,6 +26,8 @@ import { useSelectionStore } from '../../stores/selectionStore.js';
 import { useViewGroupStore } from '../../stores/viewGroupStore.js';
 import { useCustomGroupStore } from '../../stores/customGroupStore.js';
 import { useCollapsedTasksStore } from '../../stores/collapsedTasksStore.js';
+import { useSortFilterStore } from '../../stores/sortFilterStore.js';
+import { useTaggedTaskIds } from '../../hooks/useTaggedTaskIds.js';
 import { useGroupedTasks, resolveGroupDropMutation, emptyTimeText } from '../../hooks/useGroupedTasks.js';
 import { TaskCard } from './TaskCard.js';
 import { TaskListHeader } from './TaskListHeader.js';
@@ -41,7 +43,12 @@ import { MyDaySchedule } from '../lists/MyDaySchedule.js';
 import { useViewSearch } from '../../hooks/useViewSearch.js';
 import { ViewSearchContext } from '../search/ViewSearchContext.js';
 import { EmptyState } from '../../components/EmptyState/EmptyState.js';
-import { useFilteredTasks, DEFAULT_FILTER_CONFIG } from '../../hooks/useFilteredTasks.js';
+import {
+  useFilteredTasks,
+  hasFilter,
+  DEFAULT_FILTER_CONFIG,
+  type TaskFilterConfig,
+} from '../../hooks/useFilteredTasks.js';
 import { useUndoRedo } from '../../hooks/useUndoRedo.js';
 import { useCompletionLinger } from '../../hooks/useCompletionLinger.js';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts.js';
@@ -506,7 +513,12 @@ export function TaskList({
   const { selectAll } = useSelectionStore();
   const isPickingTasks = useSelectionStore((state) => state.isMultiSelectActive);
   const { pushAction } = useUndoRedo();
-  const [filterConfig, setFilterConfig] = useState(DEFAULT_FILTER_CONFIG);
+  const filterConfig = useSortFilterStore((s) => s.byList[activeListId] ?? DEFAULT_FILTER_CONFIG);
+  const setListConfig = useSortFilterStore((s) => s.setConfig);
+  const setFilterConfig = useCallback(
+    (config: TaskFilterConfig) => setListConfig(activeListId, config),
+    [activeListId, setListConfig]
+  );
   const [isCompletedOpen, setIsCompletedOpen] = useState(false);
 
   // --- Drag-and-drop nesting state -----------------------------------------
@@ -736,7 +748,13 @@ export function TaskList({
     () => activeTasks.filter((t) => t.is_completed === 0 || isLingering(t.id)),
     [activeTasks, isLingering, lingerVersion]
   );
-  const filteredIncomplete = useFilteredTasks(incompleteActive, deferredConfig);
+  const taggedIds = useTaggedTaskIds(deferredConfig.tagIds);
+  // Handed over only while their filter is on, so reading a row's tags does not re-filter the list
+  const filteredIncomplete = useFilteredTasks(incompleteActive, deferredConfig, {
+    projectsById: deferredConfig.areaIds?.length ? projectsById : undefined,
+    taskTagsByTaskId: deferredConfig.tagIds?.length ? taskTagsByTaskId : undefined,
+    taggedIds,
+  });
 
   // Hierarchical tree flattening with indentation depth and collapse state
   const flattenedIncomplete = useMemo(() => {
@@ -1342,6 +1360,11 @@ export function TaskList({
                 <div className={styles.emptySearchSubtitle}>
                   in {headerTitle}
                 </div>
+              </div>
+            ) : flattenedIncomplete.length === 0 && incompleteActive.length > 0 && hasFilter(deferredConfig) ? (
+              <div className={styles.emptySearchState}>
+                <div className={styles.emptySearchTitle}>No tasks match this filter</div>
+                <div className={styles.emptySearchSubtitle}>in {headerTitle}</div>
               </div>
             ) : flattenedIncomplete.length === 0 && completedTasks.length === 0 ? (
             <EmptyState

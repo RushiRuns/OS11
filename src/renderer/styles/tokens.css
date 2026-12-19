@@ -382,6 +382,11 @@
   --menu-priority-width: 34px;
   --menu-nested-indent: 34px;
 
+  /* Sort and filter panel */
+  --sort-filter-column-width: 196px;
+  --sort-filter-flyout-width: 180px;
+  --sort-filter-flyout-height: 340px;
+
   /* Dialogs */
   --dialog-radius: 14px;
   --dialog-padding: 22px;
