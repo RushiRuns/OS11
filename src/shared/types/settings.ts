@@ -32,6 +32,8 @@ export interface SettingsMap {
   quiet_hours_start: string;
   quiet_hours_end: string;
   notification_sound: string;
+  alerts_reminders: boolean;
+  alerts_pomodoro: boolean;
   sound_effects_enabled: boolean;
   // Privacy
   stealth_mode: boolean;

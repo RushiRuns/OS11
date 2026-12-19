@@ -1,9 +1,9 @@
 import { ipcMain } from 'electron';
 import { IPC } from '@shared/ipc-channels.js';
-import { ReminderService } from '../services/reminder/ReminderService.js';
+import { getSharedReminderService } from '../services/reminder/ReminderService.js';
 import type { CreateReminderPayload } from '@shared/types/index.js';
 
-export function registerReminderHandlers(service = new ReminderService()): void {
+export function registerReminderHandlers(service = getSharedReminderService()): void {
   ipcMain.handle(IPC.REMINDERS.GET_ALL, async () => {
     try {
       const data = service.getUpcomingAndOverdue();

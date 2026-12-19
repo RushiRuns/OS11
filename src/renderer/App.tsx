@@ -21,7 +21,8 @@ import { Toast } from './components/Toast/Toast.js';
 import { PeekHost } from './features/tasks/PeekHost.js';
 import { ReviewManager } from './features/review/ReviewManager.js';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useTaskStore, getDescendantTaskIds } from './stores/taskStore.js';
+import { useTaskStore, getDescendantTaskIds, maybeCheckInLinkedHabit } from './stores/taskStore.js';
+import { useNotificationStore } from './stores/notificationStore.js';
 import { useSchedulerUiStore } from './stores/schedulerUiStore.js';
 import { SchedulerSkeleton } from './features/lists/scheduler/SchedulerSkeleton.js';
 import type { TimeBlockDragOverlayProps } from './features/lists/scheduler/TimeBlockDragOverlay.js';
@@ -70,6 +71,9 @@ const MiniTimerView = lazy(() =>
 );
 const FloatingQuickAddModal = lazy(() =>
   import('./features/quickadd/FloatingQuickAddModal.js').then((m) => ({ default: m.FloatingQuickAddModal }))
+);
+const AlertsView = lazy(() =>
+  import('./features/alerts/AlertsView.js').then((m) => ({ default: m.AlertsView }))
 );
 const FocusModeView = lazy(() =>
   import('./features/focus/FocusModeView.js').then((m) => ({ default: m.FocusModeView }))
@@ -203,6 +207,7 @@ export function App(): React.ReactElement {
   const isMiniTimer = typeof window !== 'undefined' && window.location.hash.includes('mini-timer');
   const isQuickAddModal =
     typeof window !== 'undefined' && window.location.hash.includes('quickadd-modal');
+  const isAlerts = typeof window !== 'undefined' && window.location.hash.includes('#alerts');
 
   const {
     activeListId,
@@ -428,9 +433,25 @@ export function App(): React.ReactElement {
       void reloadAfterSync();
     });
 
+    // A card outside the app ticked a task off
+    const unsubOutsideDone = ipc.on(IPC.ALERTS.COMPLETED, (_event, taskId) => {
+      void useTaskStore
+        .getState()
+        .loadTasks()
+        .then(() => maybeCheckInLinkedHabit(String(taskId)));
+      void useCountsStore.getState().loadCounts();
+    });
+
+    // "See all" on a card: the list under the bell
+    const unsubShowAll = ipc.on(IPC.ALERTS.SHOW_ALL, () => {
+      useNotificationStore.getState().setOpen(true);
+    });
+
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
+      unsubOutsideDone?.();
+      unsubShowAll?.();
       unsubTasksChanged?.();
       unsubTaskAdded?.();
       unsubShow?.();
@@ -492,15 +513,24 @@ export function App(): React.ReactElement {
   // Fetched once the window is up, so that opening a task's details for the first time has no wait.
   // The small windows never show the panel.
   useEffect(() => {
+    if (isAlerts) return;
     if (isOmnibar || isMiniTimer || isQuickAddModal) return;
     void import('./features/tasks/DetailPanel.js');
-  }, [isOmnibar, isMiniTimer, isQuickAddModal]);
+  }, [isOmnibar, isMiniTimer, isQuickAddModal, isAlerts]);
 
-  // The three small windows
-  if (isOmnibar || isMiniTimer || isQuickAddModal) {
+  // The small windows
+  if (isOmnibar || isMiniTimer || isQuickAddModal || isAlerts) {
     return (
       <Suspense fallback={null}>
-        {isOmnibar ? <OmnibarView /> : isMiniTimer ? <MiniTimerView /> : <FloatingQuickAddModal />}
+        {isAlerts ? (
+          <AlertsView />
+        ) : isOmnibar ? (
+          <OmnibarView />
+        ) : isMiniTimer ? (
+          <MiniTimerView />
+        ) : (
+          <FloatingQuickAddModal />
+        )}
       </Suspense>
     );
   }

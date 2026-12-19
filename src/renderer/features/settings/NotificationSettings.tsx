@@ -24,6 +24,8 @@ export function NotificationSettings(): React.ReactElement {
           if (typeof res.quiet_hours_start === 'string') setQuietHoursStart(res.quiet_hours_start);
           if (typeof res.quiet_hours_end === 'string') setQuietHoursEnd(res.quiet_hours_end);
           if (typeof res.notification_sound === 'string') setNotificationSound(res.notification_sound);
+          if (typeof res.alerts_reminders === 'boolean') setRemindersEnabled(res.alerts_reminders);
+          if (typeof res.alerts_pomodoro === 'boolean') setPomodoroAlerts(res.alerts_pomodoro);
         }
       } catch {
         // Defaults
@@ -36,6 +38,11 @@ export function NotificationSettings(): React.ReactElement {
     const next = !quietHoursEnabled;
     setQuietHoursEnabled(next);
     await invoke(IPC.SETTINGS.SET, { key: 'quiet_hours_enabled', value: next });
+  };
+
+  const saveAlerts = async (key: 'alerts_reminders' | 'alerts_pomodoro', next: boolean) => {
+    (key === 'alerts_reminders' ? setRemindersEnabled : setPomodoroAlerts)(next);
+    await invoke(IPC.SETTINGS.SET, { key, value: next });
   };
 
   const handleSoundChange = async (val: string) => {
@@ -109,7 +116,7 @@ export function NotificationSettings(): React.ReactElement {
           <SettingSwitch
             label="Reminders and due dates"
             checked={remindersEnabled}
-            onToggle={() => setRemindersEnabled(!remindersEnabled)}
+            onToggle={() => saveAlerts('alerts_reminders', !remindersEnabled)}
             onWord="On"
             offWord="Off"
           />
@@ -137,7 +144,7 @@ export function NotificationSettings(): React.ReactElement {
           <SettingSwitch
             label="Pomodoro alerts"
             checked={pomodoroAlerts}
-            onToggle={() => setPomodoroAlerts(!pomodoroAlerts)}
+            onToggle={() => saveAlerts('alerts_pomodoro', !pomodoroAlerts)}
             onWord="On"
             offWord="Off"
           />

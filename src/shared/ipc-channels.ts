@@ -290,6 +290,16 @@ export const IPC = {
     MARK_ALL_READ: 'notifications:mark-all-read',
     SEND_NATIVE: 'notifications:send-native',
   },
+  ALERTS: {
+    GET_STATE: 'alerts:get-state',
+    STATE: 'alerts:state',
+    ACT: 'alerts:act',
+    LAYOUT: 'alerts:layout',
+    OVER: 'alerts:over',
+    // To the main window: a card outside the app ticked a task off, or asked for the list of all alerts
+    COMPLETED: 'alerts:completed',
+    SHOW_ALL: 'alerts:show-all',
+  },
   IDENTITY: {
     GET: 'identity:get',
     UPDATE: 'identity:update',

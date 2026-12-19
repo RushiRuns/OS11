@@ -21,8 +21,12 @@ import { setupGlobalDevTools } from './devtools.js';
 import { IPC } from '@shared/ipc-channels.js';
 import { startAppSync, stopAppSyncBeforeQuit } from './sync/app-sync-main.js';
 import { toISODateOnly } from '@shared/utils/date.js';
+import { createAlerts } from './services/alerts/start-alerts.js';
+import type { AlertCenter } from './services/alerts/AlertCenter.js';
+import { APP_USER_MODEL_ID, moveLoginItem } from './app-identity.js';
 
 let rolloverTimer: NodeJS.Timeout | null = null;
+let alerts: AlertCenter | null = null;
 
 /** The number on the tray icon: what is still open in My Day today. */
 function refreshTrayBadge(): void {
@@ -102,6 +106,9 @@ export async function bootstrapMainProcess(): Promise<void> {
       createSplashWindow();
     }
 
+    // Before the reminders are looked at, so that the ones already due reach a card
+    alerts = createAlerts({ onTasksChanged: refreshTrayBadge });
+
     // 3. Run database migrations and parallel startup preload
     console.log('[OS11 Main] Running startup sequence and migrations...');
     await runStartupSequence();
@@ -109,6 +116,7 @@ export async function bootstrapMainProcess(): Promise<void> {
     // 4. Register IPC handlers across all 16 domains
     console.log('[OS11 Main] Registering IPC handlers...');
     registerIpcHandlers();
+    alerts.start();
 
     // 4a. Sync with the phone: set up now, and started in the background only if the owner turned it on.
     startAppSync({
@@ -195,12 +203,26 @@ export async function bootstrapMainProcess(): Promise<void> {
   }
 }
 
-// Hook into app lifecycle
-app.whenReady().then(bootstrapMainProcess);
+// The installed app's Windows identity, the one its shortcut carries
+if (app.isPackaged && process.platform === 'win32') {
+  app.setAppUserModelId(APP_USER_MODEL_ID);
+  moveLoginItem(app);
+}
+
+// Hook into app lifecycle. A second start of the same copy would remind about everything twice, so it only brings
+// the first one forward. (A run from source keeps its own data folder, and so its own lock.)
+if (app.requestSingleInstanceLock?.() === false) {
+  app.exit(0);
+} else {
+  app.on('second-instance', () => showMainWindow());
+  app.whenReady().then(bootstrapMainProcess);
+}
 
 // Handle clean shutdown
 app.on('before-quit', () => {
   setAppIsQuitting(true);
+  // What was ticked or snoozed on a card just now is still carried out
+  alerts?.flush();
 });
 
 app.on('will-quit', (event) => {
@@ -224,7 +246,10 @@ if (typeof powerMonitor !== 'undefined' && powerMonitor.on) {
     getReminderService()?.rescheduleAfterSleep();
     runEnsureDayRollover();
     scheduleNextDayRolloverTimer();
+    void alerts?.refresh();
   });
+  // Back at the computer: what was held back may be shown now
+  powerMonitor.on('unlock-screen', () => void alerts?.refresh());
 }
 
 // Memory pressure handling (PERFORMANCE.md §15)

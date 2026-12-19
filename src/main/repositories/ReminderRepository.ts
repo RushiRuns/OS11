@@ -12,6 +12,11 @@ export class ReminderRepository extends BaseRepository {
     return stmt.all() as Reminder[];
   }
 
+  public getById(id: string): Reminder | null {
+    const row = this.db.prepare(`SELECT * FROM reminders WHERE id = ?`).get(id) as Reminder | undefined;
+    return row ?? null;
+  }
+
   public getByTaskId(taskId: string): Reminder[] {
     const stmt = this.db.prepare(`
       SELECT * FROM reminders WHERE task_id = ? ORDER BY remind_at ASC

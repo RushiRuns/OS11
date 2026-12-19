@@ -12,7 +12,7 @@ import { toISODateOnly } from '@shared/utils/date.js';
 import { isInMyDay } from '../features/lists/my-day.js';
 import { shownTasks } from '@shared/utils/repeat-time.js';
 
-function maybeCheckInLinkedHabit(taskId: string) {
+export function maybeCheckInLinkedHabit(taskId: string) {
   try {
     const task = useTaskStore.getState().tasksById[taskId];
     if (task?.key_result_id) {

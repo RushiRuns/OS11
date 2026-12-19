@@ -5,7 +5,7 @@ import { SettingsRepository } from './repositories/SettingsRepository.js';
 import { ModuleRepository } from './repositories/ModuleRepository.js';
 import { IdentityRepository } from './repositories/IdentityRepository.js';
 import { workerManager } from './services/worker-manager.js';
-import { ReminderService } from './services/reminder/ReminderService.js';
+import { ReminderService, getSharedReminderService } from './services/reminder/ReminderService.js';
 import { RepeatAlertService } from './services/reminder/RepeatAlertService.js';
 import { TaskHistoryRepository } from './repositories/TaskHistoryRepository.js';
 import { BackupService } from './services/backup/BackupService.js';
@@ -55,7 +55,7 @@ export async function runStartupSequence(): Promise<StartupPayload> {
   const activeTasks = taskRepo.getFirst50(defaultListId);
 
   // Start background reminder processing
-  reminderServiceInstance = new ReminderService();
+  reminderServiceInstance = getSharedReminderService();
   reminderServiceInstance.processOverdueAtStartup();
   reminderServiceInstance.startPeriodicFollowUpCheck();
   new RepeatAlertService().start();

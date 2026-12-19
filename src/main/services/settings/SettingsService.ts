@@ -88,6 +88,8 @@ export class SettingsService {
       quiet_hours_start: '22:00',
       quiet_hours_end: '08:00',
       notification_sound: 'default',
+      alerts_reminders: true,
+      alerts_pomodoro: true,
       sound_effects_enabled: true,
       stealth_mode: false,
       auto_archive_days: 0,

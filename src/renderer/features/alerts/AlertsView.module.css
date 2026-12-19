@@ -1,0 +1,294 @@
+/* The cards OS11 shows over other windows (designs 39: C for one alert, D for several) */
+
+.window {
+  padding: var(--alert-rim);
+}
+
+.card {
+  box-sizing: border-box;
+  background: var(--surface-overlay);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--alert-shadow);
+  color: var(--text-primary);
+  font-size: var(--text-md);
+  user-select: none;
+}
+
+.card button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.card svg {
+  flex: none;
+  width: var(--alert-app-icon);
+  height: var(--alert-app-icon);
+}
+
+/* One alert */
+
+.slim {
+  width: var(--alert-slim-width);
+  padding: 0 var(--space-2) 0 var(--space-3);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--alert-gap);
+  height: var(--alert-slim-row);
+}
+
+.card .tick {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--checkbox-size);
+  height: var(--checkbox-size);
+  padding: 0;
+  border: var(--checkbox-border-width) solid var(--checkbox-border);
+  border-radius: var(--radius-full);
+  color: transparent;
+}
+
+.card .tick:hover {
+  color: var(--text-tertiary);
+}
+
+.card .tick svg {
+  width: var(--space-3);
+  height: var(--space-3);
+  stroke-width: 2.6;
+}
+
+.card .timer {
+  width: var(--checkbox-size);
+  height: var(--checkbox-size);
+}
+
+.card .title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--weight-medium);
+}
+
+.time {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.card .mark {
+  width: var(--alert-mark);
+  height: var(--alert-mark);
+}
+
+.card .icon,
+.card .close {
+  display: flex;
+  padding: var(--space-1-5);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+}
+
+.card .close {
+  color: var(--text-tertiary);
+}
+
+.card .icon:hover,
+.card .close:hover,
+.card .button:hover {
+  background: var(--surface-hover);
+}
+
+/* The rest of a one-alert card: closed to nothing, opening when pointed at */
+.more {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--alert-open) var(--ease-out),
+    opacity var(--motion-fast) var(--ease-out),
+    visibility 0s var(--alert-open);
+}
+
+.more > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.more[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0 0 var(--space-3) var(--alert-indent);
+}
+
+.detail {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.inner .detail {
+  margin-top: calc(-1 * var(--space-1));
+}
+
+.fullTitle {
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.hash {
+  font-weight: var(--weight-medium);
+}
+
+.choices {
+  display: flex;
+  gap: var(--space-1-5);
+}
+
+.card .button {
+  display: inline-flex;
+  align-items: center;
+  height: var(--alert-button-height);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.card .link {
+  margin-left: auto;
+  padding: 0 var(--space-2);
+  color: var(--text-link);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.doneRow {
+  display: flex;
+  align-items: center;
+  height: var(--alert-slim-row);
+}
+
+/* Several alerts */
+
+.pile {
+  width: var(--alert-pile-width);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.top img {
+  width: var(--alert-app-icon);
+  height: var(--alert-app-icon);
+}
+
+.top .close {
+  margin-left: auto;
+}
+
+.heading {
+  margin: 0;
+  padding: var(--space-1-5) 0 var(--space-1);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.list {
+  max-height: var(--alert-list-height);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--alert-gap);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.card .words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--weight-medium);
+}
+
+.words .detail {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.item[data-done='completed'] .tick {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.item[data-done] .name {
+  color: var(--text-secondary);
+}
+
+.item[data-done='completed'] .name {
+  text-decoration: line-through;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-height: var(--alert-button-height);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border-subtle);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .more {
+    transition: none;
+  }
+}

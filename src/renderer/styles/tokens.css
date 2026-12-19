@@ -683,6 +683,19 @@
   /* A clear edge around a small window, where its shadow falls. --mini-rim matches RIM in timer-window.ts */
   --mini-rim: 8px;
   --mini-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+  /* The cards OS11 shows over other windows. --alert-rim matches RIM in alert-window.ts */
+  --alert-rim: 20px;
+  --alert-shadow: var(--quickbar-shadow);
+  --alert-slim-width: 440px;
+  --alert-slim-row: 48px;
+  --alert-pile-width: 360px;
+  --alert-list-height: 308px; /* Five rows and a half, so that it is seen to scroll */
+  --alert-indent: 31px; /* A checkbox and the space after it */
+  --alert-gap: 11px;
+  --alert-button-height: 30px;
+  --alert-app-icon: 15px;
+  --alert-mark: 13px; /* The bell, arrows or hourglass before a time */
+  --alert-open: 160ms; /* The one-alert card opening when pointed at */
   --quickbar-width: 620px;
   --quickbar-rim: 20px;
   --quickbar-shadow: 0 6px 20px -4px rgba(0, 0, 0, 0.28);

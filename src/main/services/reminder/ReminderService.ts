@@ -64,7 +64,15 @@ export class ReminderService {
     this.activeTimers.set(reminder.id, timer);
   }
 
-  private trigger(reminder: Reminder): void {
+  private trigger(timer: Reminder): void {
+    // The row may have changed since the timer was set: deleted with its task, moved, or already dealt with
+    const reminder = this.repository.getById(timer.id);
+    if (!reminder || reminder.is_triggered === 1) return;
+    const due = new Date(reminder.snoozed_until ?? reminder.remind_at).getTime();
+    if (due > Date.now()) {
+      this.schedule(reminder);
+      return;
+    }
     this.repository.markTriggered(reminder.id);
 
     // Fetch task details for rich notification
@@ -72,6 +80,8 @@ export class ReminderService {
     let body = 'You have a scheduled reminder.';
     try {
       const task = this.taskRepository.getById(reminder.task_id);
+      // Nothing to remind about once the task is ticked off or binned
+      if (task && (task.is_completed === 1 || task.is_trashed === 1)) return;
       if (task) {
         title = task.title;
         body = task.notes ? task.notes.slice(0, 100) : 'Reminder is due now.';
@@ -80,7 +90,10 @@ export class ReminderService {
       // Fallback to generic message
     }
 
-    this.notificationService.send('reminder', title, body, reminder.task_id);
+    this.notificationService.send('reminder', title, body, reminder.task_id, {
+      reminderId: reminder.id,
+      at: due,
+    });
   }
 
   public checkDueFollowUps(dateStr?: string): number {
@@ -89,7 +102,7 @@ export class ReminderService {
     for (const task of dueFollowUps) {
       const title = task.waiting_on ? `Waiting For: ${task.waiting_on}` : 'Waiting For Follow-Up';
       const body = task.title;
-      this.notificationService.send('reminder', title, body, task.id);
+      this.notificationService.send('reminder', title, body, task.id, { kind: 'followup' });
       this.taskRepository.setFollowUpNotified(task.id, today);
     }
     return dueFollowUps.length;
@@ -229,6 +242,17 @@ export class ReminderService {
 
     return count;
   }
+}
+
+let shared: ReminderService | null = null;
+
+/**
+ * The one the running app uses. Two of them each held their own timers, so a reminder could be shown twice after the
+ * computer woke, and a deleted one could still be shown.
+ */
+export function getSharedReminderService(): ReminderService {
+  shared ??= new ReminderService();
+  return shared;
 }
 
 export default ReminderService;

@@ -1,5 +1,6 @@
 import { PomodoroRepository } from '../../repositories/PomodoroRepository.js';
 import { TaskRepository } from '../../repositories/TaskRepository.js';
+import { SettingsRepository } from '../../repositories/SettingsRepository.js';
 import { NotificationService } from '../notification/NotificationService.js';
 import { updateTrayPomodoroState } from '../../tray/tray.js';
 import { showTimerWindow, hideTimerWindow, getTimerWindow } from '../../window/timer-window.js';
@@ -36,8 +37,9 @@ export class PomodoroService {
         this.notifService.send(
           'pomodoro',
           'Focus Mode Activated',
-          'Do Not Disturb enabled. Enjoy your deep work session.',
-          payload.task_id
+          'Enjoy your deep work session.',
+          payload.task_id,
+          { kind: 'info' }
         );
       } catch {
         // Notification is non-blocking
@@ -63,13 +65,32 @@ export class PomodoroService {
     }
 
     try {
+      const ended = this.currentActiveSession?.id === id ? this.currentActiveSession : null;
+      const isBreak = ended !== null && ended.type !== 'work';
       this.notifService.send(
         'pomodoro',
         'Interval Completed!',
-        'Great focus! Take a moment to relax and recharge.'
+        'Great focus! Take a moment to relax and recharge.',
+        ended?.taskId ?? null,
+        {
+          kind: isBreak ? 'break' : 'focus',
+          cardTitle: isBreak ? 'Break finished' : 'Focus session finished',
+          taskName: ended?.taskTitle ?? undefined,
+          minutes: ended ? Math.round(ended.durationSeconds / 60) : undefined,
+          canStart: ended !== null && this.waitsToBeStarted(),
+        }
       );
     } catch {
       // Non-blocking
+    }
+  }
+
+  /** With automatic start the next interval is already running, so the card has nothing to start */
+  private waitsToBeStarted(): boolean {
+    try {
+      return new SettingsRepository().get<boolean>('pomodoro_auto_start', false) !== true;
+    } catch {
+      return false;
     }
   }
 
