@@ -75,3 +75,21 @@ export const useSelectionStore = create<SelectionState>((set, get) => ({
 
   isSelected: (id: string) => get().selectedIds.has(id),
 }));
+
+/**
+ * A click that picks a task: Ctrl or ⌘ adds or removes it, Shift takes the run from the last picked
+ * one, and while some are picked a plain click does the same as Ctrl. True when the click was used.
+ */
+export function pickOnClick(
+  e: { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; stopPropagation: () => void },
+  id: string,
+  orderedIds: string[] = []
+): boolean {
+  const store = useSelectionStore.getState();
+  if (e.ctrlKey || e.metaKey) store.toggleSelect(id);
+  else if (e.shiftKey) store.selectRange(orderedIds, id);
+  else if (store.isMultiSelectActive) store.toggleSelect(id);
+  else return false;
+  e.stopPropagation();
+  return true;
+}

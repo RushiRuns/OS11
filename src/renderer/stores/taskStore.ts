@@ -102,8 +102,8 @@ function openSubtaskIds(tasksById: Record<string, Task>, parentId: string): stri
     .flatMap((t) => [...(t.is_completed === 1 ? [] : [t.id]), ...openSubtaskIds(tasksById, t.id)]);
 }
 
-/** Finishes or reopens these subtasks, leaving the ones that are already so */
-async function setSubtasksDone(ids: string[], done: 0 | 1): Promise<void> {
+/** Finishes or reopens these tasks, leaving the ones that are already so */
+async function setTasksDone(ids: string[], done: 0 | 1): Promise<void> {
   for (const id of ids) {
     const task = useTaskStore.getState().tasksById[id];
     if (!task || task.is_completed === done) continue;
@@ -117,12 +117,26 @@ async function setSubtasksDone(ids: string[], done: 0 | 1): Promise<void> {
 }
 
 async function completeSubtasks(ids: string[]): Promise<void> {
-  await setSubtasksDone(ids, 1);
+  await setTasksDone(ids, 1);
   useUndoRedoStore.getState().pushAction({
     description: ids.length === 1 ? 'Completed 1 subtask' : `Completed ${ids.length} subtasks`,
     showToast: true,
-    undoFn: () => setSubtasksDone(ids, 0),
-    redoFn: () => setSubtasksDone(ids, 1),
+    undoFn: () => setTasksDone(ids, 0),
+    redoFn: () => setTasksDone(ids, 1),
+  });
+}
+
+/** Finishes the picked tasks as their own circles would, so a repeating one gets its next date */
+export async function completeTasks(ids: string[]): Promise<void> {
+  const open = ids.filter((id) => useTaskStore.getState().tasksById[id]?.is_completed === 0);
+  if (open.length === 0) return;
+  playTaskCompleteSound();
+  await setTasksDone(open, 1);
+  useUndoRedoStore.getState().pushAction({
+    description: open.length === 1 ? 'Completed 1 task' : `Completed ${open.length} tasks`,
+    showToast: true,
+    undoFn: () => setTasksDone(open, 0),
+    redoFn: () => setTasksDone(open, 1),
   });
 }
 

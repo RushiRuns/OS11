@@ -183,3 +183,9 @@ export function applyFontFamily(fontFamily: string): void {
     root.style.setProperty('--font-sans', formatted);
   }
 }
+
+/** Lets the blurred window material show through the sidebar. tokens.css and the sidebar's CSS do the rest. */
+export function applySidebarGlass(on: boolean): void {
+  if (typeof document === 'undefined') return;
+  document.documentElement.toggleAttribute('data-sidebar-glass', on);
+}

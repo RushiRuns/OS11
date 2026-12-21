@@ -10,6 +10,9 @@ import { MID_MORNING, restoreTime, useIndiaTime } from '../helpers/india-time.js
 vi.mock('react', async (importOriginal) =>
   (await import('../helpers/hook-harness.js')).withHarnessHooks(await importOriginal())
 );
+vi.mock('../../src/renderer/stores/selectionStore.js', async (importOriginal) =>
+  (await import('../helpers/selection-store-stub.js')).withPlainSelectionStore(await importOriginal())
+);
 vi.mock('../../src/renderer/stores/taskStore.js', () => ({ useTaskStore: () => ({ updateTask: vi.fn() }) }));
 vi.mock('../../src/renderer/stores/projectStore.js', () => ({
   useProjectStore: () => ({ toggleMilestone: vi.fn(), dependenciesByTaskId: {} }),

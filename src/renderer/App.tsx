@@ -3,10 +3,13 @@ import { useAppStore } from './stores/app-store.js';
 import { useListStore } from './stores/listStore.js';
 import { useModuleStore } from './stores/moduleStore.js';
 import { Titlebar } from './components/Titlebar/Titlebar.js';
+import { useScreenTitle } from './components/Titlebar/screen-title.js';
 
 // Critical path — always in initial bundle (PERFORMANCE.md §5)
 import { Sidebar } from './features/sidebar/Sidebar.js';
 import { TaskList } from './features/tasks/TaskList.js';
+import { BulkActionBar } from './features/tasks/BulkActionBar.js';
+import { useSelectionStore } from './stores/selectionStore.js';
 import { MyDayView } from './features/lists/MyDayView.js';
 import { PlannedView } from './features/lists/PlannedView.js';
 import { useUndoRedoStore } from './hooks/useUndoRedo.js';
@@ -60,6 +63,7 @@ import {
 import { ipc, invoke } from './services/ipc.js';
 import { reloadAfterSync } from './services/sync-refresh.js';
 import { IPC } from '@shared/ipc-channels.js';
+import type { SystemInfo } from '@shared/types/settings.js';
 import type { Task } from '../shared/types/task.js';
 
 // Lazy views — loaded on-demand per PERFORMANCE.md §5 & vite.config.ts manualChunks
@@ -108,6 +112,7 @@ import {
   applyTheme,
   applyAccentColor,
   applyDensity,
+  applySidebarGlass,
   applyFontSize,
   applyFontFamily,
 } from './utils/theme.js';
@@ -212,7 +217,6 @@ export function App(): React.ReactElement {
   const {
     activeListId,
     setActiveListId,
-    systemInfo,
     fetchSystemInfo,
     isSidebarVisible,
     setSidebarVisible,
@@ -231,6 +235,13 @@ export function App(): React.ReactElement {
   const liveSelectedTask = useTaskStore(state =>
     selectedTaskId ? (state.tasksById[selectedTaskId] ?? null) : null
   );
+
+  const titlebarTitle = useScreenTitle(activeListId);
+
+  // Picked tasks belong to the screen they were picked on
+  useEffect(() => {
+    useSelectionStore.getState().clearSelection();
+  }, [activeListId]);
 
   const handleSelectTask = (task: Task | null) => {
     if (task) {
@@ -297,6 +308,15 @@ export function App(): React.ReactElement {
           if (settings.density) applyDensity(settings.density as 'comfortable');
           if (settings.font_size) applyFontSize(String(settings.font_size));
           if (settings.font_family) applyFontFamily(String(settings.font_family));
+          // On unless switched off, where the window can show it
+          invoke<SystemInfo>(IPC.SYSTEM.GET_INFO)
+            .then((info) => applySidebarGlass(info?.glass === true && settings.sidebar_glass !== false))
+            .catch(() => {});
+          // The titlebar's pin used to keep the window on top too. Nothing else saves that,
+          // so a value left from then is turned off here.
+          if (settings.always_on_top === true) {
+            ipc.invoke(IPC.APP.SET_ALWAYS_ON_TOP, { pinned: false }).catch(console.error);
+          }
           useTaskStore.setState({ showDueTodayInMyDay: settings.my_day_show_due_today === true });
         }
       })
@@ -1028,13 +1048,7 @@ export function App(): React.ReactElement {
       )}
 
       {/* Custom Frameless Titlebar */}
-      <Titlebar
-        title="OS11"
-        version={systemInfo?.version}
-        onToggleAlwaysOnTop={pinned => {
-          ipc.invoke(IPC.APP.SET_ALWAYS_ON_TOP, { pinned }).catch(console.error);
-        }}
-      />
+      <Titlebar title={titlebarTitle} />
 
       {/* Full-Screen Focus Mode View or Three-Column Grid */}
       {effectiveFocusMode ? (
@@ -1169,6 +1183,9 @@ export function App(): React.ReactElement {
           </DragOverlay>
         </DndContext>
       )}
+
+      {/* Actions for the picked tasks, on every screen */}
+      {!effectiveFocusMode && <BulkActionBar />}
 
       {/* Rollover Prompt on day change for incomplete yesterday tasks */}
       <RolloverPrompt />

@@ -247,39 +247,43 @@
   --sidebar-padding-x: 10px;
   --sidebar-hover-bg: rgba(0, 0, 0, 0.045);
   --sidebar-selected-bg: rgba(0, 0, 0, 0.07);
+  --sidebar-row-selected-bg: color-mix(in srgb, var(--accent) 22%, transparent);
+  --sidebar-row-selected-text: color-mix(in srgb, var(--accent) 65%, var(--text-primary));
+  --sidebar-glass-tint: rgba(244, 243, 241, 0.5);
+  --sidebar-glass-fill: rgba(255, 255, 255, 0.5);
+  --sidebar-glass-edge: rgba(255, 255, 255, 0.65);
+  --sidebar-glass-text-secondary: rgba(0, 0, 0, 0.72);
+  --sidebar-glass-text-tertiary: rgba(0, 0, 0, 0.56);
 
   /* Sidebar area names and the project rows under them */
-  --sidebar-row-height: 30px;
+  --sidebar-row-height: 28px;
+  --sidebar-row-icon-size: 16px;
   --sidebar-row-gap: 10px;
   --sidebar-row-padding-x: 10px;
   --sidebar-row-radius: 8px;
   --sidebar-row-text-size: calc(var(--text-base) - 0.5px);
   --sidebar-row-mark-pull: 2px;
   --sidebar-area-head-height: 26px;
-  --sidebar-area-head-space-above: 12px;
-  --sidebar-area-head-padding-end: 4px;
-  --sidebar-area-head-text-size: calc(var(--text-base) - 2.5px);
-  --sidebar-area-head-tracking: 0.01em;
+  --sidebar-area-head-space-above: 11px;
+  --sidebar-area-head-text-size: calc(var(--text-base) - 3px);
+  --sidebar-area-head-tracking: 0.04em;
   --sidebar-area-head-button-size: 22px;
   --sidebar-area-head-button-radius: 6px;
   --sidebar-area-head-icon-size: 12px;
 
   /* Sidebar profile row */
-  --sidebar-head-padding-top: 14px;
-  --sidebar-head-padding-bottom: 8px;
-  --sidebar-profile-height: 38px;
-  --sidebar-profile-gap: 9px;
+  --sidebar-head-padding-top: 10px;
+  --sidebar-head-padding-bottom: 6px;
+  --sidebar-profile-height: 30px;
+  --sidebar-profile-gap: 7px;
   --sidebar-profile-radius: 10px;
-  --sidebar-avatar-size: 26px;
-  --sidebar-avatar-radius: 8px;
-  --sidebar-toggle-size: 28px;
-  --sidebar-toggle-radius: 7px;
-  --sidebar-toggle-icon-size: 18px;
+  --sidebar-avatar-size: 24px;
+  --sidebar-avatar-radius: var(--radius-full);
+  --sidebar-toggle-size: 30px;
+  --sidebar-toggle-radius: var(--radius-full);
+  --sidebar-toggle-icon-size: 15px;
 
   /* Sidebar tags. The label gives up the room that the tags keep above them for a focus ring. */
-  --sidebar-label-height: 21px;
-  --sidebar-label-space-above: 14px;
-  --sidebar-label-tracking: 0.07em;
   --sidebar-focus-room: 3px;
   --sidebar-tag-height: 26px;
   --sidebar-tag-radius: 6px;
@@ -295,24 +299,6 @@
   --sidebar-foot-icon-size: 14px;
 
   /* Sidebar tiles */
-  --sidebar-tile-gap: 6px;
-  --sidebar-tile-height: 58px;
-  --sidebar-tile-wide-height: 42px;
-  --sidebar-tile-wide-gap: 9px;
-  --sidebar-tile-padding-y: 9px;
-  --sidebar-tile-padding-x: 11px;
-  --sidebar-tile-radius: 11px;
-  --sidebar-tile-bg: var(--surface-overlay);
-  --sidebar-tile-label-size: calc(var(--text-base) - 0.5px);
-  --sidebar-tile-label-weight: 650;
-  --sidebar-tile-label-leading: 18px;
-  --sidebar-tile-count-leading: 16px;
-  --sidebar-tiles-space-below: 14px;
-  --sidebar-watermark-size: 50px;
-  --sidebar-watermark-right: 10px;
-  --sidebar-watermark-bottom: 13px;
-  --sidebar-watermark-wide-right: 6px;
-  --sidebar-watermark-wide-bottom: 10px;
 
   /* Task detail panel */
   --detail-label-width: 104px;      /* label column in property rows */
@@ -572,6 +558,9 @@
   --planned-word-size: calc(var(--text-base) - 2px);
   --planned-word-leading: 16px;
   --titlebar-height: 28px; /* Electron custom titlebar */
+  --titlebar-trigger-height: 10px; /* The strip at the top edge that opens a hidden titlebar */
+  --titlebar-search-width: 220px;
+  --titlebar-space: 0px; /* Room a pinned titlebar takes from the app */
   --toolbar-height: 52px;
   --quick-add-height: 52px;
 
@@ -820,6 +809,10 @@
   --z-omnibar: 700; /* OS-level omnibar overlay */
 }
 
+:root[data-titlebar-pinned] {
+  --titlebar-space: var(--titlebar-height);
+}
+
 /* ============================================================
    DARK MODE
    Applied automatically when the OS is in dark mode,
@@ -842,6 +835,11 @@
     --select-bar-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     --sidebar-hover-bg: rgba(255, 255, 255, 0.06);
     --sidebar-selected-bg: rgba(255, 255, 255, 0.1);
+    --sidebar-glass-tint: rgba(34, 34, 37, 0.45);
+    --sidebar-glass-fill: rgba(255, 255, 255, 0.07);
+    --sidebar-glass-edge: rgba(255, 255, 255, 0.09);
+    --sidebar-glass-text-secondary: rgba(255, 255, 255, 0.78);
+    --sidebar-glass-text-tertiary: rgba(255, 255, 255, 0.56);
 
     /* Main Pane Background */
     --surface-main: #232323;
@@ -958,6 +956,11 @@
   --select-bar-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   --sidebar-hover-bg: rgba(255, 255, 255, 0.06);
   --sidebar-selected-bg: rgba(255, 255, 255, 0.1);
+  --sidebar-glass-tint: rgba(34, 34, 37, 0.45);
+  --sidebar-glass-fill: rgba(255, 255, 255, 0.07);
+  --sidebar-glass-edge: rgba(255, 255, 255, 0.09);
+  --sidebar-glass-text-secondary: rgba(255, 255, 255, 0.78);
+  --sidebar-glass-text-tertiary: rgba(255, 255, 255, 0.56);
 
   /* Main Pane Background */
   --surface-main: #232323;

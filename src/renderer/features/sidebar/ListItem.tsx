@@ -1,9 +1,8 @@
 import React, { memo } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import type { List } from '@shared/types/List.js';
-import { ProgressMark } from '../../components/ProgressMark/ProgressMark.js';
 import { TileWatermark } from './tile-icons.js';
-import type { TileSpan } from './tile-layout.js';
+import { ProgressMark } from '../../components/ProgressMark/ProgressMark.js';
 import styles from './ListItem.module.css';
 
 interface ListItemProps {
@@ -13,13 +12,13 @@ interface ListItemProps {
   droppableId?: string;
   isStalled?: boolean;
   /**
-   * Given for the smart lists and pins at the top, which are drawn as tiles with their count.
-   * Without it, and without `tag`, the item is a row under an area. Rows and tags show no count.
+   * Set for the smart lists and pins at the top, which show their count and their own drawing.
+   * Rows under an area, and tags, show no count.
    */
-  tileSpan?: TileSpan;
+  showCount?: boolean;
   /** Percent done, drawn as a progress mark. Given for a project's row. */
   progress?: number;
-  /** For a row that is not a project. */
+  /** For a row under an area that is not a project. */
   rowIcon?: React.ReactNode;
   /** Given for a tag, drawn as a name after a `#` in its colour. */
   tag?: { name: string; color: string };
@@ -37,7 +36,7 @@ export const ListItem = memo(function ListItem({
   taskCount = 0,
   droppableId,
   isStalled = false,
-  tileSpan,
+  showCount = false,
   progress,
   rowIcon,
   tag,
@@ -71,9 +70,7 @@ export const ListItem = memo(function ListItem({
   };
 
   let shapeClass = `${styles.row} ${isActive ? styles.rowActive : ''}`;
-  if (tileSpan) {
-    shapeClass = `${styles.tile} ${styles[`tileSpan${tileSpan}`]} ${isActive ? styles.tileActive : ''}`;
-  } else if (tag) {
+  if (tag) {
     shapeClass = `${styles.tag} ${isActive ? styles.tagActive : ''}`;
   }
 
@@ -84,6 +81,8 @@ export const ListItem = memo(function ListItem({
   ]
     .filter(Boolean)
     .join(', ');
+
+  const icon = rowIcon ?? (showCount ? <TileWatermark list={list} /> : null);
 
   const stalledDot = isStalled && (
     <span
@@ -111,16 +110,7 @@ export const ListItem = memo(function ListItem({
       aria-selected={isActive}
       aria-label={spoken}
     >
-      {tileSpan ? (
-        <>
-          <span className={styles.tileHeading}>
-            <span className={styles.tileLabel}>{list.name}</span>
-            {stalledDot}
-          </span>
-          {taskCount > 0 && <span className={styles.tileCount}>{taskCount}</span>}
-          <TileWatermark list={list} className={styles.tileWatermark} />
-        </>
-      ) : tag ? (
+      {tag ? (
         <>
           {/* The colour is the tag's own, saved with it */}
           <b className={styles.tagHash} style={{ color: tag.color }}>
@@ -133,10 +123,11 @@ export const ListItem = memo(function ListItem({
           {progress !== undefined ? (
             <ProgressMark progress={progress} className={styles.rowMark} />
           ) : (
-            rowIcon && <span className={styles.rowIcon}>{rowIcon}</span>
+            icon && <span className={styles.rowIcon}>{icon}</span>
           )}
           <span className={styles.rowLabel}>{list.name}</span>
           {stalledDot}
+          {showCount && taskCount > 0 && <span className={styles.rowCount}>{taskCount}</span>}
         </>
       )}
     </button>

@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import type { Task } from '@shared/types/task.js';
 import type { Project } from '@shared/types/index.js';
+import { useSelectionStore } from '../../stores/selectionStore.js';
 import { useSomedayTasks, useCompletedTasks, useTaskStore } from '../../stores/taskStore.js';
 import { useProjectStore } from '../../stores/projectStore.js';
 import { TaskCard } from '../tasks/TaskCard.js';
@@ -122,7 +123,10 @@ export function SomedayView({
                 role="tab"
                 className={styles.tab}
                 aria-selected={activeTab === 'tasks'}
-                onClick={() => setActiveTab('tasks')}
+                onClick={() => {
+                  useSelectionStore.getState().clearSelection();
+                  setActiveTab('tasks');
+                }}
               >
                 Tasks
               </button>
@@ -133,6 +137,7 @@ export function SomedayView({
                 aria-selected={activeTab === 'projects'}
                 onClick={() => {
                   search.close();
+                  useSelectionStore.getState().clearSelection();
                   setActiveTab('projects');
                 }}
               >
@@ -196,6 +201,7 @@ export function SomedayView({
                             key={task.id}
                             task={task}
                             isSelected={task.id === selectedTaskId || task.id === focusedTaskId}
+                            allTaskIds={tasks.filter((t) => search.isRowVisible(t.id)).map((t) => t.id)}
                             onSelect={() => setFocusedTaskId(task.id)}
                             onOpenDetail={() => onSelectTask?.(task)}
                             onToggleComplete={() => {

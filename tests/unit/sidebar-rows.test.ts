@@ -1,37 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { tileSpans } from '../../src/renderer/features/sidebar/tile-layout.js';
 import { ListItem } from '../../src/renderer/features/sidebar/ListItem.js';
 import type { List } from '../../src/shared/types/List.js';
 
-describe('Sidebar tile layout', () => {
-  const defaults = ['Inbox', 'My Day', 'Important', 'Planned', 'Anytime', 'Someday', 'Waiting For'];
-
-  it('matches the board for the seven default lists', () => {
-    expect(tileSpans(defaults)).toEqual([5, 7, 7, 5, 5, 7, 12]);
-  });
-
-  it('gives the longer name of a pair the wider tile after a reorder', () => {
-    expect(tileSpans(['Planned', 'Inbox', 'My Day', 'Important'])).toEqual([7, 5, 5, 7]);
-  });
-
-  it('closes up when lists are switched off', () => {
-    expect(tileSpans(defaults.slice(0, 5))).toEqual([5, 7, 7, 5, 12]);
-    expect(tileSpans(['Inbox'])).toEqual([12]);
-    expect(tileSpans([])).toEqual([]);
-  });
-
-  it('fills every row for any number of tiles', () => {
-    for (let count = 1; count <= 14; count++) {
-      const names = Array.from({ length: count }, (_, index) => 'x'.repeat((index % 3) + 1));
-      const columns = tileSpans(names).reduce<number>((sum, span) => sum + span, 0);
-      expect(columns).toBe(Math.ceil(count / 2) * 12);
-    }
-  });
-});
-
-describe('Sidebar tile', () => {
+describe('Sidebar list row', () => {
   const list: List = {
     id: 'smart_my_day',
     name: 'My Day',
@@ -52,7 +25,7 @@ describe('Sidebar tile', () => {
         list,
         isActive,
         taskCount,
-        tileSpan: 7,
+        showCount: true,
         onClick: () => {},
       })
     );

@@ -12,7 +12,10 @@ import {
   applyFontFamily,
   DEFAULT_FONT,
   isDefaultFont,
+  applySidebarGlass,
 } from '../../utils/theme.js';
+import { useAppStore } from '../../stores/app-store.js';
+import { SettingSwitch } from './SettingSwitch.js';
 import styles from './SettingsView.module.css';
 
 const THEMES = [
@@ -30,6 +33,9 @@ export function AppearanceSettings(): React.ReactElement {
   const [density, setDensityState] = useState<'compact' | 'comfortable' | 'spacious'>('comfortable');
   const [sidebarPosition, setSidebarPositionState] = useState<'left' | 'right' | 'hidden'>('left');
   const [taskCardStyle, setTaskCardStyleState] = useState<'default' | 'minimal' | 'detailed'>('default');
+
+  const [sidebarGlass, setSidebarGlassState] = useState(true);
+  const canUseGlass = useAppStore((state) => state.systemInfo?.glass === true);
 
   useEffect(() => {
     async function load() {
@@ -51,6 +57,7 @@ export function AppearanceSettings(): React.ReactElement {
           if (res.density) setDensityState(res.density as 'comfortable');
           if (res.sidebar_position) setSidebarPositionState(res.sidebar_position as 'left');
           if (res.task_card_style) setTaskCardStyleState(res.task_card_style as 'default');
+          setSidebarGlassState(res.sidebar_glass !== false);
         }
       } catch {
         // Defaults
@@ -98,6 +105,13 @@ export function AppearanceSettings(): React.ReactElement {
   const handleTaskCardStyleChange = async (style: 'default' | 'minimal' | 'detailed') => {
     setTaskCardStyleState(style);
     await invoke(IPC.SETTINGS.SET, { key: 'task_card_style', value: style });
+  };
+
+  const handleSidebarGlassToggle = async () => {
+    const on = !sidebarGlass;
+    setSidebarGlassState(on);
+    applySidebarGlass(on);
+    await invoke(IPC.SETTINGS.SET, { key: 'sidebar_glass', value: on });
   };
 
   const isOwnColour = !ACCENT_PRESETS.some((p) => p.hex.toLowerCase() === accentColor.toLowerCase());
@@ -310,6 +324,23 @@ export function AppearanceSettings(): React.ReactElement {
             <option value="right">Right</option>
             <option value="hidden">Hidden</option>
           </select>
+        </div>
+
+        <div className={styles.settingRow}>
+          <div className={styles.settingInfo}>
+            <div className={styles.settingLabel}>Glass sidebar</div>
+            <div className={styles.settingDescription}>
+              {canUseGlass
+                ? 'Shows what is behind the window, blurred. Solid while another app is in front.'
+                : 'Needs Windows 11'}
+            </div>
+          </div>
+          <SettingSwitch
+            label="Glass sidebar"
+            checked={canUseGlass && sidebarGlass}
+            disabled={!canUseGlass}
+            onToggle={handleSidebarGlassToggle}
+          />
         </div>
       </div>
     </div>

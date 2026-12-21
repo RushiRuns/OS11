@@ -1,6 +1,7 @@
 import { app, BrowserWindow } from 'electron';
 import { SettingsRepository } from '../../repositories/SettingsRepository.js';
 import { IPC } from '@shared/ipc-channels.js';
+import { supportsGlass } from '../../window/glass.js';
 import type { SystemInfo, SettingsMap, SettingKey } from '@shared/types/index.js';
 
 function broadcastToWindows(channel: string, ...args: unknown[]): void {
@@ -105,6 +106,7 @@ export class SettingsService {
       ambient_sound_track: 'rain',
       sidebar_show_all_tasks: false,
       sidebar_show_completed: false,
+      sidebar_glass: true,
       my_day_show_due_today: false,
     };
 
@@ -122,6 +124,7 @@ export class SettingsService {
         chrome: process.versions.chrome ?? 'unknown',
         node: process.versions.node ?? 'unknown',
         platform: process.platform,
+        glass: supportsGlass(),
       };
     } catch {
       return {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useSelectionStore } from '../../stores/selectionStore.js';
 import { useTaskStore } from '../../stores/taskStore.js';
 import { useTagStore } from '../../stores/tagStore.js';
 import { useAreaStore } from '../../stores/areaStore.js';
@@ -104,6 +105,7 @@ export function InlineTaskCreator({
   onClose,
 }: InlineTaskCreatorProps): React.ReactElement {
   const [isOpen, setIsOpen] = useState(initialOpen);
+  const isPickingTasks = useSelectionStore((state) => state.isMultiSelectActive);
   const [title, setTitle] = useState('');
   const [notes, setNotes] = useState('');
   const [isNotesOpen, setIsNotesOpen] = useState(false);
@@ -575,7 +577,7 @@ export function InlineTaskCreator({
       )}
 
       {/* Resting state: a bar across the bottom of the list, or a quiet line under a section */}
-      {!isOpen && !hideTrigger && (
+      {!isOpen && !hideTrigger && !isPickingTasks && (
         <button
           type="button"
           className={`${styles.restingTrigger} ${customValue ? styles.sectionTrigger : ''}`}

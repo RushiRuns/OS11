@@ -6,6 +6,7 @@ import { Checkbox } from '../../components/Checkbox/Checkbox.js';
 import { useTagStore } from '../../stores/tagStore.js';
 import { useAttachmentStore } from '../../stores/attachmentStore.js';
 import { useTaskStore } from '../../stores/taskStore.js';
+import { pickOnClick, useSelectionStore } from '../../stores/selectionStore.js';
 import { CardGlyph } from '../tasks/card-glyphs.js';
 import { formatDueLabel } from '../tasks/due-label.js';
 import { useOptionalViewSearchContext } from '../search/ViewSearchContext.js';
@@ -76,6 +77,7 @@ export const BoardCard = memo(function BoardCard({
   const totalSubtasks = subtasks.length;
   const completedSubtasks = subtasks.filter((t) => t.is_completed === 1).length;
 
+  const isPicked = useSelectionStore((state) => state.selectedIds.has(task.id));
   const isDone = task.is_completed === 1;
   const due = formatDueLabel(task.due_date, task.due_time, task.all_day);
   const isOverdue = Boolean(due?.isOverdue) && !isDone;
@@ -91,7 +93,7 @@ export const BoardCard = memo(function BoardCard({
 
   const cardClassName = [
     styles.boardCard,
-    isSelected ? styles.boardCardSelected : '',
+    isSelected || isPicked ? styles.boardCardSelected : '',
     isOverlay ? styles.boardCardGhost : '',
   ]
     .filter(Boolean)
@@ -108,7 +110,9 @@ export const BoardCard = memo(function BoardCard({
       className={cardClassName}
       {...(isOverlay ? {} : attributes)}
       {...(isOverlay ? {} : listeners)}
-      onClick={() => onSelect?.(task)}
+      onClick={(e) => {
+        if (!pickOnClick(e, task.id)) onSelect?.(task);
+      }}
       onContextMenu={(e) => {
         if (onContextMenu) {
           e.preventDefault();

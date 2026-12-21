@@ -5,6 +5,7 @@ import { capitalizeFirstLetter } from '@shared/utils/index.js';
 import { toISODateOnly } from '@shared/utils/date.js';
 import { useTaskStore } from '../../stores/taskStore.js';
 import { useTagStore } from '../../stores/tagStore.js';
+import { pickOnClick, useSelectionStore } from '../../stores/selectionStore.js';
 import { Checkbox } from '../../components/Checkbox/Checkbox.js';
 import { TaskContextMenu, type TaskContextMenuPosition } from '../tasks/TaskContextMenu.js';
 import { EmptyState } from '../../components/EmptyState/EmptyState.js';
@@ -57,6 +58,12 @@ const PRIORITY_NAMES: Record<number, string> = {
   4: 'Critical',
 };
 
+/** The tasks of the table in the order shown, for a Shift click. */
+const rowIds = (row: Element): string[] =>
+  Array.from(row.parentElement?.children ?? [])
+    .map((each) => (each as HTMLElement).dataset.taskRow ?? '')
+    .filter(Boolean);
+
 export function ProjectTableView({
   project,
   sections,
@@ -97,6 +104,7 @@ export function ProjectTableView({
   });
 
   const [sortKey, setSortKey] = useState<ColumnKey | null>(null);
+  const pickedIds = useSelectionStore((state) => state.selectedIds);
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const [isColumnPickerOpen, setIsColumnPickerOpen] = useState(false);
   const [pickerPos, setPickerPos] = useState<{ x: number; y: number } | null>(null);
@@ -374,10 +382,23 @@ export function ProjectTableView({
               return (
                 <tr
                   key={task.id}
-                  className={`${styles.tr} ${isSelected ? styles.trSelected : ''} ${
+                  className={`${styles.tr} ${isSelected || pickedIds.has(task.id) ? styles.trSelected : ''} ${
                     isCompleted ? styles.trCompleted : ''
                   }`}
-                  onClick={() => onSelectTask(task)}
+                  // A picking click must not open a cell's list or mark text on the way
+                  onMouseDownCapture={(e) => {
+                    if (e.ctrlKey || e.metaKey || e.shiftKey) e.preventDefault();
+                  }}
+                  // Ctrl or Shift picks the row from any cell, before the cell's own control gets the click
+                  onClickCapture={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && !e.shiftKey) return;
+                    e.preventDefault();
+                    pickOnClick(e, task.id, rowIds(e.currentTarget));
+                  }}
+                  onClick={(e) => {
+                    if (!pickOnClick(e, task.id, rowIds(e.currentTarget))) onSelectTask(task);
+                  }}
+                  data-task-row={task.id}
                   onContextMenu={(e) => {
                     e.preventDefault();
                     setContextMenuTask(task);

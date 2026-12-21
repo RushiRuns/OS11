@@ -1,7 +1,7 @@
 .calendarContainer {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - var(--calendar-outside-height));
+  height: calc(100vh - var(--calendar-outside-height) - var(--titlebar-space));
   min-height: 520px;
   margin-top: calc(-1 * var(--space-2));
 }

@@ -1,7 +1,7 @@
 import React from 'react';
 import type { List } from '@shared/types/List.js';
 
-/* The large faint drawing in a tile's corner */
+/* The drawing of each list */
 const SHAPES = {
   inbox: (
     <>

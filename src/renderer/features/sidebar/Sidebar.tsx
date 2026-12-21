@@ -6,7 +6,6 @@ import { useTaskStore, getDescendantTaskIds } from '../../stores/taskStore.js';
 import { useModuleStore } from '../../stores/moduleStore.js';
 import { useTagStore } from '../../stores/tagStore.js';
 import { ListItem } from './ListItem.js';
-import { tileSpans } from './tile-layout.js';
 import { RowListIcon } from './tile-icons.js';
 import { projectProgress } from './project-progress.js';
 import { CreateListModal } from '../lists/CreateListModal.js';
@@ -59,6 +58,42 @@ function resolveListIcon(icon: string | null | undefined, smartType?: string | n
     return KNOWN_ICON_MAP[smartType];
   }
   return icon ?? null;
+}
+
+/** Points down over an open section; CSS turns it for a closed one. */
+function SectionChevron({ className }: { className: string }): React.ReactElement {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
+/** The head of a section that is not an area: its name, and the arrow that folds it. */
+function SectionHeader({
+  label,
+  isOpen,
+  onToggle,
+}: {
+  label: string;
+  isOpen: boolean;
+  onToggle: () => void;
+}): React.ReactElement {
+  return (
+    <button type="button" className={styles.sectionHead} onClick={onToggle} aria-expanded={isOpen}>
+      <span className={styles.sectionName}>{label}</span>
+      <SectionChevron className={styles.sectionChevron} />
+    </button>
+  );
 }
 
 function AreaHeaderButton({
@@ -119,18 +154,6 @@ function AreaHeaderButton({
         {area.name}
       </span>
       {/* Shows whether the area is open; a click on it reaches the header, which opens or closes */}
-      <svg
-        className={styles.areaChevron}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="m9 6 6 6-6 6" />
-      </svg>
       <button
         type="button"
         className={styles.areaAddButton}
@@ -152,6 +175,7 @@ function AreaHeaderButton({
           <path d="M12 5v14M5 12h14" />
         </svg>
       </button>
+      <SectionChevron className={styles.areaChevron} />
     </div>
   );
 }
@@ -455,8 +479,6 @@ export function Sidebar(): React.ReactElement {
 
     return items.sort((a, b) => a.order - b.order);
   }, [smartLists, pinnedProjects, projectAsList, showAllTasks, showCompleted, isEnabled]);
-
-  const topSectionSpans = tileSpans(topSectionItems.map((item) => item.listModel.name));
 
   const handleTogglePinList = async (list: List) => {
     const isCurrentlyPinned = Boolean(list.is_pinned);
@@ -1100,8 +1122,7 @@ export function Sidebar(): React.ReactElement {
                 strokeLinejoin="round"
                 aria-hidden="true"
               >
-                <polyline points="7 15 12 20 17 15" />
-                <polyline points="7 9 12 4 17 9" />
+                <polyline points="6 9 12 15 18 9" />
               </svg>
             </button>
           }
@@ -1163,8 +1184,15 @@ export function Sidebar(): React.ReactElement {
         onScroll={handleScroll}
       >
         {/* Top Section: Smart Lists, Pinned Lists & Pinned Projects */}
+        <SectionHeader
+          label="Lists"
+          isOpen={!collapsedSections['lists']}
+          onToggle={() => toggleSection('lists')}
+        />
+        {/* Taken away when closed, so that nothing unseen can take a dropped task */}
+        {!collapsedSections['lists'] && (
         <div className={styles.smartListSection}>
-          {topSectionItems.map((item, index) => {
+          {topSectionItems.map((item) => {
             const isProject = item.type === 'project';
             const isActive = isProject
               ? activeListId === item.id || (activeListId === 'view_projects' && selectedProjectId === item.rawId)
@@ -1174,7 +1202,8 @@ export function Sidebar(): React.ReactElement {
             return (
               <ListItem
                 key={item.id}
-                tileSpan={topSectionSpans[index]}
+                showCount
+                progress={isProject ? (progressByProject[item.rawId] ?? 0) : undefined}
                 droppableId={isProject ? `project:${item.rawId}` : `list:${item.rawId}`}
                 list={item.listModel}
                 isActive={isActive}
@@ -1214,10 +1243,11 @@ export function Sidebar(): React.ReactElement {
             );
           })}
         </div>
+        )}
 
         {/* Areas & Projects Section (Single Area: no Area header) */}
         {areas.length <= 1 && (
-          <div className={styles.projectsSection}>
+          <div className={`${styles.projectsSection} ${styles.loneArea}`}>
             {areas[0] && getAreaLooseTaskCount(areas[0].id) > 0 && (
               <ListItem
                 key={`area_loose_${areas[0].id}`}
@@ -1400,21 +1430,11 @@ export function Sidebar(): React.ReactElement {
         {/* Tags Section - only shown when user has created tags */}
         {Object.values(tagsById).length > 0 && (
           <>
-            <div
-              className={styles.sectionLabel}
-              onClick={() => toggleSection('tags')}
-              role="button"
-              tabIndex={0}
-              aria-expanded={!collapsedSections['tags']}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  toggleSection('tags');
-                }
-              }}
-            >
-              <span>Tags</span>
-            </div>
+            <SectionHeader
+              label="Tags"
+              isOpen={!collapsedSections['tags']}
+              onToggle={() => toggleSection('tags')}
+            />
 
             <div
               className={styles.collapsibleWrapper}
@@ -1470,7 +1490,7 @@ export function Sidebar(): React.ReactElement {
       {/* Bottom Bar with + Button */}
       <div className={styles.bottomBar}>
         {areas.length <= 1 ? (
-          <>
+          <div className={styles.footCardRow}>
             <button
               type="button"
               className={styles.newListButton}
@@ -1522,32 +1542,34 @@ export function Sidebar(): React.ReactElement {
                 <line x1="9" y1="14" x2="15" y2="14" />
               </svg>
             </button>
-          </>
+          </div>
         ) : (
           <button
             type="button"
-            className={styles.newListButton}
+            className={styles.footCard}
             onClick={() => {
               setAreaToEdit(null);
               setIsCreateAreaModalOpen(true);
             }}
-            title="New area"
             aria-label="New area"
           >
-            <svg
-              className={styles.newListIcon}
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <line x1="12" y1="5" x2="12" y2="19" />
-              <line x1="5" y1="12" x2="19" y2="12" />
-            </svg>
-            <span className={styles.newListLabel}>New area</span>
+            <span className={styles.footCardTitle}>New area</span>
+            <span className={styles.footCardText}>
+              <svg
+                className={styles.footCardIcon}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                <path d="M12 11v6M9 14h6" />
+              </svg>
+              <span>Group your projects under one heading</span>
+            </span>
           </button>
         )}
       </div>

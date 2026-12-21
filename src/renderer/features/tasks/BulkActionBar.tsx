@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSelectionStore } from '../../stores/selectionStore.js';
-import { useTaskStore } from '../../stores/taskStore.js';
+import { completeTasks, useTaskStore } from '../../stores/taskStore.js';
 import { useAreaStore } from '../../stores/areaStore.js';
 import { useProjectStore } from '../../stores/projectStore.js';
 import { useViewGroupStore } from '../../stores/viewGroupStore.js';
 import { useCustomGroupStore } from '../../stores/customGroupStore.js';
 import { useModuleStore } from '../../stores/moduleStore.js';
 import { showPrompt } from '../../components/PromptDialog/PromptDialog.js';
-import { useUndoRedo } from '../../hooks/useUndoRedo.js';
+import { useUndoRedoStore } from '../../hooks/useUndoRedo.js';
 import styles from './BulkActionBar.module.css';
 import { toISODateOnly } from '@shared/utils/date.js';
 import { CardGlyph } from './card-glyphs.js';
@@ -196,7 +196,6 @@ export function BulkActionBar(): React.ReactElement {
     typeof window === 'undefined' ? useTaskStore.getState() : storeTasks;
   const areas = useAreaStore((state) => state.orderedAreaIds.map((id) => state.areasById[id]).filter(Boolean));
   const projects = useProjectStore((state) => Object.values(state.projectsById).filter((p) => p.status !== 'archived'));
-  const { pushAction } = useUndoRedo();
   const isEnabled = useModuleStore((state) => state.isEnabled);
 
   const [showPriorityPopover, setShowPriorityPopover] = useState(false);
@@ -250,10 +249,7 @@ export function BulkActionBar(): React.ReactElement {
   };
 
   const handleBulkComplete = async () => {
-    const now = new Date().toISOString();
-    for (const id of idsArray) {
-      await updateTask({ id, is_completed: 1, completed_at: now });
-    }
+    await completeTasks(idsArray);
     clearSelection();
   };
 
@@ -263,7 +259,7 @@ export function BulkActionBar(): React.ReactElement {
       await deleteTask(id);
     }
 
-    pushAction({
+    useUndoRedoStore.getState().pushAction({
       description: `Deleted ${count} tasks`,
       undoFn: async () => {
         for (const t of targets) {

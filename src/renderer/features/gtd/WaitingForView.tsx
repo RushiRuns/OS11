@@ -4,6 +4,7 @@ import { toISODateOnly } from '@shared/utils/date.js';
 import { useToday } from '../../hooks/useToday.js';
 import { useWaitingForTasks, useTaskStore } from '../../stores/taskStore.js';
 import { useTagStore } from '../../stores/tagStore.js';
+import { pickOnClick, useSelectionStore } from '../../stores/selectionStore.js';
 import { RowTags } from '../tags/RowTags.js';
 import { Checkbox } from '../../components/Checkbox/Checkbox.js';
 import { DropdownMenu, type DropdownMenuItemConfig } from '../../components/primitives/DropdownMenu/DropdownMenu.js';
@@ -92,6 +93,7 @@ export function WaitingForView({
   selectedTaskId,
 }: WaitingForViewProps): React.ReactElement {
   const tasks = useWaitingForTasks();
+  const pickedIds = useSelectionStore((state) => state.selectedIds);
   const { toggleComplete, clearWaiting, setWaiting } = useTaskStore();
 
   const [editingTask, setEditingTask] = useState<Task | null>(null);
@@ -196,10 +198,12 @@ export function WaitingForView({
       <SearchCollapse key={task.id} collapsed={!search.isRowVisible(task.id)}>
         <div
           className={`${styles.feelCard} ${isOverdue(task) ? styles.feelCardOverdue : ''} ${
-            task.id === selectedTaskId ? styles.feelCardSelected : ''
+            task.id === selectedTaskId || pickedIds.has(task.id) ? styles.feelCardSelected : ''
           }`}
           data-waiting-row={task.id}
-          onClick={() => onSelectTask?.(task)}
+          onClick={(e) => {
+            if (!pickOnClick(e, task.id, tasks.map((t) => t.id))) onSelectTask?.(task);
+          }}
         >
           <div className={styles.checkboxWrap} onClick={(e) => e.stopPropagation()}>
             <Checkbox

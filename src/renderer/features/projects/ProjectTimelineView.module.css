@@ -1,7 +1,7 @@
 .timelineContainer {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 220px);
+  height: calc(100vh - 220px - var(--titlebar-space));
   min-height: 500px;
 }
 
@@ -164,6 +164,10 @@
 .taskLabelDone {
   color: var(--text-tertiary);
   text-decoration: line-through;
+}
+
+.taskLabelPicked {
+  background-color: var(--surface-selected);
 }
 
 .taskLabelSelected {

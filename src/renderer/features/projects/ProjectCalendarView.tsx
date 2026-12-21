@@ -3,6 +3,7 @@ import type { Project, Task } from '@shared/types/index.js';
 import { capitalizeFirstLetter } from '@shared/utils/index.js';
 import { toISODateOnly } from '@shared/utils/date.js';
 import { useTaskStore } from '../../stores/taskStore.js';
+import { pickOnClick, useSelectionStore } from '../../stores/selectionStore.js';
 import { useToday } from '../../hooks/useToday.js';
 import styles from './ProjectCalendarView.module.css';
 
@@ -22,6 +23,7 @@ export function ProjectCalendarView({
 }: ProjectCalendarViewProps): React.ReactElement {
   const { updateTask } = useTaskStore();
   const [currentDate, setCurrentDate] = useState(new Date());
+  const pickedIds = useSelectionStore((state) => state.selectedIds);
   const [dragOverDate, setDragOverDate] = useState<string | null>(null);
 
   const todayStr = useToday();
@@ -255,9 +257,11 @@ export function ProjectCalendarView({
                       key={task.id}
                       draggable
                       onDragStart={(e) => handleDragStart(e, task.id)}
-                      onClick={() => onSelectTask(task)}
+                      onClick={(e) => {
+                        if (!pickOnClick(e, task.id)) onSelectTask(task);
+                      }}
                       className={`${styles.taskPill} ${isDone ? styles.taskPillCompleted : ''} ${
-                        isSelected ? styles.taskPillSelected : ''
+                        isSelected || pickedIds.has(task.id) ? styles.taskPillSelected : ''
                       }`}
                       title={`${capitalizeFirstLetter(task.title)} (Drag to change date)`}
                     >

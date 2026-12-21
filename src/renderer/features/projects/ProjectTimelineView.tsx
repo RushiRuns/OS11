@@ -5,6 +5,7 @@ import { capitalizeFirstLetter } from '@shared/utils/index.js';
 import { addDaysISO, toISODateOnly } from '@shared/utils/date.js';
 import { useTaskStore } from '../../stores/taskStore.js';
 import { useProjectStore } from '../../stores/projectStore.js';
+import { pickOnClick, useSelectionStore } from '../../stores/selectionStore.js';
 import { useToday } from '../../hooks/useToday.js';
 import { milestoneWhen } from './MilestonesBox.js';
 import styles from './ProjectTimelineView.module.css';
@@ -33,6 +34,7 @@ export function ProjectTimelineView({
   const { toggleMilestone, dependenciesByTaskId } = useProjectStore();
 
   const [zoom, setZoom] = useState<ZoomLevel>('week');
+  const pickedIds = useSelectionStore((state) => state.selectedIds);
   const [draggingTaskId, setDraggingTaskId] = useState<string | null>(null);
   const dragStartXRef = useRef<number>(0);
   const dragOrigDateRef = useRef<string | null>(null);
@@ -321,8 +323,11 @@ export function ProjectTimelineView({
                 key={task.id}
                 className={`${styles.taskLabelCell} ${task.is_completed === 1 ? styles.taskLabelDone : ''} ${
                   selectedTaskId === task.id ? styles.taskLabelSelected : ''
+                } ${pickedIds.has(task.id) ? styles.taskLabelPicked : ''
                 }`}
-                onClick={() => onSelectTask(task)}
+                onClick={(e) => {
+                  if (!pickOnClick(e, task.id, tasks.map((t) => t.id))) onSelectTask(task);
+                }}
                 title={capitalizeFirstLetter(task.title)}
               >
                 {capitalizeFirstLetter(task.title)}
@@ -362,8 +367,13 @@ export function ProjectTimelineView({
                       width,
                       opacity: draggingTaskId === task.id ? 0.7 : 1,
                     }}
-                    onMouseDown={(e) => handleBarMouseDown(e, task)}
-                    onClick={() => onSelectTask(task)}
+                    onMouseDown={(e) => {
+                      // Picking a bar must not also start to drag it
+                      if (!e.ctrlKey && !e.metaKey && !e.shiftKey) handleBarMouseDown(e, task);
+                    }}
+                    onClick={(e) => {
+                      if (!pickOnClick(e, task.id, tasks.map((t) => t.id))) onSelectTask(task);
+                    }}
                     title={`${capitalizeFirstLetter(task.title)} (Due: ${task.due_date || 'None'})`}
                   />
                   {edgeNote(task, left, width)}

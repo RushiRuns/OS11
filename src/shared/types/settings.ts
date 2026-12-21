@@ -4,6 +4,8 @@ export interface SystemInfo {
   chrome: string;
   node: string;
   platform: string;
+  /** The window can show what is behind it, blurred (Windows 11) */
+  glass?: boolean;
 }
 
 export interface SettingsMap {
@@ -52,6 +54,8 @@ export interface SettingsMap {
   // Sidebar Smart Lists
   sidebar_show_all_tasks: boolean;
   sidebar_show_completed: boolean;
+  // Sidebar
+  sidebar_glass: boolean;
   // My Day
   my_day_show_due_today: boolean;
   // GTD Buckets

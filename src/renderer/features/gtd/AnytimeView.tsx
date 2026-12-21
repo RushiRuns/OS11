@@ -346,6 +346,7 @@ export function AnytimeView({
                               <TaskCard
                                 task={task}
                                 isSelected={task.id === selectedTaskId || task.id === focusedTaskId}
+                                allTaskIds={group.tasks.filter((t) => search.isRowVisible(t.id)).map((t) => t.id)}
                                 onSelect={() => setFocusedTaskId(task.id)}
                                 onOpenDetail={() => onSelectTask?.(task)}
                                 onToggleComplete={() => {

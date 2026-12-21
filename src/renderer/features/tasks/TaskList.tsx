@@ -35,7 +35,6 @@ import { CustomGroupPickerModal } from '../projects/CustomGroupPickerModal.js';
 import { CustomGroupEditorModal } from '../projects/CustomGroupEditorModal.js';
 import type { CustomGroup } from '@shared/types/CustomGroup.js';
 import { TaskContextMenu, type TaskContextMenuPosition } from './TaskContextMenu.js';
-import { BulkActionBar } from './BulkActionBar.js';
 import { InlineTaskCreator } from './InlineTaskCreator.js';
 import { GroupActions } from './GroupActions.js';
 import groups from './Groups.module.css';
@@ -511,7 +510,6 @@ export function TaskList({
   } = useTaskStore();
 
   const { selectAll } = useSelectionStore();
-  const isPickingTasks = useSelectionStore((state) => state.isMultiSelectActive);
   const { pushAction } = useUndoRedo();
   const filterConfig = useSortFilterStore((s) => s.byList[activeListId] ?? DEFAULT_FILTER_CONFIG);
   const setListConfig = useSortFilterStore((s) => s.setConfig);
@@ -1321,7 +1319,7 @@ export function TaskList({
         {isMyDay && !isSchedulerOpen && !search.isFiltering && <MyDaySchedule />}
 
         {/* Inline Task Creator (Active row rendered at top, resting trigger anchored at bottom) */}
-        <InlineTaskCreator listId={activeListId} hideTrigger={isPickingTasks} />
+        <InlineTaskCreator listId={activeListId} />
 
         {/* Virtual Scroll Area wrapped in SortableContext */}
         <SortableContext
@@ -1625,9 +1623,6 @@ export function TaskList({
       )}
 
 
-
-      {/* Bulk Action Bar (Framer Motion AnimatePresence) */}
-      <BulkActionBar />
 
       {/* Task Context Menu */}
       <TaskContextMenu

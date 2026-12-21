@@ -5,6 +5,7 @@ import { APP_DEFAULTS } from '@shared/constants/index.js';
 import { IPC } from '@shared/ipc-channels.js';
 import { getAppIconPath } from '../utils/icon.js';
 import { isAppQuitting } from './quit-state.js';
+import { supportsGlass } from './glass.js';
 
 // Kept here as well so existing imports keep working; the flag itself lives in quit-state.ts.
 export { setAppIsQuitting } from './quit-state.js';
@@ -30,7 +31,11 @@ export function createMainWindow(): BrowserWindow {
     show: false, // Never show on create (PERFORMANCE.md §1)
     frame: false,
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : undefined,
-    backgroundColor: '#0f172a',
+    // The blurred material can only be asked for as the window is made. The page paints over all of
+    // it, except behind a glass sidebar.
+    ...(supportsGlass()
+      ? { backgroundColor: '#00000000', backgroundMaterial: 'acrylic' as const }
+      : { backgroundColor: '#0f172a' }),
     title: APP_DEFAULTS.APP_TITLE,
     autoHideMenuBar: true,
     ...(appIcon ? { icon: appIcon } : {}),

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTagStore } from '../../stores/tagStore.js';
+import { useSelectionStore } from '../../stores/selectionStore.js';
 import { useTaskStore } from '../../stores/taskStore.js';
 import { useCompletionLinger } from '../../hooks/useCompletionLinger.js';
 import { TaskCard } from '../tasks/TaskCard.js';
@@ -232,7 +233,11 @@ export function TagView({
                   role="tab"
                   className={styles.tab}
                   aria-selected={tab === id}
-                  onClick={() => setTab(id)}
+                  onClick={() => {
+                    // Rows that leave the screen must not stay picked
+                    useSelectionStore.getState().clearSelection();
+                    setTab(id);
+                  }}
                 >
                   {label} <span className={styles.tabCount}>{count}</span>
                 </button>
