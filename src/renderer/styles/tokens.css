@@ -462,6 +462,27 @@
   --scheduler-to-place-max: 40%; /* The "To place" list at the foot of the panel */
   --scheduler-to-place-row: 34px;
 
+  /* Week calendar on Planned */
+  --week-hour-height: 64px;
+  --week-gap: 2px;
+  --week-chip-height: 24px;
+  --week-chip-max-width: 300px;
+  --week-cell-min-height: 32px;
+  --week-block-min-height: 14px;
+  --week-grip-height: 7px;
+  --week-grip-width: 22px;
+  --week-grip-bar-height: 3px;
+  --week-range-width: 132px;
+  --week-nav-width: 28px;
+  --week-view-rise: 6px; /* How far a view rises as it fades in */
+  --week-done-opacity: 0.6;
+  --week-drag-opacity: 0.35;
+  --week-fill-strength: 22%; /* How much of a project's colour a block takes */
+  --week-fill-hover-strength: 30%;
+  --week-fill: var(--text-tertiary); /* A block with no project or area; each block sets its own */
+  --week-lines: 1; /* Lines a block's name may take; each block sets its own */
+  --week-lines-narrow: 1;
+
   /* Suggestions panel */
   --panel-section-size: calc(var(--text-base) - 1.5px);
   --panel-section-height: 30px;
@@ -808,6 +829,8 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
+    --week-fill-strength: 40%;
+    --week-fill-hover-strength: 50%;
     --surface-base: #232323;
     --surface-sidebar: #2b2b2b;
     --surface-raised: #2e2e2e;
@@ -922,6 +945,8 @@
 
 [data-theme='dark'] {
   color-scheme: dark;
+  --week-fill-strength: 40%;
+  --week-fill-hover-strength: 50%;
   --surface-base: #232323;
   --surface-sidebar: #2b2b2b;
   --surface-raised: #2e2e2e;

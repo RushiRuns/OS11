@@ -1000,6 +1000,8 @@ export const useTaskStore = create<TaskStoreState>((set, get) => ({
       ...existing,
       due_date: payload.dueDate ?? null,
       due_time: payload.dueTime ?? null,
+      // As the date service decides it, so a moved task does not sit in the wrong place for a moment
+      all_day: (payload.allDay ?? !payload.dueTime) ? 1 : 0,
       bucket: payload.dueDate ? null : existing.bucket,
       updated_at: new Date().toISOString(),
     };
@@ -1020,6 +1022,7 @@ export const useTaskStore = create<TaskStoreState>((set, get) => ({
             ...sub,
             due_date: payload.dueDate ?? null,
             due_time: payload.dueTime ?? null,
+            all_day: payload.allDay ? 1 : 0,
             bucket: payload.dueDate ? null : sub.bucket,
             updated_at: new Date().toISOString(),
           };

@@ -1,0 +1,484 @@
+/* The week calendar on Planned. Blocks are filled with their project's or area's colour. */
+.week {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding-left: var(--view-padding-x);
+  user-select: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: var(--scheduler-gutter-width) repeat(7, minmax(0, 1fr));
+}
+
+.side {
+  padding: var(--space-1) var(--space-2) 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+}
+
+.overdue {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.overdueSide {
+  flex: none;
+  width: var(--scheduler-gutter-width);
+  font-size: var(--text-xs);
+  color: var(--color-danger);
+}
+
+.overdueList {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow-x: auto;
+}
+
+/* The rows above the hours keep the same columns as the hours, which have a scrollbar */
+.fixed {
+  flex: none;
+  overflow: hidden;
+  scrollbar-gutter: stable;
+  container: week-head / inline-size;
+}
+
+.head {
+  border-bottom: 1px solid var(--border-default);
+}
+
+.headWithAllDay {
+  border-bottom-color: var(--border-subtle);
+}
+
+.dayHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  min-width: 0;
+  overflow: hidden;
+  padding: var(--space-3) var(--space-2) var(--space-2);
+  background: transparent;
+  border: 0;
+  border-left: 1px solid var(--border-subtle);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  container-type: inline-size;
+}
+
+.dayHead:hover,
+.dayHead.target,
+.allCell.target {
+  background: var(--surface-hover);
+}
+
+.num {
+  font-size: var(--planned-day-size);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.dow {
+  font-size: var(--text-sm);
+  color: var(--text-tertiary);
+}
+
+/* A narrow day puts its name under the number */
+@container (max-width: 92px) {
+  .dow {
+    flex-basis: 100%;
+  }
+}
+
+/* In the smallest window the days give up their side room, so that "Today" stays whole */
+@container week-head (max-width: 440px) {
+  .dayHead {
+    padding-left: var(--week-gap);
+    padding-right: var(--week-gap);
+  }
+}
+
+.todayHead .num,
+.todayHead .dow {
+  color: var(--accent-active);
+}
+
+.allDay {
+  border-bottom: 1px solid var(--border-default);
+}
+
+.allCell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--week-gap);
+  min-width: 0;
+  min-height: var(--week-cell-min-height);
+  padding: var(--space-1) var(--week-gap);
+  border-left: 1px solid var(--border-subtle);
+  container-type: inline-size;
+}
+
+.more {
+  align-self: flex-start;
+  padding: 0 var(--space-2);
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+
+.scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+/* A window taller than the whole day stretches the hours, so nothing is left empty */
+.grid {
+  height: calc(var(--week-hour-height) * 24);
+  min-height: 100%;
+}
+
+.hours {
+  position: relative;
+}
+
+.hour {
+  position: absolute;
+  right: var(--space-2);
+  transform: translateY(-50%);
+  font-size: var(--scheduler-label-size);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+.nowLabel {
+  color: var(--accent-active);
+  font-weight: var(--weight-semibold);
+}
+
+.column {
+  position: relative;
+  min-width: 0;
+  border-left: 1px solid var(--border-subtle);
+}
+
+.line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--border-subtle);
+  pointer-events: none;
+}
+
+.chip,
+.block {
+  background: color-mix(in srgb, var(--week-fill) var(--week-fill-strength), var(--surface-base));
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  cursor: grab;
+}
+
+.chip:hover,
+.block:hover {
+  background: color-mix(in srgb, var(--week-fill) var(--week-fill-hover-strength), var(--surface-base));
+}
+
+.chip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  height: var(--week-chip-height);
+  padding: 0 var(--space-2) 0 var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.overdueList .chip {
+  max-width: var(--week-chip-max-width);
+}
+
+.chipTitle {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.when {
+  flex: none;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.block {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  gap: var(--space-1);
+  min-height: var(--week-block-min-height);
+  overflow: hidden;
+  padding: var(--week-gap) var(--space-1);
+  container-type: inline-size;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--week-lines);
+  overflow: hidden;
+  overflow-wrap: break-word;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-snug);
+}
+
+.time {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.short {
+  align-items: center;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.tiny .name {
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
+}
+
+.check {
+  display: inline-flex;
+  flex: none;
+}
+
+.block > .check {
+  align-self: flex-start;
+  margin-top: var(--week-gap);
+}
+
+.block.short > .check {
+  align-self: center;
+  margin-top: 0;
+}
+
+.repeat {
+  flex: none;
+  margin-left: var(--week-gap);
+  vertical-align: middle;
+  color: var(--text-secondary);
+}
+
+.flag {
+  flex: none;
+}
+
+.block > .flag {
+  align-self: flex-start;
+  margin-top: var(--week-gap);
+}
+
+.block.short > .flag {
+  align-self: center;
+  margin-top: 0;
+}
+
+[data-priority='1'] .flag {
+  color: var(--priority-low);
+}
+
+[data-priority='2'] .flag {
+  color: var(--priority-medium);
+}
+
+[data-priority='3'] .flag {
+  color: var(--priority-high);
+}
+
+[data-priority='4'] .flag {
+  color: var(--priority-critical);
+}
+
+.grip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--week-grip-height);
+  cursor: ns-resize;
+}
+
+.block:hover .grip::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: var(--week-gap);
+  width: var(--week-grip-width);
+  height: var(--week-grip-bar-height);
+  transform: translateX(-50%);
+  border-radius: var(--radius-full);
+  background: var(--text-tertiary);
+}
+
+.done {
+  opacity: var(--week-done-opacity);
+}
+
+.done .name,
+.done .chipTitle {
+  text-decoration: line-through;
+}
+
+.selected,
+.chip:focus-visible,
+.block:focus-visible,
+.dayHead:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.dragging {
+  opacity: var(--week-drag-opacity);
+}
+
+.now {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  height: var(--scheduler-now-height);
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.now::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--size-pill-dot) / -2);
+  top: calc(var(--size-pill-dot) / -2 + var(--scheduler-now-height) / 2);
+  width: var(--size-pill-dot);
+  height: var(--size-pill-dot);
+  border-radius: var(--radius-full);
+  background: var(--accent);
+}
+
+/* Where a dragged task would land */
+.ghost {
+  position: absolute;
+  left: var(--week-gap);
+  right: var(--week-gap);
+  z-index: 6;
+  box-sizing: border-box;
+  padding: 0 var(--space-1);
+  border: var(--scheduler-dash-width) dashed var(--accent);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  color: var(--accent-active);
+  pointer-events: none;
+}
+
+.draft,
+.draft:hover {
+  box-shadow: var(--shadow-focus);
+  cursor: text;
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+
+/* A thin block or day (side by side, a small window, or beside the details) keeps only the name */
+@container (max-width: 100px) {
+  .block > .check,
+  .chip > .check,
+  .time {
+    display: none;
+  }
+
+  .name {
+    -webkit-line-clamp: var(--week-lines-narrow);
+    font-size: var(--text-xs);
+    line-height: var(--leading-tight);
+  }
+
+  .chip {
+    font-size: var(--text-xs);
+  }
+}
+
+/* The week's name and arrows, in the view's header */
+.nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.range {
+  min-width: var(--week-range-width);
+  text-align: center;
+  white-space: nowrap;
+  font-size: var(--text-base);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.navButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--week-nav-width);
+  height: var(--view-tool-height);
+  padding: 0 var(--space-2);
+  background: transparent;
+  border: 0;
+  border-radius: var(--view-tool-radius);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-base);
+  cursor: pointer;
+}
+
+.navButton:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}

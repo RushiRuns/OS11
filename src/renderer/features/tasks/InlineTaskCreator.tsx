@@ -70,6 +70,26 @@ export function buildCreatorPayload({
   };
 }
 
+/** Puts the typed tags on a new task, creating the ones that do not exist yet. */
+export async function addTypedTags(
+  taskId: string,
+  tags: WordsResult['tags'],
+  skipTagId?: string
+): Promise<void> {
+  for (const typed of tags) {
+    try {
+      const tagId =
+        typed.id ??
+        (await useTagStore.getState().createTag({ name: typed.name, color: 'var(--tag-gray)' })).id;
+      if (tagId !== skipTagId) {
+        await useTagStore.getState().addTagToTask(taskId, tagId);
+      }
+    } catch (err) {
+      console.error('[InlineTaskCreator] Failed to add tag:', typed.name, err);
+    }
+  }
+}
+
 export function InlineTaskCreator({
   listId,
   defaultDueDate,
@@ -246,18 +266,7 @@ export function InlineTaskCreator({
       }
 
       if (created && words) {
-        for (const typed of words.tags) {
-          try {
-            const tagId =
-              typed.id ??
-              (await useTagStore.getState().createTag({ name: typed.name, color: 'var(--tag-gray)' })).id;
-            if (tagId !== defaultTagId) {
-              await useTagStore.getState().addTagToTask(created.id, tagId);
-            }
-          } catch (err) {
-            console.error('[InlineTaskCreator] Failed to add tag:', typed.name, err);
-          }
-        }
+        await addTypedTags(created.id, words.tags, defaultTagId);
       }
 
       playTaskCreateSound();

@@ -79,6 +79,68 @@
   cursor: default;
 }
 
+/* List or week: one button, showing the icon of the view you are in */
+.viewBtn {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--view-tool-width);
+  height: var(--view-tool-height);
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: var(--view-tool-radius);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.viewBtn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.viewIcon {
+  display: inline-flex;
+  animation: viewIconIn var(--transition-fast);
+}
+
+@keyframes viewIconIn {
+  from {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+}
+
+.viewPane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.viewIn {
+  animation: viewPaneIn var(--transition-default);
+}
+
+@keyframes viewPaneIn {
+  from {
+    opacity: 0;
+    transform: translateY(var(--week-view-rise));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewIcon,
+  .viewIn {
+    animation: none;
+  }
+}
+
 /* The calendar steps aside in a narrow window (see its own stylesheet), so its button does too */
 @container planned-head (max-width: 652px) {
   .calendarBtn {
