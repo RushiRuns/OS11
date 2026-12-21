@@ -1,8 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { settingsServiceAdapter } from '../../services/settings-service-adapter.js';
 import { useNotificationStore } from '../../stores/notificationStore.js';
-import { ipc } from '../../services/ipc.js';
-import { IPC } from '@shared/ipc-channels.js';
 import { usePomodoroStore } from '../../stores/pomodoroStore.js';
 import { useAppStore } from '../../stores/app-store.js';
 import styles from './Titlebar.module.css';
@@ -10,7 +8,7 @@ import styles from './Titlebar.module.css';
 /** Maximized, only this much at the top edge opens a hidden bar. */
 const MAXIMIZED_TRIGGER = 4;
 /** A pointer lower than the bar is back in the app. */
-const BAR_HEIGHT = 28;
+const BAR_HEIGHT = 34;
 const PINNED_KEY = 'os11.titlebarPinned';
 
 function readPinned(): boolean {
@@ -19,6 +17,11 @@ function readPinned(): boolean {
   } catch {
     return false;
   }
+}
+
+/** A window snapped to half the screen is as tall as a maximized one, so the width counts too. */
+function isMaximized(): boolean {
+  return window.outerWidth >= window.screen.availWidth && window.outerHeight >= window.screen.availHeight;
 }
 
 interface TitlebarProps {
@@ -35,6 +38,7 @@ export function Titlebar({
   const [pinned, setPinned] = useState(readPinned);
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
+  const [maximized, setMaximized] = useState(isMaximized);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const unreadCount = useNotificationStore((state) => state.unreadCount);
@@ -72,11 +76,17 @@ export function Titlebar({
   // Windows keeps the top few pixels of a window that is not maximized for resizing it, and the
   // page hears nothing there. So the strip is taller than it feels, and narrowed when maximized.
   const handleTriggerMove = (e: React.MouseEvent) => {
-    const maximized = window.outerHeight >= window.screen.availHeight;
-    if (!maximized || e.clientY <= MAXIMIZED_TRIGGER) {
+    if (!isMaximized() || e.clientY <= MAXIMIZED_TRIGGER) {
       handleMouseEnter();
     }
   };
+
+  // Which way the middle window button's arrows point
+  useEffect(() => {
+    const update = () => setMaximized(isMaximized());
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
 
   // The bar closes when the pointer is seen back in the app, not when it "leaves" the bar: the
   // empty part of the bar drags the window, and the page hears nothing from the pointer there.
@@ -150,7 +160,7 @@ export function Titlebar({
       <header
         className={`${styles.titlebar} ${isMac ? styles.macTitlebar : ''} ${
           isVisible ? styles.visible : styles.hidden
-        }`}
+        } ${autoHide && !pinned ? styles.floating : ''}`}
         data-testid="titlebar-header"
         // A clicked button keeps no focus, so it cannot hold the bar open
         onMouseDown={(e) => e.preventDefault()}
@@ -161,27 +171,12 @@ export function Titlebar({
           </div>
         </div>
 
-        {/* Opens the quick bar, which searches and adds */}
-        <button
-          type="button"
-          className={styles.searchBox}
-          onClick={() => {
-            ipc.invoke(IPC.APP.SHOW_OMNIBAR).catch(() => {});
-          }}
-        >
-          <svg className={styles.searchIcon} viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-4-4" />
-          </svg>
-          <span>Search or add a task</span>
-        </button>
-
         <div className={styles.titlebarActions}>
           {/* Running Pomodoro Live Timer */}
           {activeSession && (
             <button
               type="button"
-              className={styles.pomodoroTimer}
+              className={styles.action}
               onClick={() => useAppStore.getState().setActiveListId('view_pomodoro')}
               aria-label={ariaLabel}
               title={ariaLabel}
@@ -199,28 +194,30 @@ export function Titlebar({
           {/* In-App Notification Center Bell */}
           <button
             type="button"
-            className={`${styles.bellButton} ${isNotificationOpen ? styles.bellButtonActive : ''}`}
+            className={`${styles.action} ${isNotificationOpen ? styles.actionActive : ''}`}
             onClick={() => toggleNotificationOpen()}
             title="Notification Center"
             aria-label="Notification Center"
           >
-            <svg className={styles.bellIcon} viewBox="0 0 24 24">
-              <path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2zm-2 1H8v-6c0-2.48 1.51-4.5 4-4.5s4 2.02 4 4.5v6z" />
+            <svg className={styles.actionIcon} viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+              <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
             </svg>
-            {unreadCount > 0 && <span className={styles.unreadBadge}>{unreadCount}</span>}
+            {unreadCount > 0 && <span className={styles.unreadCount}>{unreadCount}</span>}
           </button>
 
           {/* Pin Button */}
           <button
             type="button"
-            className={`${styles.pinButton} ${pinned ? styles.pinButtonActive : ''}`}
+            className={`${styles.action} ${pinned ? styles.actionActive : ''}`}
             onClick={handleTogglePin}
             title={pinned ? 'Unpin Titlebar (Enable Auto-Hide)' : 'Pin Titlebar (Keep Visible)'}
             aria-pressed={pinned}
             aria-label={pinned ? 'Unpin Titlebar (Enable Auto-Hide)' : 'Pin Titlebar (Keep Visible)'}
           >
-            <svg className={styles.pinIcon} viewBox="0 0 24 24">
-              <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z" />
+            <svg className={`${styles.actionIcon} ${styles.pinIcon}`} viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 17v5" />
+              <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
             </svg>
           </button>
 
@@ -229,25 +226,43 @@ export function Titlebar({
             <div className={styles.windowControls} aria-label="Window Controls">
               <button
                 type="button"
-                className={`${styles.controlButton} ${styles.minimizeButton}`}
+                className={styles.controlButton}
                 onClick={() => settingsServiceAdapter.minimize()}
                 aria-label="Minimize"
                 title="Minimize"
-              />
+              >
+                <svg className={styles.controlIcon} viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5.5 12h13" />
+                </svg>
+              </button>
               <button
                 type="button"
-                className={`${styles.controlButton} ${styles.maximizeButton}`}
+                className={styles.controlButton}
                 onClick={() => settingsServiceAdapter.maximize()}
-                aria-label="Maximize"
-                title="Maximize"
-              />
+                aria-label={maximized ? 'Restore' : 'Maximize'}
+                title={maximized ? 'Restore' : 'Maximize'}
+              >
+                <svg className={styles.controlIcon} viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d={
+                      maximized
+                        ? 'M19 10h-5V5M14 10l5.5-5.5M5 14h5v5M10 14l-5.5 5.5'
+                        : 'M14.5 4.5h5v5M19.5 4.5 14 10M9.5 19.5h-5v-5M4.5 19.5 10 14'
+                    }
+                  />
+                </svg>
+              </button>
               <button
                 type="button"
                 className={`${styles.controlButton} ${styles.closeButton}`}
                 onClick={() => settingsServiceAdapter.close()}
                 aria-label="Close"
                 title="Close"
-              />
+              >
+                <svg className={styles.controlIcon} viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m6.5 6.5 11 11M17.5 6.5l-11 11" />
+                </svg>
+              </button>
             </div>
           )}
         </div>

@@ -1,7 +1,7 @@
 .timelineContainer {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 220px - var(--titlebar-space));
+  height: calc(100vh - 220px - var(--shell-space));
   min-height: 500px;
 }
 

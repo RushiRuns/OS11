@@ -250,6 +250,7 @@
   --sidebar-row-selected-bg: color-mix(in srgb, var(--accent) 22%, transparent);
   --sidebar-row-selected-text: color-mix(in srgb, var(--accent) 65%, var(--text-primary));
   --sidebar-glass-tint: rgba(244, 243, 241, 0.5);
+  --sidebar-glass-solid: rgba(244, 243, 241, 0.9);
   --sidebar-glass-fill: rgba(255, 255, 255, 0.5);
   --sidebar-glass-edge: rgba(255, 255, 255, 0.65);
   --sidebar-glass-text-secondary: rgba(0, 0, 0, 0.72);
@@ -557,18 +558,23 @@
   --planned-range-size: calc(var(--text-base) + 4px);
   --planned-word-size: calc(var(--text-base) - 2px);
   --planned-word-leading: 16px;
-  --titlebar-height: 28px; /* Electron custom titlebar */
+  --titlebar-height: 34px; /* Electron custom titlebar */
   --titlebar-trigger-height: 10px; /* The strip at the top edge that opens a hidden titlebar */
-  --titlebar-search-width: 220px;
   --titlebar-space: 0px; /* Room a pinned titlebar takes from the app */
+  --titlebar-button-height: 24px;
+  --titlebar-icon-size: 15px;
+  --titlebar-control-width: 28px; /* One of the three window buttons, inside their pill */
+  --titlebar-control-height: 20px;
+  --titlebar-control-icon-size: 13px;
+
+  /* The border around the content. A pinned titlebar stands in for its top side. */
+  --frame-width: 8px;
+  --frame-border: 1px;
+  --frame-top: var(--frame-width);
+  /* What the titlebar and the border take from the height of a view */
+  --shell-space: calc(var(--titlebar-space) + var(--frame-top) + var(--frame-width) + 2 * var(--frame-border));
   --toolbar-height: 52px;
   --quick-add-height: 52px;
-
-  /* Custom titlebar window-control button colors
-     (used exclusively by the Titlebar component) */
-  --titlebar-close: #ff5f57; /* Close — macOS red / Windows ✕ */
-  --titlebar-min: #ffbd2e; /* Minimize */
-  --titlebar-max: #28c840; /* Maximize */
 
   /* Task item heights (three density modes) */
   --task-height-comfortable: 44px;
@@ -811,6 +817,7 @@
 
 :root[data-titlebar-pinned] {
   --titlebar-space: var(--titlebar-height);
+  --frame-top: 0px;
 }
 
 /* ============================================================
@@ -836,6 +843,7 @@
     --sidebar-hover-bg: rgba(255, 255, 255, 0.06);
     --sidebar-selected-bg: rgba(255, 255, 255, 0.1);
     --sidebar-glass-tint: rgba(34, 34, 37, 0.45);
+    --sidebar-glass-solid: rgba(34, 34, 37, 0.9);
     --sidebar-glass-fill: rgba(255, 255, 255, 0.07);
     --sidebar-glass-edge: rgba(255, 255, 255, 0.09);
     --sidebar-glass-text-secondary: rgba(255, 255, 255, 0.78);
@@ -957,6 +965,7 @@
   --sidebar-hover-bg: rgba(255, 255, 255, 0.06);
   --sidebar-selected-bg: rgba(255, 255, 255, 0.1);
   --sidebar-glass-tint: rgba(34, 34, 37, 0.45);
+  --sidebar-glass-solid: rgba(34, 34, 37, 0.9);
   --sidebar-glass-fill: rgba(255, 255, 255, 0.07);
   --sidebar-glass-edge: rgba(255, 255, 255, 0.09);
   --sidebar-glass-text-secondary: rgba(255, 255, 255, 0.78);

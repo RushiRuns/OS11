@@ -3,7 +3,7 @@
   gap: var(--space-4);
   overflow-x: auto;
   padding-bottom: var(--space-6);
-  height: calc(100vh - 220px - var(--titlebar-space));
+  height: calc(100vh - 220px - var(--shell-space));
   min-height: 480px;
   align-items: flex-start;
 }

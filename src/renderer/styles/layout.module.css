@@ -6,15 +6,17 @@
   padding-top: var(--titlebar-space);
   min-width: 600px;
   overflow: hidden;
-  background-color: var(--surface-base);
+  background-color: var(--surface-sidebar); /* The titlebar and the border around the content */
   color: var(--text-primary);
   font-family: var(--font-body);
 }
 
 /* Three-Column CSS Grid Layout */
 .shellGrid {
+  /* The right-hand panel keeps its own width; the border around it is added on */
+  --right-track: calc(var(--right-slot-width, var(--detail-panel-width, 360px)) + var(--frame-width) + 2 * var(--frame-border));
   display: grid;
-  grid-template-columns: var(--sidebar-width, 224px) 1fr var(--right-slot-width, var(--detail-panel-width, 360px));
+  grid-template-columns: var(--sidebar-width, 224px) 1fr var(--right-track);
   grid-template-rows: 1fr;
   flex: 1;
   height: 100vh;
@@ -24,7 +26,7 @@
 
 /* Sidebar Position Modes */
 .shellGrid[data-sidebar="hidden"] {
-  grid-template-columns: 0 1fr var(--right-slot-width, var(--detail-panel-width, 360px));
+  grid-template-columns: 0 1fr var(--right-track);
 }
 
 .shellGrid[data-detail="hidden"] {
@@ -49,20 +51,19 @@
 /* Sidebar Column */
 .sidebarCol {
   background-color: var(--surface-sidebar);
-  border-right: 1px solid var(--border-subtle);
   overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 
-/* Glass: Windows draws the blurred material behind the whole window, and only the sidebar lets it
-   through. The other columns paint their own backgrounds. */
+/* Glass: Windows draws the blurred material behind the whole window. The titlebar, the sidebar and
+   the border around the content are one tinted sheet; the content paints its own background. */
 :global(html[data-sidebar-glass]) .container {
-  background-color: transparent;
+  background-color: var(--sidebar-glass-tint);
 }
 
 :global(html[data-sidebar-glass]) .sidebarCol {
-  background-color: var(--sidebar-glass-tint);
+  background-color: transparent;
 }
 
 /* Center Content / TaskList Column */
@@ -73,6 +74,22 @@
   overflow: hidden;
   min-width: 320px;
   position: relative;
+  /* The titlebar, or else the border, is above; the sidebar stands to the left */
+  margin: var(--frame-top) var(--frame-width) var(--frame-width) 0;
+  border: var(--frame-border) solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+
+.shellGrid[data-sidebar="hidden"] .mainCol {
+  margin-left: var(--frame-width);
+}
+
+/* With a panel open on the right, the two share one border */
+.shellGrid[data-detail="visible"] .mainCol {
+  margin-right: 0;
+  border-right: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
 }
 
 .mainColSidebarHidden {
@@ -116,7 +133,9 @@
 /* Detail Panel Column */
 .detailCol {
   background-color: var(--surface-raised);
-  border-left: 1px solid var(--border-subtle);
+  margin: var(--frame-top) var(--frame-width) var(--frame-width) 0;
+  border: var(--frame-border) solid var(--border-subtle);
+  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -127,6 +146,17 @@
 .detailCol[data-slot='scheduler'],
 .detailCol[data-slot='suggestions'] {
   background-color: var(--surface-base);
+}
+
+/* On glass the border is the glass's own light edge. The line between the two panels stays. */
+:global(html[data-sidebar-glass]) .mainCol {
+  border-color: var(--sidebar-glass-edge);
+}
+
+:global(html[data-sidebar-glass]) .detailCol {
+  border-top-color: var(--sidebar-glass-edge);
+  border-right-color: var(--sidebar-glass-edge);
+  border-bottom-color: var(--sidebar-glass-edge);
 }
 
 /* Skeleton UI for Suspense Fallback (PERFORMANCE.md §5 & DONE.md) */
