@@ -1,0 +1,22 @@
+/* One tag on a task row's second line. A line that runs out of room wraps, so no tag is cut off. */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.dot {
+  margin-right: var(--task-meta-gap);
+  color: var(--text-tertiary);
+  user-select: none;
+}
+
+.hash {
+  margin-right: var(--space-0-5);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+}

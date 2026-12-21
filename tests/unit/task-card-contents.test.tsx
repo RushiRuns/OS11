@@ -53,8 +53,17 @@ describe('What a task row shows', () => {
     expect(render({ notes: '<p></p>' })).not.toContain('Has notes');
   });
 
-  it('shows no tags', () => {
-    expect(render({})).not.toContain('errands');
+  it('shows each tag on the second line, as a coloured # and its name', () => {
+    const html = render({});
+
+    expect(html).toContain('data-testid="row-tag"');
+    expect(html).toMatch(/style="color:green">#<\/span>errands/);
+  });
+
+  it('leaves out the tag of the screen the row is on', () => {
+    const html = renderToStaticMarkup(<TaskCard task={task({})} hiddenTagId="tag-1" />);
+
+    expect(html).not.toContain('errands');
   });
 
   it('shows a paperclip when the task has files', () => {

@@ -1,8 +1,10 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import type { Task } from '@shared/types/task.js';
 import { toISODateOnly } from '@shared/utils/date.js';
 import { useToday } from '../../hooks/useToday.js';
 import { useWaitingForTasks, useTaskStore } from '../../stores/taskStore.js';
+import { useTagStore } from '../../stores/tagStore.js';
+import { RowTags } from '../tags/RowTags.js';
 import { Checkbox } from '../../components/Checkbox/Checkbox.js';
 import { DropdownMenu, type DropdownMenuItemConfig } from '../../components/primitives/DropdownMenu/DropdownMenu.js';
 import { EmptyState } from '../../components/EmptyState/EmptyState.js';
@@ -60,6 +62,28 @@ function RowIcon({ name }: { name: keyof typeof ICONS }): React.ReactElement {
     >
       {ICONS[name]}
     </svg>
+  );
+}
+
+/** Who, when, and the tags: the line under a waiting task's title */
+function WaitingMeta({ task, today }: { task: Task; today: string }): React.ReactElement | null {
+  const tags = useTagStore((state) => state.getTagsForTask(task.id));
+  const loadTagsForTask = useTagStore((state) => state.loadTagsForTask);
+
+  useEffect(() => {
+    loadTagsForTask(task.id);
+  }, [task.id, loadTagsForTask]);
+
+  if (!task.waiting_on && !task.follow_up_date && tags.length === 0) return null;
+  return (
+    <span className={styles.feelMeta}>
+      {task.waiting_on && <span className={styles.waitingOn}>{task.waiting_on}</span>}
+      {task.waiting_on && task.follow_up_date && <span aria-hidden="true">·</span>}
+      {task.follow_up_date && (
+        <span className={styles.followUp}>{followUpText(task.follow_up_date, today)}</span>
+      )}
+      <RowTags tags={tags} after={Boolean(task.waiting_on || task.follow_up_date)} />
+    </span>
   );
 }
 
@@ -191,17 +215,7 @@ export function WaitingForView({
             <span className={styles.feelTitle} title={task.title}>
               <HighlightMark text={task.title} tokens={search.tokens} />
             </span>
-            {(task.waiting_on || task.follow_up_date) && (
-              <span className={styles.feelMeta}>
-                {task.waiting_on && <span className={styles.waitingOn}>{task.waiting_on}</span>}
-                {task.waiting_on && task.follow_up_date && <span aria-hidden="true">·</span>}
-                {task.follow_up_date && (
-                  <span className={styles.followUp}>
-                    {followUpText(task.follow_up_date, todayStr)}
-                  </span>
-                )}
-              </span>
-            )}
+            <WaitingMeta task={task} today={todayStr} />
           </div>
 
           <div className={styles.feelActions} onClick={(e) => e.stopPropagation()}>

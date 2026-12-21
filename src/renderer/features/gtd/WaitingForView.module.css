@@ -118,7 +118,8 @@
 
 .feelMeta {
   display: flex;
-  gap: var(--task-meta-gap);
+  flex-wrap: wrap;
+  gap: var(--space-0-5) var(--task-meta-gap);
   min-width: 0;
   font-size: var(--text-sm);
   line-height: var(--task-meta-leading);

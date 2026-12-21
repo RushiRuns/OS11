@@ -318,6 +318,7 @@ export function TagView({
                     <TaskCard
                       task={task}
                       columns={placeOf(task)}
+                      hiddenTagId={tagId}
                       isSelected={task.id === selectedTaskId || task.id === focusedTaskId}
                       allTaskIds={shownTaskIds}
                       onSelect={(t) => setFocusedTaskId(t.id)}

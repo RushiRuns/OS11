@@ -113,14 +113,13 @@
 .metadataRow {
   display: flex;
   align-items: center;
-  flex-wrap: nowrap;
-  gap: var(--task-meta-gap);
+  flex-wrap: wrap;
+  gap: var(--space-0-5) var(--task-meta-gap);
   min-height: var(--task-meta-leading);
   line-height: var(--task-meta-leading);
   font-size: var(--text-sm);
   color: var(--text-tertiary);
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 

@@ -5,6 +5,7 @@ import { useSelectionStore } from '../../stores/selectionStore.js';
 import { useTagStore } from '../../stores/tagStore.js';
 import { useAppStore } from '../../stores/app-store.js';
 import { TagPicker } from '../tags/TagPicker.js';
+import { RowTags } from '../tags/RowTags.js';
 import { ipc } from '../../services/ipc.js';
 import { IPC } from '@shared/ipc-channels.js';
 import { useAttachmentStore } from '../../stores/attachmentStore.js';
@@ -56,6 +57,8 @@ export interface TaskCardProps {
   columns?: { area: string | null; list: string | null };
   /** Leaves the day out of the due date, keeping its time, where the row already sits under its day */
   hideDueDay?: boolean;
+  /** A tag the row leaves out: the one whose screen it is on */
+  hiddenTagId?: string;
 }
 
 const PRIORITY_LABELS: Record<number, string> = {
@@ -191,6 +194,7 @@ export const TaskCard = memo(function TaskCard({
   exiting = false,
   columns,
   hideDueDay,
+  hiddenTagId,
 }: TaskCardProps): React.ReactElement {
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(task.title);
@@ -669,6 +673,10 @@ export const TaskCard = memo(function TaskCard({
 
   const cleanNotes = stripHtmlNotes(task.notes);
 
+  const rowTags = hiddenTagId ? taskTags.filter(tag => tag.id !== hiddenTagId) : taskTags;
+  // In columns the places and date have their own cells, so only the tags go under the title
+  const lineSegments = columns ? [] : metadataSegments;
+
   // Right edge: priority flag, star, details, fold arrow. In columns it sits beside the title.
   const rowControls = (
       <div className={styles.rightControls}>
@@ -1011,7 +1019,7 @@ export const TaskCard = memo(function TaskCard({
           {columns && rowControls}
         </div>
 
-        {/* Row 3: Unified Metadata Row: [Container] · [Smart Status] · [Scheduled Time] · [Due Date] · [Tags] · [Subtask Progress] */}
+        {/* Second line: [Due date] · [Container] · [Smart status] · [Goal, repeat] · [Tags] */}
         {isEditing && (
           <div className={styles.editBar} onClick={e => e.stopPropagation()}>
             {typedDate && (
@@ -1044,9 +1052,9 @@ export const TaskCard = memo(function TaskCard({
           </div>
         )}
 
-        {!columns && !isEditing && metadataSegments.length > 0 && (
+        {!isEditing && (lineSegments.length > 0 || rowTags.length > 0) && (
           <div className={styles.metadataRow}>
-            {metadataSegments.map((segment, idx) => (
+            {lineSegments.map((segment, idx) => (
               <React.Fragment key={idx}>
                 {idx > 0 && (
                   <span className={styles.metaDot} aria-hidden="true">
@@ -1056,6 +1064,7 @@ export const TaskCard = memo(function TaskCard({
                 {segment}
               </React.Fragment>
             ))}
+            <RowTags tags={rowTags} after={lineSegments.length > 0} />
           </div>
         )}
       </div>
