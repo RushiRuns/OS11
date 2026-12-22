@@ -107,11 +107,16 @@ export function resolvePlannedDrop(
 
 /**
  * Sort tasks within a day / bucket:
+ * 0. Pinned (starred) tasks first
  * 1. All-day tasks first (all_day === 1 or !due_time)
  * 2. Timed tasks by due_time ascending
  * 3. Ties by sort_order ascending
  */
 export function sortTasksWithinDay(a: Task, b: Task): number {
+  // A pinned task comes first in its day
+  const pinned = (b.is_starred === 1 ? 1 : 0) - (a.is_starred === 1 ? 1 : 0);
+  if (pinned !== 0) return pinned;
+
   const aIsAllDay = a.all_day === 1 || !a.due_time;
   const bIsAllDay = b.all_day === 1 || !b.due_time;
 

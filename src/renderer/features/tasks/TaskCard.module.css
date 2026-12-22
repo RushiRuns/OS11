@@ -157,6 +157,50 @@
   background: currentColor;
 }
 
+/* A date or estimate on the row that opens its pop-up when clicked */
+.metaDateBtn {
+  cursor: pointer;
+}
+
+.metaDateBtn:hover {
+  text-decoration: underline;
+}
+
+.metaDateBtn:focus-visible {
+  outline: var(--space-px) solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* How late: 1 day is quiet, 2 to 4 days amber, 5 days or more red */
+.metaDateLate {
+  font-weight: var(--weight-medium);
+}
+
+.metaDate.metaDateLate1 {
+  color: var(--text-tertiary);
+}
+
+.metaDate.metaDateLate2 {
+  color: var(--goal-warning-text);
+  font-weight: var(--weight-semibold);
+}
+
+.metaDate.metaDateLate3 {
+  color: var(--card-overdue);
+  font-weight: var(--weight-semibold);
+}
+
+.metaEstimate {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-tertiary);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+}
+
 .metaGlyphsGroup {
   display: inline-flex;
   align-items: center;

@@ -14,6 +14,7 @@ import { useTaskStore, useTasksByArea } from '../../stores/taskStore.js';
 import { useAppStore } from '../../stores/app-store.js';
 import { useCollapsedTasksStore } from '../../stores/collapsedTasksStore.js';
 import { TaskCard } from '../tasks/TaskCard.js';
+import { pinnedFirst } from '../../hooks/useFilteredTasks.js';
 import { TaskContextMenu, type TaskContextMenuPosition } from '../tasks/TaskContextMenu.js';
 import { InlineTaskCreator } from '../tasks/InlineTaskCreator.js';
 import { CreateProjectModal } from '../projects/CreateProjectModal.js';
@@ -171,7 +172,7 @@ export function AreaView({
   } | null>(null);
 
   const activeLooseTasks = useMemo(() => {
-    return looseTasks.filter((t) => (t.is_completed === 0 || isLingering(t.id)) && t.is_trashed === 0);
+    return pinnedFirst(looseTasks.filter((t) => (t.is_completed === 0 || isLingering(t.id)) && t.is_trashed === 0));
   }, [looseTasks, isLingering, lingerVersion]);
 
   const completedLooseTasks = useMemo(() => {

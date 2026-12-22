@@ -1,0 +1,108 @@
+.backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  /* Above a task's right-click menu */
+  z-index: var(--z-sticky);
+  background: transparent;
+}
+
+.card {
+  position: absolute;
+  box-sizing: border-box;
+  width: var(--date-picker-width);
+  padding: var(--detail-menu-padding);
+  background: var(--surface-overlay);
+  border: var(--space-px) solid var(--border-default);
+  border-radius: var(--detail-menu-radius);
+  box-shadow: var(--shadow-popover-glass);
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  z-index: calc(var(--z-sticky) + 1);
+}
+
+.inputRow {
+  display: flex;
+  align-items: center;
+  height: var(--detail-menu-field);
+  padding: 0 var(--space-2);
+  border-radius: var(--detail-chip-radius);
+  background: var(--surface-hover);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-family: var(--font-body);
+  font-size: var(--detail-chip-size);
+  color: var(--text-primary);
+}
+
+.input::placeholder {
+  color: var(--text-tertiary);
+}
+
+.error {
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-danger);
+}
+
+.presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-1);
+}
+
+.preset {
+  height: var(--date-picker-row);
+  padding: 0;
+  background: transparent;
+  border: var(--space-px) solid var(--border-subtle);
+  border-radius: var(--detail-chip-radius);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.preset:hover {
+  background: var(--surface-hover);
+}
+
+.presetOn {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: var(--weight-medium);
+}
+
+.clear {
+  height: var(--date-picker-row);
+  padding: 0 var(--space-2);
+  background: transparent;
+  border: none;
+  border-radius: var(--detail-chip-radius);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.clear:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.clear:disabled {
+  color: var(--text-tertiary);
+  cursor: default;
+}

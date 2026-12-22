@@ -93,6 +93,27 @@ export function filterTasks(tasks: Task[], config: TaskFilterConfig, lookups: Fi
   });
 }
 
+/**
+ * Pinned (starred) tasks first, each side keeping its own order. Gives back the same array when it is already so,
+ * so a list that is in order does not look changed to the memos that hold it.
+ */
+export function pinnedFirst<T extends { is_starred: number }>(tasks: T[]): T[] {
+  let seenUnpinned = false;
+  let outOfOrder = false;
+  for (const task of tasks) {
+    if (task.is_starred === 1) {
+      if (seenUnpinned) {
+        outOfOrder = true;
+        break;
+      }
+    } else {
+      seenUnpinned = true;
+    }
+  }
+  if (!outOfOrder) return tasks;
+  return [...tasks.filter((t) => t.is_starred === 1), ...tasks.filter((t) => t.is_starred !== 1)];
+}
+
 export function sortTasks(tasks: Task[], sortBy: SortOption, direction: SortDirection): Task[] {
   const sign = direction === 'desc' ? -1 : 1;
 
@@ -120,7 +141,10 @@ export function sortTasks(tasks: Task[], sortBy: SortOption, direction: SortDire
     }
   };
 
-  return [...tasks].sort((a, b) => compare(a, b) || a.sort_order - b.sort_order);
+  // A pinned task always comes before an unpinned one, whatever the list is sorted by
+  return [...tasks].sort(
+    (a, b) => (b.is_starred === 1 ? 1 : 0) - (a.is_starred === 1 ? 1 : 0) || compare(a, b) || a.sort_order - b.sort_order
+  );
 }
 
 export function useFilteredTasks(tasks: Task[], config: TaskFilterConfig, lookups: FilterLookups = {}): Task[] {

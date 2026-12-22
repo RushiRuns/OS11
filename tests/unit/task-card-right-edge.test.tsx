@@ -66,7 +66,7 @@ describe('The right edge of a task row', () => {
       'as complete',
       'Buy groceries</span>',
       'High priority',
-      'Star task',
+      'Pin to the top',
       'Open task details',
       'Collapse subtasks',
     ].map((text) => html.indexOf(text));

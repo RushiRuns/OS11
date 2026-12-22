@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatDueLabel } from '../../src/renderer/features/tasks/due-label.js';
+import { formatDueLabel, daysLate, lateLevel } from '../../src/renderer/features/tasks/due-label.js';
 
 describe('formatDueLabel', () => {
   const fixedNow = new Date(2026, 9, 11, 15, 0, 0); // Oct 11, 2026 at 15:00 (3:00 PM)
@@ -75,5 +75,37 @@ describe('formatDueLabel', () => {
     const leapNow = new Date(2028, 1, 28, 12, 0, 0); // Feb 28, 2028
     const leapDay = formatDueLabel('2028-02-29', null, 0, leapNow);
     expect(leapDay).toEqual({ label: 'Tomorrow', isOverdue: false });
+  });
+});
+
+describe('daysLate and lateLevel', () => {
+  const now = new Date(2026, 11, 22, 15, 0, 0); // 22 Dec 2026, 3 PM
+
+  it('counts whole local days after the due day', () => {
+    expect(daysLate('2026-12-21', now)).toBe(1);
+    expect(daysLate('2026-12-19', now)).toBe(3);
+    expect(daysLate('2026-12-17', now)).toBe(5);
+  });
+
+  it('is 0 for today, later days, no date and a date it cannot read', () => {
+    expect(daysLate('2026-12-22', now)).toBe(0);
+    expect(daysLate('2026-12-25', now)).toBe(0);
+    expect(daysLate(null, now)).toBe(0);
+    expect(daysLate('someday', now)).toBe(0);
+  });
+
+  it('ignores the time of day and crosses month and year ends', () => {
+    expect(daysLate('2026-12-22T01:00:00', now)).toBe(0);
+    expect(daysLate('2026-11-30', now)).toBe(22);
+    expect(daysLate('2025-12-22', now)).toBe(365);
+  });
+
+  it('keeps counting across a daylight-saving change', () => {
+    const march = new Date(2026, 2, 10, 12, 0, 0);
+    expect(daysLate('2026-03-05', march)).toBe(5);
+  });
+
+  it('draws 1 day quietly, 2 to 4 amber and 5 or more red', () => {
+    expect([0, 1, 2, 4, 5, 30].map(lateLevel)).toEqual([0, 1, 2, 2, 3, 3]);
   });
 });

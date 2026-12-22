@@ -18,6 +18,7 @@ import { SearchCollapse } from '../search/SearchCollapse.js';
 import styles from './AnytimeView.module.css';
 import groups from '../tasks/Groups.module.css';
 import { RollingCount } from '../tasks/RollingCount.js';
+import { pinnedFirst } from '../../hooks/useFilteredTasks.js';
 
 interface AnytimeViewProps {
   onSelectTask?: (task: Task | null) => void;
@@ -48,7 +49,7 @@ export function AnytimeView({
 }: AnytimeViewProps): React.ReactElement {
   const rawTasks = useAnytimeTasks();
   const { isExiting, withLingering, isLingering, markCompleted, lingerVersion } = useCompletionLinger();
-  const tasks = withLingering(rawTasks);
+  const tasks = pinnedFirst(withLingering(rawTasks));
   const completedTasks = useCompletedTasks('smart_anytime');
   const visibleCompletedTasks = useMemo(
     () => completedTasks.filter((t) => !isLingering(t.id)),

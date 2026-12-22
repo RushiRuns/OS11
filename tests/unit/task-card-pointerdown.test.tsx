@@ -40,7 +40,7 @@ describe('TaskCard PointerDown Event Propagation Tests', () => {
 
     const html = renderToStaticMarkup(element);
     // Verify star and details buttons exist in markup
-    expect(html).toContain('aria-label="Star task"');
+    expect(html).toContain('aria-label="Pin to the top"');
     expect(html).toContain('aria-label="Open task details"');
   });
 

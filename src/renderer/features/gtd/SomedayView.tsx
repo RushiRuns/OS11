@@ -19,6 +19,7 @@ import { ViewSearchContext } from '../search/ViewSearchContext.js';
 import { SearchCollapse } from '../search/SearchCollapse.js';
 import styles from './SomedayView.module.css';
 import { RollingCount } from '../tasks/RollingCount.js';
+import { pinnedFirst } from '../../hooks/useFilteredTasks.js';
 
 /** The box that Someday has in the sidebar */
 const BOX_ICON = (
@@ -44,7 +45,7 @@ export function SomedayView({
 }: SomedayViewProps): React.ReactElement {
   const rawTasks = useSomedayTasks();
   const { isExiting, withLingering, isLingering, markCompleted, lingerVersion } = useCompletionLinger();
-  const tasks = withLingering(rawTasks);
+  const tasks = pinnedFirst(withLingering(rawTasks));
   const completedTasks = useCompletedTasks('smart_someday');
   const visibleCompletedTasks = useMemo(
     () => completedTasks.filter((t) => !isLingering(t.id)),

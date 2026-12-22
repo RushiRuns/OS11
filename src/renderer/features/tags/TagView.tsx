@@ -4,6 +4,7 @@ import { useSelectionStore } from '../../stores/selectionStore.js';
 import { useTaskStore } from '../../stores/taskStore.js';
 import { useCompletionLinger } from '../../hooks/useCompletionLinger.js';
 import { TaskCard } from '../tasks/TaskCard.js';
+import { pinnedFirst } from '../../hooks/useFilteredTasks.js';
 import { TaskContextMenu, type TaskContextMenuPosition } from '../tasks/TaskContextMenu.js';
 import { ipc } from '../../services/ipc.js';
 import { IPC } from '@shared/ipc-channels.js';
@@ -50,7 +51,7 @@ export function TagView({
   const [isLoading, setIsLoading] = useState(true);
 
   const activeTasks = useMemo(
-    () => tasks.filter((t) => (t.is_completed === 0 || isLingering(t.id)) && t.is_trashed === 0),
+    () => pinnedFirst(tasks.filter((t) => (t.is_completed === 0 || isLingering(t.id)) && t.is_trashed === 0)),
     [tasks, isLingering, lingerVersion]
   );
 

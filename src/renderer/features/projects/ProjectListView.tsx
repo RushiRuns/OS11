@@ -25,6 +25,7 @@ import { useCollapsedTasksStore } from '../../stores/collapsedTasksStore.js';
 import { useTagStore } from '../../stores/tagStore.js';
 import { useGroupedTasks, resolveGroupDropMutation, emptyTimeText } from '../../hooks/useGroupedTasks.js';
 import { useCompletionLinger } from '../../hooks/useCompletionLinger.js';
+import { pinnedFirst } from '../../hooks/useFilteredTasks.js';
 import {
   type FlattenedTaskItem,
   planDrop,
@@ -307,9 +308,11 @@ export function ProjectListView({
   );
 
   const activeTasks = useMemo(() => {
-    return tasks
-      .filter((t) => (t.is_completed === 0 || isLingering(t.id)) && t.is_trashed === 0)
-      .sort((a, b) => a.sort_order - b.sort_order);
+    return pinnedFirst(
+      tasks
+        .filter((t) => (t.is_completed === 0 || isLingering(t.id)) && t.is_trashed === 0)
+        .sort((a, b) => a.sort_order - b.sort_order)
+    );
   }, [tasks, isLingering, lingerVersion]);
 
   const completedTasks = useMemo(() => {

@@ -12,6 +12,8 @@ import { useSelectionStore } from '../../stores/selectionStore.js';
 import { IPC } from '@shared/ipc-channels.js';
 import { invoke } from '../../services/ipc.js';
 import { DatePicker } from '../../components/DatePicker/DatePicker.js';
+import { EstimatePopover } from './EstimatePopover.js';
+import { formatEstimate } from '@shared/utils/estimate.js';
 import type { Task } from '@shared/types/task.js';
 import { addDaysISO, toISODateOnly } from '@shared/utils/date.js';
 import { showPrompt } from '../../components/PromptDialog/PromptDialog.js';
@@ -201,6 +203,7 @@ export function TaskContextMenu({
   onDelete,
 }: TaskContextMenuProps): React.ReactElement | null {
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [showEstimate, setShowEstimate] = useState(false);
   const [showMoveSubMenu, setShowMoveSubMenu] = useState(false);
   const [showSectionSubMenu, setShowSectionSubMenu] = useState(false);
   const [menuCoords, setMenuCoords] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -248,6 +251,7 @@ export function TaskContextMenu({
 
   useEffect(() => {
     setShowDatePicker(false);
+    setShowEstimate(false);
     setShowMoveSubMenu(false);
     setShowSectionSubMenu(false);
   }, [task, position]);
@@ -453,7 +457,7 @@ export function TaskContextMenu({
             <span className={styles.itemIcon}>
               <StarIcon filled={isStarred} />
             </span>
-            <span className={styles.itemLabel}>{isStarred ? 'Remove star' : 'Star task'}</span>
+            <span className={styles.itemLabel}>{isStarred ? 'Unpin from the top' : 'Pin to the top'}</span>
           </button>
 
           {/* My Day */}
@@ -498,6 +502,16 @@ export function TaskContextMenu({
               <TomatoIcon />
             </span>
             <span className={styles.itemLabel}>Start timer</span>
+          </button>
+
+          {/* Estimate: how long it should take */}
+          <button type="button" className={styles.item} onClick={() => setShowEstimate(true)}>
+            <span className={styles.itemIcon}>
+              <ClockIcon />
+            </span>
+            <span className={styles.itemLabel}>
+              {task.estimated_minutes ? `Estimate: ${formatEstimate(task.estimated_minutes)}` : 'Set estimate'}
+            </span>
           </button>
 
           {/* Unschedule Time Block */}
@@ -867,6 +881,18 @@ export function TaskContextMenu({
           </div>
         )}
       </div>
+
+      {showEstimate && (
+        <EstimatePopover
+          value={task.estimated_minutes}
+          position={{ x: datePickerX(), y: menuCoords.y }}
+          onSelect={(minutes) => updateTask({ id: task.id, estimated_minutes: minutes })}
+          onClose={() => {
+            setShowEstimate(false);
+            onClose();
+          }}
+        />
+      )}
 
       {/* Inline Date Picker modal */}
       {showDatePicker && (

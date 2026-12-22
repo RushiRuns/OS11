@@ -34,6 +34,10 @@ export interface TaskListHeaderProps {
   onOpenCustomPicker?: () => void;
   isHideEmpty?: boolean;
   onToggleHideEmpty?: () => void;
+  /** My Day only: the "Show estimates" option, and the added-up estimates it shows beside the date */
+  showEstimates?: boolean;
+  estimatesSummary?: string;
+  onToggleShowEstimates?: () => void;
 }
 
 export function TaskListHeader({
@@ -58,6 +62,9 @@ export function TaskListHeader({
   onOpenCustomPicker,
   isHideEmpty = false,
   onToggleHideEmpty,
+  showEstimates = false,
+  estimatesSummary,
+  onToggleShowEstimates,
 }: TaskListHeaderProps): React.ReactElement {
   const [panel, setPanel] = useState<SortFilterPanel | null>(null);
   // Set by the three dots; the panel opens once their menu has closed and let go of the focus
@@ -105,6 +112,15 @@ export function TaskListHeader({
             id: 'hide_empty_sections',
             label: isHideEmpty ? 'Hide empty sections ✓' : 'Hide empty sections',
             onClick: () => onToggleHideEmpty(),
+          } as DropdownMenuItemConfig,
+        ]
+      : []),
+    ...(onToggleShowEstimates && (isMyDayList || title === 'My Day')
+      ? [
+          {
+            id: 'show_estimates',
+            label: showEstimates ? 'Show estimates ✓' : 'Show estimates',
+            onClick: () => onToggleShowEstimates(),
           } as DropdownMenuItemConfig,
         ]
       : []),
@@ -198,7 +214,10 @@ export function TaskListHeader({
             )}
           </h1>
           {(isMyDayList || title === 'My Day') && (
-            <div className={styles.dateSub}>{formattedDate}</div>
+            <div className={styles.dateSub}>
+              {formattedDate}
+              {showEstimates && estimatesSummary ? ` · ${estimatesSummary}` : ''}
+            </div>
           )}
           {subtitle && <div className={styles.dateSub}>{subtitle}</div>}
         </div>

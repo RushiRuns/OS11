@@ -20,6 +20,31 @@ export interface DueLabelResult {
   isOverdue: boolean;
 }
 
+/**
+ * How many whole days a task is late: 0 when it is due today or later, 1 when it was due yesterday, and so on.
+ * Counted on local calendar days, so it changes at the owner's midnight. A time of day does not matter here.
+ */
+export function daysLate(dueDate: string | null | undefined, now: Date = new Date()): number {
+  if (!dueDate) return 0;
+  const parts = dueDate.split('T')[0].split('-');
+  if (parts.length !== 3) return 0;
+  const year = parseInt(parts[0], 10);
+  const month = parseInt(parts[1], 10) - 1;
+  const day = parseInt(parts[2], 10);
+  if (isNaN(year) || isNaN(month) || isNaN(day)) return 0;
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const due = new Date(year, month, day).getTime();
+  const late = Math.round((today - due) / (1000 * 60 * 60 * 24));
+  return late > 0 ? late : 0;
+}
+
+/** How strongly a late label is drawn: 1 day is quiet, 2 to 4 days amber, 5 days or more red. 0 = not late. */
+export function lateLevel(days: number): 0 | 1 | 2 | 3 {
+  if (days <= 0) return 0;
+  if (days === 1) return 1;
+  return days < 5 ? 2 : 3;
+}
+
 export function formatDueLabel(
   dueDate?: string | null,
   dueTime?: string | null,

@@ -57,6 +57,8 @@ import styles from './TaskList.module.css';
 import { useToday } from '../../hooks/useToday.js';
 import { RollingCount } from './RollingCount.js';
 import { shownTasks } from '@shared/utils/repeat-time.js';
+import { sumEstimates, formatEstimate } from '@shared/utils/estimate.js';
+import { useMyDayDisplayStore } from '../../stores/myDayDisplayStore.js';
 
 /** The line under the title of a list that has one */
 const LIST_SUBTITLES: Record<string, string> = {
@@ -754,6 +756,15 @@ export function TaskList({
     taggedIds,
   });
 
+  // My Day only: the estimates of what is on the list, added up (a task without one adds nothing)
+  const showEstimates = useMyDayDisplayStore((s) => s.showEstimates);
+  const setShowEstimates = useMyDayDisplayStore((s) => s.setShowEstimates);
+  const estimatesSummary = useMemo(() => {
+    if (!isMyDay) return undefined;
+    const total = sumEstimates(filteredIncomplete);
+    return total > 0 ? `${formatEstimate(total)} planned` : undefined;
+  }, [isMyDay, filteredIncomplete]);
+
   // Hierarchical tree flattening with indentation depth and collapse state
   const flattenedIncomplete = useMemo(() => {
     const activeTasksMap = new Map<string, Task>();
@@ -1313,6 +1324,9 @@ export function TaskList({
           onOpenCustomPicker={() => setIsCustomPickerOpen(true)}
           isHideEmpty={isHideEmpty}
           onToggleHideEmpty={() => setHideEmpty(activeListId, !isHideEmpty)}
+          showEstimates={showEstimates}
+          estimatesSummary={estimatesSummary}
+          onToggleShowEstimates={() => setShowEstimates(!showEstimates)}
         />
 
         {/* Today's timed tasks. The scheduler shows the same, so not while it is open. */}

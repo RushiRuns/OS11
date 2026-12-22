@@ -110,8 +110,10 @@ export function WaitingForView({
   // One list by follow-up date, with the tasks that have none at the end
   const orderedTasks = useMemo(
     () =>
-      [...tasks].sort((a, b) =>
-        (a.follow_up_date ?? '9999').localeCompare(b.follow_up_date ?? '9999')
+      [...tasks].sort(
+        (a, b) =>
+          (b.is_starred === 1 ? 1 : 0) - (a.is_starred === 1 ? 1 : 0) ||
+          (a.follow_up_date ?? '9999').localeCompare(b.follow_up_date ?? '9999')
       ),
     [tasks]
   );

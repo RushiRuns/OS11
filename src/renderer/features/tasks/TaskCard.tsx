@@ -1,4 +1,5 @@
 import React, { memo, useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useSortable } from '@dnd-kit/sortable';
 import { Checkbox } from '../../components/Checkbox/Checkbox.js';
 import { useSelectionStore } from '../../stores/selectionStore.js';
@@ -20,7 +21,10 @@ import { isChoiceOpen } from '../../hooks/useKeyboardShortcuts.js';
 import { useToday } from '../../hooks/useToday.js';
 import { resolveContainerBadge, resolveSmartBadges } from './task-badges.js';
 import { CardGlyph, SubtaskRing } from './card-glyphs.js';
-import { formatDueLabel } from './due-label.js';
+import { formatDueLabel, daysLate, lateLevel } from './due-label.js';
+import { DatePicker } from '../../components/DatePicker/DatePicker.js';
+import { EstimatePopover } from './EstimatePopover.js';
+import { formatEstimate } from '@shared/utils/estimate.js';
 import { formatTime } from '../../components/TimeField/timeText.js';
 import { SubtaskLine, openSubtaskLine } from './SubtaskLine.js';
 import { restOnTitle, leavePeek, closePeek, pressFinishKey, releaseFinishKey, dropFinishKey } from './peek.js';
@@ -67,6 +71,21 @@ const PRIORITY_LABELS: Record<number, string> = {
   3: 'High priority',
   4: 'Critical priority',
 };
+
+/** Opens a pop-up under the thing that was clicked */
+function openUnder(e: React.SyntheticEvent, open: (at: { x: number; y: number }) => void): void {
+  e.stopPropagation();
+  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+  open({ x: rect.left, y: rect.bottom + 4 });
+}
+
+/** A key press on the date or estimate: Enter and Space open it, and nothing else reaches the list */
+function openOnKey(e: React.KeyboardEvent, open: (at: { x: number; y: number }) => void): void {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    openUnder(e, open);
+  }
+}
 
 /** Enter and Space press a button in a row. Every other key must still reach the app's shortcuts. */
 const keepPressKeys = (e: React.KeyboardEvent): void => {
@@ -205,6 +224,9 @@ export const TaskCard = memo(function TaskCard({
   // Reading dates is loaded when a title is first edited
   const [dateReader, setDateReader] = useState<typeof readTypedDate | null>(null);
   const [plainWords, setPlainWords] = useState<string | null>(null);
+  // The date pop-up and the estimate pop-up, opened from the row; each opens at the corner of what was clicked
+  const [datePickerAt, setDatePickerAt] = useState<{ x: number; y: number } | null>(null);
+  const [estimateAt, setEstimateAt] = useState<{ x: number; y: number } | null>(null);
   const markRef = useRef<HTMLSpanElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -580,13 +602,25 @@ export const TaskCard = memo(function TaskCard({
 
     // 2. Due Date
     // A label with a time reads "Today, 5:00 PM"
-    const dueText = hideDueDay ? dueInfo?.label.split(', ')[1] : dueInfo?.label;
+    // A day or more past its day, it says how late: "3d late", stronger the later it is
+    const late = task.is_completed === 1 ? 0 : daysLate(task.due_date, new Date());
+    const level = lateLevel(late);
+    const dueText = level > 0 ? `${late}d late` : hideDueDay ? dueInfo?.label.split(', ')[1] : dueInfo?.label;
     if (dueInfo && dueText) {
+      const dueClass =
+        level > 0 ? styles.metaDateLate : dueInfo.isOverdue ? styles.metaDateOverdue : '';
+      const levelClass = level > 0 ? styles[`metaDateLate${level}`] : '';
       segments.push(
         <span
           key="due-date"
-          className={`${styles.metaDate} ${dueInfo.isOverdue ? styles.metaDateOverdue : ''}`}
-          title={`Due: ${dueInfo.label}`}
+          className={`${styles.metaDate} ${styles.metaDateBtn} ${dueClass} ${levelClass}`}
+          role="button"
+          tabIndex={0}
+          title={level > 0 ? `Due: ${dueInfo.label} (${late} ${late === 1 ? 'day' : 'days'} late). Click to change.` : `Due: ${dueInfo.label}. Click to change.`}
+          aria-label={`Due date: ${dueInfo.label}. Change`}
+          onPointerDown={e => e.stopPropagation()}
+          onClick={e => openUnder(e, setDatePickerAt)}
+          onKeyDown={e => openOnKey(e, setDatePickerAt)}
         >
           {dueText}
         </span>
@@ -651,6 +685,28 @@ export const TaskCard = memo(function TaskCard({
       );
     }
 
+    // 4b. The time it should take: "30m". Clicking it changes it.
+    if (task.estimated_minutes && task.estimated_minutes > 0) {
+      const estimateText = formatEstimate(task.estimated_minutes);
+      segments.push(
+        <span
+          key="estimate"
+          className={`${styles.metaEstimate} ${styles.metaDateBtn}`}
+          role="button"
+          tabIndex={0}
+          data-testid="estimate-chip"
+          title={`Estimate: ${estimateText}. Click to change.`}
+          aria-label={`Estimate: ${estimateText}. Change`}
+          onPointerDown={e => e.stopPropagation()}
+          onClick={e => openUnder(e, setEstimateAt)}
+          onKeyDown={e => openOnKey(e, setEstimateAt)}
+        >
+          <CardGlyph name="clock" />
+          {estimateText}
+        </span>
+      );
+    }
+
     // 5. Glyphs Group: Goal, Repeat
     if (statusGlyphs.length > 0) {
       segments.push(
@@ -664,6 +720,9 @@ export const TaskCard = memo(function TaskCard({
   }, [
     task.id,
     task.recurrence_rule,
+    task.due_date,
+    task.is_completed,
+    task.estimated_minutes,
     dueInfo,
     hideDueDay,
     containerBadge,
@@ -729,8 +788,8 @@ export const TaskCard = memo(function TaskCard({
             e.stopPropagation();
             onToggleStar?.(task.id);
           }}
-          title={task.is_starred === 1 ? 'Unstar task' : 'Star task'}
-          aria-label={task.is_starred === 1 ? 'Unstar task' : 'Star task'}
+          title={task.is_starred === 1 ? 'Unpin from the top' : 'Pin to the top'}
+          aria-label={task.is_starred === 1 ? 'Unpin from the top' : 'Pin to the top'}
         >
           <CardGlyph name={task.is_starred === 1 ? 'star' : 'starOutline'} />
         </button>
@@ -1087,6 +1146,37 @@ export const TaskCard = memo(function TaskCard({
         </>
       ) : (
         rowControls
+      )}
+
+      {datePickerAt &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <DatePicker
+            initialDate={task.due_date}
+            initialTime={task.due_time}
+            initialAllDay={task.all_day === 1}
+            initialBucket={task.bucket}
+            position={datePickerAt}
+            onSelect={(date, time, allDay) =>
+              void useTaskStore.getState().updateTask({
+                id: task.id,
+                due_date: date,
+                due_time: time,
+                all_day: allDay ? 1 : 0,
+              })
+            }
+            onSelectBucket={bucket => void useTaskStore.getState().setBucket(task.id, bucket)}
+            onClose={() => setDatePickerAt(null)}
+          />,
+          document.getElementById('radix-portal') || document.body
+        )}
+      {estimateAt && (
+        <EstimatePopover
+          value={task.estimated_minutes}
+          position={estimateAt}
+          onSelect={minutes => void useTaskStore.getState().updateTask({ id: task.id, estimated_minutes: minutes })}
+          onClose={() => setEstimateAt(null)}
+        />
       )}
 
       {isTagPickerOpen && (
