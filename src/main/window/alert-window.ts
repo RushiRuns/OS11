@@ -5,16 +5,19 @@ import { IPC } from '@shared/ipc-channels.js';
 import type { AlertLayout, AlertsState } from '../../shared/types/OutsideAlert.js';
 import { getTimerWindow } from './timer-window.js';
 
-/** A clear edge for the shadow, and the gap to the corner of the screen: --alert-rim in tokens.css */
-const RIM = 20;
-/** How often the pointer is looked for while a card is up */
-const LOOK_MS = 50;
+/** A clear edge for the shadow, which is also the gap to the corner of the screen: --alert-rim in tokens.css */
+const RIM = 12;
+/** How long the card takes to open, and to leave: --alert-open and --alert-out in tokens.css */
+const OPEN_MS = 160;
+const LEAVE_MS = 160;
 
 let alertWindow: BrowserWindow | null = null;
 let state: AlertsState | null = null;
 let layout: AlertLayout | null = null;
-let over = false;
-let pointerWatch: ReturnType<typeof setInterval> | null = null;
+/** The card is opened (pointed at): its window is as tall as the whole card */
+let open = false;
+let shrinkTimer: ReturnType<typeof setTimeout> | undefined;
+let hideTimer: ReturnType<typeof setTimeout> | undefined;
 
 const alive = (): BrowserWindow | null => (alertWindow && !alertWindow.isDestroyed() ? alertWindow : null);
 
@@ -22,7 +25,7 @@ function create(): void {
   const __dirname = path.dirname(fileURLToPath(import.meta.url));
   const win = new BrowserWindow({
     width: 480,
-    height: 200,
+    height: 120,
     frame: false,
     transparent: true,
     alwaysOnTop: true,
@@ -50,11 +53,11 @@ function create(): void {
     win.webContents.setZoomFactor?.(1);
   });
   win.on('closed', () => {
-    stopWatching();
+    clearTimers();
     if (alertWindow === win) {
       alertWindow = null;
       layout = null;
-      over = false;
+      open = false;
     }
   });
 
@@ -65,11 +68,22 @@ function create(): void {
   }
 }
 
-/** Where the card goes: its window in the bottom right corner, above the mini timer if that is there */
-function place(win: BrowserWindow, size: AlertLayout): void {
+function clearTimers(): void {
+  clearTimeout(shrinkTimer);
+  clearTimeout(hideTimer);
+  shrinkTimer = undefined;
+  hideTimer = undefined;
+}
+
+/**
+ * Where the card goes: its window is exactly as big as the card and its clear edge, in the bottom right corner,
+ * above the mini timer if that is there. Its bottom stays where it is: opening the card grows the window upwards.
+ */
+function place(win: BrowserWindow): void {
+  if (!layout) return;
   const area = screen.getPrimaryDisplay().workArea;
-  const width = Math.ceil(size.width) + 2 * RIM;
-  const height = Math.ceil(size.height) + 2 * RIM;
+  const width = Math.ceil(layout.width) + 2 * RIM;
+  const height = Math.ceil(open ? layout.height : layout.rest) + 2 * RIM;
   const x = area.x + area.width - width;
   let bottom = area.y + area.height;
 
@@ -84,45 +98,13 @@ function place(win: BrowserWindow, size: AlertLayout): void {
   win.setResizable(false);
 }
 
-function setOver(next: boolean): void {
-  over = next;
-  const win = alive();
-  if (!win) return;
-  win.setIgnoreMouseEvents(!next);
-  win.webContents.send(IPC.ALERTS.OVER, next);
-}
-
-/**
- * The window is as tall as the card at its tallest, so that opening it needs no resizing. The clear part of it must
- * not catch clicks, so the main process looks where the pointer is.
- */
-function watchPointer(): void {
-  if (pointerWatch || typeof screen?.getCursorScreenPoint !== 'function') return;
-  pointerWatch = setInterval(() => {
-    const win = alive();
-    if (!win || !layout || !win.isVisible()) return;
-    const point = screen.getCursorScreenPoint();
-    const box = win.getBounds();
-    // The card hangs from the top of its window, and opens downwards
-    const height = over ? layout.height : layout.rest;
-    const inside =
-      point.x >= box.x + RIM &&
-      point.x < box.x + box.width - RIM &&
-      point.y >= box.y + RIM &&
-      point.y < box.y + RIM + height;
-    if (inside !== over) setOver(inside);
-  }, LOOK_MS);
-}
-
-function stopWatching(): void {
-  if (pointerWatch) clearInterval(pointerWatch);
-  pointerWatch = null;
-}
-
 export function showAlertCard(next: AlertsState): void {
   const win = alive();
   const same = state !== null && JSON.stringify(state) === JSON.stringify(next);
   state = next;
+  // A card that was leaving stays
+  clearTimeout(hideTimer);
+  hideTimer = undefined;
   if (!win) {
     create();
     return;
@@ -132,14 +114,22 @@ export function showAlertCard(next: AlertsState): void {
   win.webContents.send(IPC.ALERTS.STATE, next);
 }
 
+/** The card leaves with a short fade, and its window is hidden once that is over */
 export function hideAlertCard(): void {
-  stopWatching();
   state = null;
   const win = alive();
   if (!win) return;
-  setOver(false);
-  if (win.isVisible()) win.hide();
+  clearTimeout(shrinkTimer);
   win.webContents.send(IPC.ALERTS.STATE, null);
+  if (!win.isVisible()) return;
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(() => {
+    hideTimer = undefined;
+    const now = alive();
+    if (!now || state) return;
+    now.hide();
+    open = false;
+  }, LEAVE_MS + 40);
 }
 
 export function getAlertCardState(): AlertsState | null {
@@ -154,18 +144,38 @@ export function setAlertCardLayout(next: AlertLayout): void {
   const win = alive();
   if (!win || !state || !isSize(next?.width) || !isSize(next.height) || !isSize(next.rest)) return;
   layout = next;
-  place(win, next);
+  place(win);
   if (!win.isVisible()) {
-    over = false;
-    win.setIgnoreMouseEvents(true);
+    open = false;
     win.showInactive();
     win.setAlwaysOnTop(true, 'screen-saver', 1);
   }
-  watchPointer();
+}
+
+/**
+ * The card is pointed at, or the pointer has left it. The window grows upwards before the card opens, and shrinks
+ * once it has closed again, so the card never has to wait for the window.
+ */
+export function setAlertCardOpen(next: boolean): void {
+  const win = alive();
+  if (!win || !layout) return;
+  clearTimeout(shrinkTimer);
+  shrinkTimer = undefined;
+  if (next) {
+    open = true;
+    place(win);
+    return;
+  }
+  shrinkTimer = setTimeout(() => {
+    shrinkTimer = undefined;
+    open = false;
+    const now = alive();
+    if (now) place(now);
+  }, OPEN_MS + 40);
 }
 
 export function destroyAlertCard(): void {
-  stopWatching();
+  clearTimers();
   state = null;
   alive()?.destroy();
   alertWindow = null;

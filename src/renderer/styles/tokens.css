@@ -699,9 +699,10 @@
   /* A clear edge around a small window, where its shadow falls. --mini-rim matches RIM in timer-window.ts */
   --mini-rim: 8px;
   --mini-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
-  /* The cards OS11 shows over other windows. --alert-rim matches RIM in alert-window.ts */
-  --alert-rim: 20px;
-  --alert-shadow: var(--quickbar-shadow);
+  /* The cards OS11 shows over other windows. --alert-rim matches RIM in alert-window.ts: the clear edge for the
+     shadow, which is also the gap between the card and the corner of the screen */
+  --alert-rim: 12px;
+  --alert-shadow: 0 2px 8px -1px rgba(0, 0, 0, 0.28);
   --alert-slim-width: 440px;
   --alert-slim-row: 48px;
   --alert-pile-width: 360px;
@@ -711,7 +712,10 @@
   --alert-button-height: 30px;
   --alert-app-icon: 15px;
   --alert-mark: 13px; /* The bell, arrows or hourglass before a time */
-  --alert-open: 160ms; /* The one-alert card opening when pointed at */
+  --alert-open: 160ms; /* The one-alert card opening when pointed at: OPEN_MS in alert-window.ts */
+  --alert-in: 200ms; /* A card coming in */
+  --alert-out: 160ms; /* A card leaving: LEAVE_MS in alert-window.ts and AlertsView.tsx */
+  --alert-travel: 14px; /* How far a card slides as it comes in and leaves */
   --quickbar-width: 620px;
   --quickbar-rim: 20px;
   --quickbar-shadow: 0 6px 20px -4px rgba(0, 0, 0, 0.28);
@@ -939,6 +943,7 @@
     --dialog-scrim: rgba(0, 0, 0, 0.52);
     --dialog-shadow: 0 24px 64px -16px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.35);
     --mini-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+    --alert-shadow: 0 2px 8px -1px rgba(0, 0, 0, 0.7);
     --quickbar-shadow: 0 6px 20px -4px rgba(0, 0, 0, 0.7);
 
     --card-time: #38bdf8;
@@ -1060,6 +1065,7 @@
   --dialog-scrim: rgba(0, 0, 0, 0.52);
   --dialog-shadow: 0 24px 64px -16px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.35);
   --mini-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  --alert-shadow: 0 2px 8px -1px rgba(0, 0, 0, 0.7);
   --quickbar-shadow: 0 6px 20px -4px rgba(0, 0, 0, 0.7);
 
   --card-time: #38bdf8;

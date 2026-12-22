@@ -10,7 +10,7 @@ const CHOICES: Array<[SnoozePreset, string]> = [
   ['tomorrow', 'Tomorrow'],
 ];
 
-/** The card for one alert: a single line, with the rest opening under it when pointed at. */
+/** The card for one alert: a single line, with the rest opening above it when pointed at. */
 export function SlimCard({ alert, open, act }: { alert: OutsideAlert; open: boolean; act: (a: AlertAction) => void }) {
   const { id } = alert;
   const titleRef = useRef<HTMLButtonElement>(null);
@@ -44,43 +44,6 @@ export function SlimCard({ alert, open, act }: { alert: OutsideAlert; open: bool
 
   return (
     <>
-      <div className={styles.row}>
-        {tickable ? (
-          <button
-            type="button"
-            className={styles.tick}
-            aria-label="Complete"
-            title="Complete"
-            onClick={() => act({ type: 'complete', id })}
-          >
-            <AlertIcon name="tick" />
-          </button>
-        ) : (
-          <AlertIcon name="timer" className={styles.timer} />
-        )}
-        <button ref={titleRef} type="button" className={styles.title} title={alert.title} onClick={() => act({ type: 'open', id })}>
-          {alert.title}
-        </button>
-        <span className={styles.time} title={KIND_WORD[alert.kind]}>
-          {mark && <AlertIcon name={mark} className={styles.mark} />}
-          {alert.time}
-        </span>
-        {tickable && (
-          <button
-            type="button"
-            className={styles.icon}
-            aria-label="Snooze for 15 minutes"
-            title="Snooze for 15 minutes"
-            onClick={() => act({ type: 'snooze', id, preset: '15m' })}
-          >
-            <AlertIcon name="snooze" />
-          </button>
-        )}
-        <button type="button" className={styles.close} aria-label="Close" onClick={() => act({ type: 'close', id })}>
-          <AlertIcon name="close" />
-        </button>
-      </div>
-
       <div className={styles.more} data-open={open}>
         <div>
           <div className={styles.inner}>
@@ -118,6 +81,43 @@ export function SlimCard({ alert, open, act }: { alert: OutsideAlert; open: bool
             </div>
           </div>
         </div>
+      </div>
+
+      <div className={styles.row}>
+        {tickable ? (
+          <button
+            type="button"
+            className={styles.tick}
+            aria-label="Complete"
+            title="Complete"
+            onClick={() => act({ type: 'complete', id })}
+          >
+            <AlertIcon name="tick" />
+          </button>
+        ) : (
+          <AlertIcon name="timer" className={styles.timer} />
+        )}
+        <button ref={titleRef} type="button" className={styles.title} title={alert.title} onClick={() => act({ type: 'open', id })}>
+          {alert.title}
+        </button>
+        <span className={styles.time} title={KIND_WORD[alert.kind]}>
+          {mark && <AlertIcon name={mark} className={styles.mark} />}
+          {alert.time}
+        </span>
+        {tickable && (
+          <button
+            type="button"
+            className={styles.icon}
+            aria-label="Snooze for 15 minutes"
+            title="Snooze for 15 minutes"
+            onClick={() => act({ type: 'snooze', id, preset: '15m' })}
+          >
+            <AlertIcon name="snooze" />
+          </button>
+        )}
+        <button type="button" className={styles.close} aria-label="Close" onClick={() => act({ type: 'close', id })}>
+          <AlertIcon name="close" />
+        </button>
       </div>
     </>
   );

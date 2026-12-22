@@ -3,7 +3,13 @@ import { TaskRepository } from '../../repositories/TaskRepository.js';
 import { SettingsRepository } from '../../repositories/SettingsRepository.js';
 import { NotificationService } from '../notification/NotificationService.js';
 import { updateTrayPomodoroState } from '../../tray/tray.js';
-import { showTimerWindow, hideTimerWindow, getTimerWindow } from '../../window/timer-window.js';
+import {
+  showTimerWindow,
+  hideTimerWindow,
+  getTimerWindow,
+  toggleTimerExpanded,
+  isTimerExpanded,
+} from '../../window/timer-window.js';
 import { toISODateOnly } from '@shared/utils/date.js';
 import type {
   PomodoroSession,
@@ -129,6 +135,15 @@ export class PomodoroService {
 
   public hideMiniWindow(): void {
     hideTimerWindow();
+  }
+
+  /** The mini timer is a pill or a card: the tomato switches it, and the answer is whether it is a card now */
+  public toggleMiniWindowSize(): boolean {
+    return toggleTimerExpanded();
+  }
+
+  public isMiniWindowExpanded(): boolean {
+    return isTimerExpanded();
   }
 }
 

@@ -1,7 +1,15 @@
 /* The cards OS11 shows over other windows (designs 39: C for one alert, D for several) */
 
 .window {
+  display: flex;
+  flex-direction: column;
+  /* The window is as tall as the card and its clear edge. Opening the card grows the window upwards, so the card
+     stays at the bottom and what you are pointing at does not move */
+  justify-content: flex-end;
+  box-sizing: border-box;
+  height: 100vh;
   padding: var(--alert-rim);
+  overflow: hidden;
 }
 
 .card {
@@ -13,6 +21,24 @@
   color: var(--text-primary);
   font-size: var(--text-md);
   user-select: none;
+  /* It slides up into place when the window is on the screen, and down again as it leaves */
+  opacity: 0;
+  transform: translateY(var(--alert-travel));
+  transition:
+    opacity var(--alert-out) var(--ease-in),
+    transform var(--alert-out) var(--ease-in);
+}
+
+.card.in {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--alert-in) var(--ease-out),
+    transform var(--alert-in) var(--ease-out);
+}
+
+.card.leaving {
+  pointer-events: none;
 }
 
 .card button {
@@ -115,7 +141,7 @@
   background: var(--surface-hover);
 }
 
-/* The rest of a one-alert card: closed to nothing, opening when pointed at */
+/* The rest of a one-alert card: closed to nothing, opening above the row when pointed at */
 .more {
   display: grid;
   grid-template-rows: 0fr;
@@ -143,16 +169,12 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: 0 0 var(--space-3) var(--alert-indent);
+  padding: var(--space-3) 0 var(--space-1) var(--alert-indent);
 }
 
 .detail {
   color: var(--text-secondary);
   font-size: var(--text-sm);
-}
-
-.inner .detail {
-  margin-top: calc(-1 * var(--space-1));
 }
 
 .fullTitle {
@@ -290,5 +312,11 @@
 @media (prefers-reduced-motion: reduce) {
   .more {
     transition: none;
+  }
+
+  .card,
+  .card.in {
+    transform: none;
+    transition: opacity var(--motion-fast) linear;
   }
 }

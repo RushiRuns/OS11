@@ -16,6 +16,7 @@ const mockSetVisualZoomLevelLimits = vi.fn().mockResolvedValue(undefined);
 const mockSetZoomLevel = vi.fn();
 const mockSetZoomFactor = vi.fn();
 const mockShow = vi.fn();
+const mockSetBounds = vi.fn();
 const mockHide = vi.fn();
 const mockDestroy = vi.fn(() => {
   isDestroyedState = true;
@@ -33,6 +34,9 @@ vi.mock('electron', () => {
       return {
         isDestroyed: () => isDestroyedState,
         isMinimized: () => isMinimizedState,
+        isVisible: () => false,
+        setResizable: vi.fn(),
+        setBounds: mockSetBounds,
         restore: mockRestore,
         show: mockShow,
         hide: mockHide,

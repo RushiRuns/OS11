@@ -89,6 +89,22 @@ export function registerPomodoroHandlers(service = new PomodoroService()): void 
     }
   });
 
+  ipcMain.handle(IPC.POMODORO.MINI_TOGGLE, async () => {
+    try {
+      return { ok: true, data: service.toggleMiniWindowSize() };
+    } catch (err: unknown) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  });
+
+  ipcMain.handle(IPC.POMODORO.MINI_GET, async () => {
+    try {
+      return { ok: true, data: service.isMiniWindowExpanded() };
+    } catch (err: unknown) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  });
+
   ipcMain.handle(
     IPC.POMODORO.ACTION,
     async (

@@ -9,23 +9,27 @@ import { PileCard } from './PileCard.js';
 import styles from './AlertsView.module.css';
 
 const TONES: PomodoroSound[] = ['chime', 'bell', 'calm', 'digital', 'none'];
+/** How long a card takes to leave: --alert-out in tokens.css, and LEAVE_MS in alert-window.ts */
+const LEAVE_MS = 160;
 
 /** The window of the card OS11 shows over other windows. */
 export function AlertsView() {
   const [state, setState] = useState<AlertsState | null>(null);
   const [pointed, setPointed] = useState(false);
+  // The card is drawn from the main process saying it is on the screen, until it has left
+  const [entered, setEntered] = useState(false);
+  const [gone, setGone] = useState(true);
   const card = useRef<HTMLDivElement>(null);
   const rung = useRef(0);
+  const last = useRef<AlertsState | null>(null);
 
   useEffect(() => {
     const offState = on(IPC.ALERTS.STATE, (_event, next) => setState(next as AlertsState | null));
-    const offOver = on(IPC.ALERTS.OVER, (_event, over) => setPointed(Boolean(over)));
     invoke<AlertsState | null>(IPC.ALERTS.GET_STATE)
       .then((first) => setState((now) => now ?? first))
       .catch(() => {});
     return () => {
       offState?.();
-      offOver?.();
     };
   }, []);
 
@@ -37,7 +41,25 @@ export function AlertsView() {
     playPomodoroSound(tone);
   }, [state]);
 
-  const slim = state?.alerts.length === 1;
+  // A card that is taken away stays drawn while it fades out
+  if (state) last.current = state;
+  useEffect(() => {
+    if (state) {
+      setGone(false);
+      return;
+    }
+    const timer = setTimeout(() => {
+      last.current = null;
+      setPointed(false);
+      setEntered(false);
+      setGone(true);
+    }, LEAVE_MS);
+    return () => clearTimeout(timer);
+  }, [state]);
+
+  const shown = state ?? (gone ? null : last.current);
+  const leaving = state === null && shown !== null;
+  const slim = shown?.alerts.length === 1;
 
   // Tell the main process how big the card is, so that it can fit the window to it and show it
   useLayoutEffect(() => {
@@ -50,31 +72,44 @@ export function AlertsView() {
       // The closed part has no height yet: take it from what is inside it
       const rest = now - (more?.offsetHeight ?? 0);
       const height = inner ? rest + inner.offsetHeight : now;
-      invoke(IPC.ALERTS.LAYOUT, { width: box.offsetWidth, height, rest: inner ? rest : now }).catch(() => {});
+      invoke(IPC.ALERTS.LAYOUT, { width: box.offsetWidth, height, rest: inner ? rest : now }).then(
+        () => setEntered(true),
+        () => {}
+      );
     };
     report();
     // The list of several grows and shrinks with its rows; the font may arrive after the first drawing
     void document.fonts?.ready.then(report);
   }, [state]);
 
+  // The window grows before the card opens, and shrinks after it has closed
+  const point = useCallback((over: boolean) => {
+    setPointed(over);
+    invoke(IPC.ALERTS.OPEN, over).catch(() => {});
+  }, []);
+
   const act = useCallback((action: AlertAction) => {
     invoke(IPC.ALERTS.ACT, action).catch((err) => console.error('[OS11 Alerts]', err));
   }, []);
 
-  if (!state || state.alerts.length === 0) return null;
+  if (!shown || shown.alerts.length === 0) return null;
 
   return (
     <div className={styles.window}>
       <div
         ref={card}
-        className={`${styles.card} ${slim ? styles.slim : styles.pile}`}
+        className={`${styles.card} ${slim ? styles.slim : styles.pile} ${entered && !leaving ? styles.in : ''} ${
+          leaving ? styles.leaving : ''
+        }`}
         role="alertdialog"
         aria-label="OS11 alerts"
+        onMouseEnter={() => point(true)}
+        onMouseLeave={() => point(false)}
       >
         {slim ? (
-          <SlimCard key={state.alerts[0].id} alert={state.alerts[0]} open={pointed} act={act} />
+          <SlimCard key={shown.alerts[0].id} alert={shown.alerts[0]} open={pointed} act={act} />
         ) : (
-          <PileCard alerts={state.alerts} act={act} />
+          <PileCard alerts={shown.alerts} act={act} />
         )}
       </div>
     </div>

@@ -10,7 +10,8 @@ export function MiniTimerView(): React.ReactElement {
   const [session, setSession] = useState<ActivePomodoroSession | null>(null);
   const [timeText, setTimeText] = useState<string>('25:00');
   const [taskTitle, setTaskTitle] = useState<string | null>(null);
-  const [isOpen, setIsOpen] = useState(false);
+  // It comes up as the card, with the task and its buttons; the tomato makes it a pill and back
+  const [isOpen, setIsOpen] = useState(true);
   const [usualMinutes, setUsualMinutes] = useState(25);
 
   useEffect(() => {
@@ -46,15 +47,22 @@ export function MiniTimerView(): React.ReactElement {
     };
   }, []);
 
-  // The main process watches the pointer: a window that can be dragged does not hear it
+  // The window is a pill or a card: the main process changes its size and says which it is now
   useEffect(() => {
-    const unsub = ipc.on(IPC.POMODORO.MINI_HOVER, (_event, over: unknown) => {
-      setIsOpen(Boolean(over));
+    const unsub = ipc.on(IPC.POMODORO.MINI_EXPANDED, (_event, expanded: unknown) => {
+      setIsOpen(Boolean(expanded));
     });
+    invoke<boolean>(IPC.POMODORO.MINI_GET)
+      .then((expanded) => setIsOpen(Boolean(expanded)))
+      .catch(() => {});
     return () => {
       unsub?.();
     };
   }, []);
+
+  const toggleSize = () => {
+    invoke(IPC.POMODORO.MINI_TOGGLE).catch(() => {});
+  };
 
   // With nothing running, show the length a new focus would have
   useEffect(() => {
@@ -99,26 +107,35 @@ export function MiniTimerView(): React.ReactElement {
   return (
     <div className={`${styles.container} ${isOpen ? styles.open : ''}`} aria-label={typeLabel}>
       <div className={`${styles.timeRow} ${isPaused ? styles.resting : ''}`}>
-        {sessionType === 'work' ? (
-          <Tomato
-            share={share}
-            faded={isPaused}
-            className={`${tomatoStyles.tomatoSmall} ${styles.mark}`}
-          />
-        ) : (
-          <svg
-            className={styles.mark}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M17 8h1a4 4 0 0 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4zM6 2v2M10 2v2M14 2v2" />
-          </svg>
-        )}
+        <button
+          type="button"
+          className={styles.markBtn}
+          onClick={toggleSize}
+          title={isOpen ? 'Show only the time' : 'Show the task and buttons'}
+          aria-label={isOpen ? 'Show only the time' : 'Show the task and buttons'}
+          aria-expanded={isOpen}
+        >
+          {sessionType === 'work' ? (
+            <Tomato
+              share={share}
+              faded={isPaused}
+              className={`${tomatoStyles.tomatoSmall} ${styles.mark}`}
+            />
+          ) : (
+            <svg
+              className={styles.mark}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M17 8h1a4 4 0 0 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4zM6 2v2M10 2v2M14 2v2" />
+            </svg>
+          )}
+        </button>
         <span className={styles.timeText}>
           {session ? timeText : `${String(usualMinutes).padStart(2, '0')}:00`}
         </span>

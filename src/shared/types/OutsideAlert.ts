@@ -48,7 +48,7 @@ export type AlertAction =
 /** The card as drawn, in CSS pixels: the window is made to fit it */
 export interface AlertLayout {
   width: number;
-  /** Its height at its tallest (pointed at) */
+  /** Its height at its tallest (opened, when pointed at) */
   height: number;
   /** Its height when the pointer is away */
   rest: number;

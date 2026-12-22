@@ -34,6 +34,31 @@
   height: var(--mini-mark-size);
 }
 
+/* The tomato switches the window between the pill and the card */
+.markBtn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-1);
+  margin: calc(-1 * var(--space-1));
+  background: none;
+  border: none;
+  border-radius: var(--radius-full);
+  color: inherit;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+
+.markBtn:hover {
+  background: var(--surface-hover);
+}
+
+.markBtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
 .timeText {
   flex: 1;
   font-size: var(--mini-time-size);
@@ -100,7 +125,7 @@
   stroke-linejoin: round;
 }
 
-/* The pill shows the time only: the task and its buttons come with the pointer */
+/* The pill shows the time only: the task and its buttons are there while it is the card */
 .taskRow {
   display: none;
   align-items: center;

@@ -4,7 +4,6 @@ import path from 'path';
 
 const electron = vi.hoisted(() => {
   const state = {
-    cursor: { x: -999, y: -999 },
     bounds: { x: 0, y: 0, width: 0, height: 0 },
     visible: false,
     sent: [] as { channel: string; value: unknown }[],
@@ -38,11 +37,16 @@ vi.mock('electron', () => ({
   BrowserWindow: electron.Window,
   screen: {
     getPrimaryDisplay: () => ({ workAreaSize: { width: 1920, height: 1040 } }),
-    getCursorScreenPoint: () => electron.state.cursor,
-  },
+    },
 }));
 
-import { showTimerWindow, hideTimerWindow, destroyTimerWindow } from '../../src/main/window/timer-window.js';
+import {
+  showTimerWindow,
+  hideTimerWindow,
+  destroyTimerWindow,
+  toggleTimerExpanded,
+  isTimerExpanded,
+} from '../../src/main/window/timer-window.js';
 import { IPC } from '../../src/shared/ipc-channels.js';
 
 const read = (file: string) => fs.readFileSync(path.resolve(__dirname, '../..', file), 'utf-8');
@@ -79,29 +83,35 @@ describe('Quick add and the mini timer (plan 45)', () => {
     expect(source.indexOf('clearForm();')).toBeLessThan(source.indexOf('if (isContinue) {'));
   });
 
-  it('grows the pill while pointed at, and puts it back where it was', () => {
+  it('comes up as the card, and the tomato makes it the pill and back', () => {
+    showTimerWindow();
+    const card = { ...electron.state.bounds };
+    expect(card).toMatchObject({ width: 236, height: 100 }); // with the clear edge for the shadow
+    expect(isTimerExpanded()).toBe(true);
+    expect(electron.state.sent.at(-1)).toEqual({ channel: IPC.POMODORO.MINI_EXPANDED, value: true });
+
+    // The pill keeps the top left corner of the card, so the tomato stays where it was clicked
+    expect(toggleTimerExpanded()).toBe(false);
+    expect(electron.state.bounds).toEqual({ x: card.x, y: card.y, width: 184, height: 64 });
+    expect(electron.state.sent.at(-1)).toEqual({ channel: IPC.POMODORO.MINI_EXPANDED, value: false });
+
+    expect(toggleTimerExpanded()).toBe(true);
+    expect(electron.state.bounds).toEqual(card);
+  });
+
+  it('does not change size on its own when the pointer comes or goes', () => {
     vi.useFakeTimers();
     showTimerWindow();
+    toggleTimerExpanded();
     const pill = { ...electron.state.bounds };
-    expect(pill).toMatchObject({ width: 184, height: 64 }); // with the clear edge for the shadow
-
-    electron.state.cursor = { x: pill.x + 80, y: pill.y + 24 };
-    vi.advanceTimersByTime(200);
-    expect(electron.state.bounds).toEqual({ x: pill.x - 26, y: pill.y - 18, width: 236, height: 100 });
-    expect(electron.state.sent.at(-1)).toEqual({ channel: IPC.POMODORO.MINI_HOVER, value: true });
-
-    electron.state.cursor = { x: -999, y: -999 };
-    vi.advanceTimersByTime(400);
+    vi.advanceTimersByTime(2000);
     expect(electron.state.bounds).toEqual(pill);
-    expect(electron.state.sent.at(-1)).toEqual({ channel: IPC.POMODORO.MINI_HOVER, value: false });
+    expect(read('src/main/window/timer-window.ts')).not.toContain('getCursorScreenPoint');
   });
 
   it('keeps the pill where the open card was dragged to', () => {
-    vi.useFakeTimers();
     showTimerWindow();
-    const pill = { ...electron.state.bounds };
-    electron.state.cursor = { x: pill.x + 80, y: pill.y + 24 };
-    vi.advanceTimersByTime(200);
+    const start = { ...electron.state.bounds };
 
     electron.state.bounds = {
       ...electron.state.bounds,
@@ -110,8 +120,19 @@ describe('Quick add and the mini timer (plan 45)', () => {
     };
     hideTimerWindow();
 
-    expect(electron.state.bounds).toEqual({ ...pill, x: pill.x - 300, y: pill.y - 200 });
+    expect(electron.state.bounds).toEqual({ x: start.x - 300, y: start.y - 200, width: 184, height: 64 });
     expect(electron.state.visible).toBe(false);
+  });
+
+  it('is the card each time it comes up, and the tomato is a button the window cannot drag', () => {
+    showTimerWindow();
+    toggleTimerExpanded();
+    hideTimerWindow();
+    showTimerWindow();
+    expect(isTimerExpanded()).toBe(true);
+
+    expect(read(`${mini}.tsx`)).toContain('className={styles.markBtn}');
+    expect(read(`${mini}.module.css`)).toMatch(/\.markBtn \{[^}]*-webkit-app-region: no-drag;/);
   });
 
   it('closes the window from Close as well as from Done', () => {

@@ -211,7 +211,10 @@ export const IPC = {
     SYNC_STATE: 'pomodoro:sync-state',
     SHOW_MINI_WINDOW: 'pomodoro:show-mini-window',
     HIDE_MINI_WINDOW: 'pomodoro:hide-mini-window',
-    MINI_HOVER: 'pomodoro:mini-hover',
+    // The mini timer is a pill or a card with the task and its buttons: the tomato switches between them
+    MINI_EXPANDED: 'pomodoro:mini-expanded',
+    MINI_TOGGLE: 'pomodoro:mini-toggle',
+    MINI_GET: 'pomodoro:mini-get',
     ACTION: 'pomodoro:action',
   },
   GOALS: {
@@ -295,7 +298,7 @@ export const IPC = {
     STATE: 'alerts:state',
     ACT: 'alerts:act',
     LAYOUT: 'alerts:layout',
-    OVER: 'alerts:over',
+    OPEN: 'alerts:open',
     // To the main window: a card outside the app ticked a task off, or asked for the list of all alerts
     COMPLETED: 'alerts:completed',
     SHOW_ALL: 'alerts:show-all',

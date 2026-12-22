@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { IPC } from '@shared/ipc-channels.js';
 
-/** The mini timer is a small pill, and a card with the task and its buttons while pointed at. */
+/** The mini timer is a small pill, or a card with the task and its buttons. The tomato switches between them. */
 /** A clear edge for the shadow, as --mini-rim in tokens.css. */
 const RIM = 8;
 const PILL = { width: 168 + 2 * RIM, height: 48 + 2 * RIM };
@@ -11,7 +11,6 @@ const CARD = { width: 220 + 2 * RIM, height: 84 + 2 * RIM };
 
 let timerWindow: BrowserWindow | null = null;
 let savedBounds: { x?: number; y?: number } = {};
-let pointerWatch: ReturnType<typeof setInterval> | null = null;
 /** Where the pill was and where the card was put, while the card is open. */
 let opened: { pill: { x: number; y: number }; card: { x: number; y: number } } | null = null;
 
@@ -27,17 +26,28 @@ function pillPosition(): { x: number; y: number } {
   };
 }
 
-function setOpen(open: boolean): void {
-  if (!timerWindow || timerWindow.isDestroyed() || open === Boolean(opened)) return;
+/** Keeps a window of this size on the screen it is on */
+function keepOnScreen(at: { x: number; y: number }, size: { width: number; height: number }): { x: number; y: number } {
+  const display =
+    typeof screen.getDisplayMatching === 'function'
+      ? screen.getDisplayMatching({ ...at, ...size })
+      : screen.getPrimaryDisplay();
+  const area = display?.workArea;
+  if (!area) return at;
+  return {
+    x: Math.max(area.x, Math.min(at.x, area.x + area.width - size.width)),
+    y: Math.max(area.y, Math.min(at.y, area.y + area.height - size.height)),
+  };
+}
+
+function setExpanded(expanded: boolean): void {
+  if (!timerWindow || timerWindow.isDestroyed() || expanded === Boolean(opened)) return;
 
   let target: { x: number; y: number; width: number; height: number };
-  if (open) {
+  if (expanded) {
     const pill = pillPosition();
-    // The card opens around the pill, so the pointer that opened it stays on it
-    const card = {
-      x: pill.x - (CARD.width - PILL.width) / 2,
-      y: pill.y - (CARD.height - PILL.height) / 2,
-    };
+    // The card keeps the top left corner of the pill, so that the tomato stays under the pointer that clicked it
+    const card = keepOnScreen(pill, CARD);
     opened = { pill, card };
     target = { ...card, ...CARD };
   } else {
@@ -48,34 +58,17 @@ function setOpen(open: boolean): void {
   timerWindow.setResizable(true);
   timerWindow.setBounds(target);
   timerWindow.setResizable(false);
-  timerWindow.webContents.send(IPC.POMODORO.MINI_HOVER, open);
+  timerWindow.webContents.send(IPC.POMODORO.MINI_EXPANDED, expanded);
 }
 
-/** A window that can be dragged does not hear the pointer, so the main process looks for it. */
-function watchPointer(): void {
-  stopWatching();
-  if (typeof screen?.getCursorScreenPoint !== 'function') return;
-  let away = 0;
-  pointerWatch = setInterval(() => {
-    if (!timerWindow || timerWindow.isDestroyed() || !timerWindow.isVisible()) return;
-    const point = screen.getCursorScreenPoint();
-    const box = timerWindow.getBounds();
-    // The clear edge does not count as the timer
-    const over =
-      point.x >= box.x + RIM &&
-      point.x < box.x + box.width - RIM &&
-      point.y >= box.y + RIM &&
-      point.y < box.y + box.height - RIM;
-    away = over ? 0 : away + 1;
-    // Two looks away before closing, so a quick drag does not shrink it
-    if (over) setOpen(true);
-    else if (away > 1) setOpen(false);
-  }, 150);
+/** The tomato was clicked: the pill becomes the card, and the card becomes the pill. */
+export function toggleTimerExpanded(): boolean {
+  setExpanded(!opened);
+  return Boolean(opened);
 }
 
-function stopWatching(): void {
-  if (pointerWatch) clearInterval(pointerWatch);
-  pointerWatch = null;
+export function isTimerExpanded(): boolean {
+  return Boolean(opened);
 }
 
 export function createTimerWindow(): BrowserWindow {
@@ -93,9 +86,9 @@ export function createTimerWindow(): BrowserWindow {
     try {
       const primaryDisplay = screen.getPrimaryDisplay();
       const { width, height } = primaryDisplay.workAreaSize;
-      // Placed so that the open card keeps clear of the corner
-      initialX = width - (20 - RIM) - CARD.width + (CARD.width - PILL.width) / 2;
-      initialY = height - (16 - RIM) - CARD.height + (CARD.height - PILL.height) / 2;
+      // Placed so that the open card, which keeps the top left corner of the pill, keeps clear of the corner
+      initialX = width - (20 - RIM) - CARD.width;
+      initialY = height - (16 - RIM) - CARD.height;
     } catch {
       // Headless or testing fallback
     }
@@ -198,7 +191,6 @@ export function createTimerWindow(): BrowserWindow {
   });
 
   timerWindow.on('closed', () => {
-    stopWatching();
     opened = null;
     timerWindow = null;
   });
@@ -219,6 +211,8 @@ export function showTimerWindow(): void {
     createTimerWindow();
   }
   if (timerWindow) {
+    // It comes up as the card, with the task and its buttons; the tomato makes it a pill
+    const fresh = !timerWindow.isVisible();
     if (timerWindow.isMinimized()) {
       timerWindow.restore();
     }
@@ -228,14 +222,14 @@ export function showTimerWindow(): void {
     } catch {
       timerWindow.setAlwaysOnTop(true);
     }
-    watchPointer();
+    if (fresh) setExpanded(true);
   }
 }
 
 export function hideTimerWindow(): void {
-  stopWatching();
   if (timerWindow && !timerWindow.isDestroyed() && timerWindow.isVisible()) {
-    setOpen(false);
+    // The place it is kept is that of the pill
+    setExpanded(false);
     timerWindow.hide();
   }
 }
@@ -245,7 +239,6 @@ export function getTimerWindow(): BrowserWindow | null {
 }
 
 export function destroyTimerWindow(): void {
-  stopWatching();
   opened = null;
   if (timerWindow) {
     timerWindow.destroy();
