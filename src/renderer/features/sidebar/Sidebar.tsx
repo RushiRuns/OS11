@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { useAppStore } from '../../stores/app-store.js';
+import { useDropLit } from '../../stores/dragUiStore.js';
 import { useListStore, useSmartLists } from '../../stores/listStore.js';
 import { useTaskStore, getDescendantTaskIds } from '../../stores/taskStore.js';
 import { useModuleStore } from '../../stores/moduleStore.js';
@@ -115,7 +116,7 @@ function AreaHeaderButton({
   onSelectArea: () => void;
   onNewProject: () => void;
 }): React.ReactElement {
-  const { setNodeRef, isOver } = useDroppable({
+  const { setNodeRef } = useDroppable({
     id: `area:${area.id}`,
     data: {
       type: 'sidebar-item',
@@ -123,6 +124,8 @@ function AreaHeaderButton({
       areaId: area.id,
     },
   });
+  // Held white above the dark layer while a carried task is over it and it takes the task
+  const lit = useDropLit(`area:${area.id}`);
 
   return (
     <div
@@ -131,7 +134,8 @@ function AreaHeaderButton({
       tabIndex={0}
       className={`${styles.areaHead} ${isActive ? styles.areaHeadActive : ''} ${
         isOpen ? '' : styles.areaHeadClosed
-      } ${isOver ? styles.groupDragOver : ''}`}
+      } ${lit ? styles.areaHeadLit : ''}`}
+      data-drop-id={`area:${area.id}`}
       onClick={onToggleExpand}
       onKeyDown={(e) => {
         if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) {

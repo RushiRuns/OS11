@@ -51,6 +51,20 @@ import { AppPointerSensor } from './utils/dndSensors.js';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { schedulerCollisionDetection } from './features/lists/scheduler/schedulerCollision.js';
 import { TaskRowDragOverlay } from './features/tasks/TaskRowDragOverlay.js';
+import { DragLanding, captureDragCard } from './components/DragLayer/DragLanding.js';
+import { DragZoneWatcher } from './components/DragLayer/DragZoneWatcher.js';
+import {
+  useDragUiStore,
+  useCardShrunk,
+  type LandingMode,
+} from './stores/dragUiStore.js';
+import {
+  isSidebarDropId,
+  refusesDrop,
+  starTargets,
+  tagTargets,
+  type DragKind,
+} from './features/tasks/dragRules.js';
 import { HOUR_HEIGHT } from './features/lists/scheduler/useSchedulerLayout.js';
 import { toISODate } from '../shared/utils/date.js';
 import {
@@ -517,6 +531,12 @@ export function App(): React.ReactElement {
     subtaskCount?: { completed: number; total: number };
   } | null>(null);
   const [dragOverTarget, setDragOverTarget] = useState<string | null>(null);
+  // What the dark layer and the card look like: which part of the window the pointer is over, what
+  // is carried, and whether the card is the small box over a sidebar row
+  const dragZone = useDragUiStore((state) => state.zone);
+  const dragKind = useDragUiStore((state) => state.kind);
+  const dragGrab = useDragUiStore((state) => state.grab);
+  const cardShrunk = useCardShrunk();
 
   // The preview of a dragged block shares the scheduler panel's stylesheet, so it is fetched when the
   // panel opens, which keeps that stylesheet out of the startup one. React.lazy cannot do this: inside
@@ -699,6 +719,18 @@ export function App(): React.ReactElement {
   const handleAppDragStart = (event: DragStartEvent) => {
     useSchedulerUiStore.getState().setIsDragging(true);
     const activeData = event.active.data?.current;
+
+    // A drag with the keyboard has no pointer: it never shrinks the card or moves the layer
+    const origin = event.activatorEvent as Partial<PointerEvent>;
+    const withPointer = typeof origin.clientX === 'number' && typeof origin.clientY === 'number';
+    const kind: DragKind =
+      activeData?.type === 'time-block' ? 'block' : activeData?.type === 'to-place' ? 'to-place' : 'task';
+    useDragUiStore.getState().begin({
+      kind,
+      keyboard: !withPointer,
+      // Where the card is held is measured by DragZoneWatcher, once the row can be measured
+      grab: null,
+    });
     if (activeData?.type === 'time-block') {
       setActiveDragItem({
         type: 'time-block',
@@ -730,8 +762,39 @@ export function App(): React.ReactElement {
     document.body.classList.remove('dnd-cursor-not-allowed');
     useSchedulerUiStore.getState().setIsDragging(false);
     useSchedulerUiStore.getState().setDragPreviewMinutes(null);
+    useDragUiStore.getState().end();
     setActiveDragItem(null);
     setDragOverTarget(null);
+  };
+
+  // Ends the drag and says what the card does next. dnd-kit removes its own card the moment the
+  // pointer lets go, so the state of the drag and the card's box are read first, and a copy of the
+  // card plays out the landing (it slides into a row, or fades where it is).
+  const endDragLook = () => {
+    const snapshot = useDragUiStore.getState();
+    const card = captureDragCard();
+    resetDragUi();
+    const land = (mode: LandingMode, targetId: string | null): boolean => {
+      if (!card || !activeDragItem?.task || snapshot.kind === 'block') return false;
+      useDragUiStore.getState().beginLanding({
+        mode,
+        task: activeDragItem.task,
+        subtaskCount: activeDragItem.subtaskCount,
+        rect: card.rect,
+        startTransform: card.startTransform,
+        shrunk: card.shrunk,
+        grab: snapshot.grab,
+        targetId,
+      });
+      return true;
+    };
+    return { snapshot, land };
+  };
+
+  // Esc: the dark layer fades and the card fades where it is
+  const handleAppDragCancel = () => {
+    const { land } = endDragLook();
+    land('fade', null);
   };
 
   // Fires only when the hovered droppable CHANGES, not as the pointer moves inside one.
@@ -743,11 +806,20 @@ export function App(): React.ReactElement {
 
     const isTimeBlock = active.data?.current?.type === 'time-block';
     let notAllowed: boolean;
+    let refused = false;
     if (isTimeBlock) {
       notAllowed = overIdStr !== 'scheduler-grid' && overIdStr !== 'my-day-list-drop-zone';
     } else {
       const overData = over?.data?.current as PlannedDropData | undefined;
       notAllowed = overData?.type === 'planned-group' && overData.kind === 'overdue';
+      // A sidebar row that does not take this task: the open view's own row, All Tasks, Completed
+      refused = refusesDrop({
+        overId: overIdStr,
+        activeListId: useAppStore.getState().activeListId,
+        selectedProjectId: useProjectStore.getState().selectedProjectId,
+        task: useTaskStore.getState().tasksById[String(active.id).replace(/^(block|place):/, '')],
+      });
+      notAllowed = notAllowed || refused;
       if (overIdStr === 'scheduler-grid') {
         // Completed tasks and subtasks cannot be scheduled: say so with the cursor instead of
         // silently doing nothing on drop.
@@ -756,6 +828,13 @@ export function App(): React.ReactElement {
       }
     }
     document.body.classList.toggle('dnd-cursor-not-allowed', notAllowed);
+    useDragUiStore
+      .getState()
+      .setOver(
+        overIdStr,
+        (over?.data?.current as { groupKey?: string } | undefined)?.groupKey ?? null,
+        refused
+      );
 
     if (overIdStr !== 'scheduler-grid') {
       useSchedulerUiStore.getState().setDragPreviewMinutes(null);
@@ -799,10 +878,13 @@ export function App(): React.ReactElement {
   };
 
   const handleAppDragEnd = async (event: DragEndEvent) => {
-    resetDragUi();
+    const { snapshot, land } = endDragLook();
 
     const { active, over, delta } = event;
-    if (!over) return;
+    if (!over) {
+      land('fade', null);
+      return;
+    }
 
     // A project's tile on its area takes a drop just as its sidebar row does
     const overIdStr = String(over.id).replace(/^tile:/, '');
@@ -877,6 +959,34 @@ export function App(): React.ReactElement {
       return;
     }
 
+    // A sidebar row that does not take this task changes nothing, whether the pointer or the keyboard
+    // chose it
+    if (
+      refusesDrop({
+        overId: String(over.id),
+        activeListId: useAppStore.getState().activeListId,
+        selectedProjectId: useProjectStore.getState().selectedProjectId,
+        task,
+      })
+    ) {
+      land('fade', null);
+      return;
+    }
+
+    // Dropped on a sidebar row (not on a project's tile in an area): the box slides into the row and
+    // the number on it pops. A drop with the keyboard has no box, so the number pops at once.
+    const rowId = String(over.id);
+    const onSidebarRow = isSidebarDropId(rowId);
+    const asksFirst = rowId === 'list:smart_waiting_for';
+    if (onSidebarRow && !asksFirst) {
+      if (snapshot.keyboard) {
+        land('fade', null);
+        useDragUiStore.getState().landNow(rowId);
+      } else if (!land('slide', rowId)) {
+        useDragUiStore.getState().landNow(rowId);
+      }
+    }
+
     const originalTask = { ...task };
     const tasksByIdBefore = useTaskStore.getState().tasksById;
     const descendantIds = getDescendantTaskIds(activeTaskId, tasksByIdBefore);
@@ -925,14 +1035,28 @@ export function App(): React.ReactElement {
         await useTaskStore.getState().setBucket(activeTaskId, 'someday');
         pushMoveUndo('Someday');
       } else if (targetListId === 'smart_waiting_for') {
+        // The box waits on the row while the question is open
+        const boxWaits = !snapshot.keyboard && land('wait', rowId);
         const person = await showPrompt({
           title: 'Waiting For',
           message: 'Waiting on whom or what?',
           placeholder: 'e.g. Sarah for approval',
         });
         if (person && person.trim()) {
-          await useTaskStore.getState().setWaiting({ taskId: activeTaskId, waitingOn: person.trim() });
+          if (boxWaits) useDragUiStore.getState().setLandingMode('slide');
+          else useDragUiStore.getState().landNow(rowId);
+          // The task and its open subtasks wait on the same person
+          const waitingIds = [
+            activeTaskId,
+            ...descendantIds.filter((id) => useTaskStore.getState().tasksById[id]?.is_completed !== 1),
+          ];
+          for (const id of waitingIds) {
+            await useTaskStore.getState().setWaiting({ taskId: id, waitingOn: person.trim() });
+          }
           pushMoveUndo(`Waiting For (${person.trim()})`);
+        } else if (boxWaits) {
+          // Cancelled: it grows back and fades, and nothing changes
+          useDragUiStore.getState().setLandingMode('back');
         }
       } else if (targetListId === 'list_inbox') {
         await useTaskStore.getState().updateTask({
@@ -944,7 +1068,23 @@ export function App(): React.ReactElement {
         });
         pushMoveUndo('Inbox');
       } else if (targetListId === 'smart_important') {
-        await useTaskStore.getState().toggleStar(activeTaskId);
+        // The task and its subtasks get the star; one that has it already keeps it
+        const starred = starTargets([activeTaskId, ...descendantIds], useTaskStore.getState().tasksById);
+        for (const id of starred) await useTaskStore.getState().toggleStar(id);
+        if (starred.length > 0) {
+          const setStars = async (wanted: boolean): Promise<void> => {
+            for (const id of starred) {
+              const isStarred = useTaskStore.getState().tasksById[id]?.is_starred === 1;
+              if (isStarred !== wanted) await useTaskStore.getState().toggleStar(id);
+            }
+          };
+          useUndoRedoStore.getState().pushAction({
+            description: `Starred "${originalTask.title}"`,
+            showToast: false,
+            undoFn: () => setStars(false),
+            redoFn: () => setStars(true),
+          });
+        }
       } else if (targetListId === 'smart_planned') {
         const today = toISODateOnly(new Date());
         await useTaskStore.getState().updateTask({ id: activeTaskId, due_date: today, bucket: null });
@@ -985,7 +1125,29 @@ export function App(): React.ReactElement {
 
     if (overIdStr.startsWith('tag:')) {
       const targetTagId = overIdStr.slice(4);
-      await useTagStore.getState().addTagToTask(activeTaskId, targetTagId);
+      // The task and its subtasks get the tag; one that has it already keeps it. The tags of a
+      // subtask that was never on screen are not loaded yet, so they are read first.
+      await Promise.all(
+        [activeTaskId, ...descendantIds].map((id) => useTagStore.getState().loadTagsForTask(id))
+      );
+      const tagged = tagTargets(
+        [activeTaskId, ...descendantIds],
+        targetTagId,
+        useTagStore.getState().taskTagsByTaskId
+      );
+      for (const id of tagged) await useTagStore.getState().addTagToTask(id, targetTagId);
+      if (tagged.length > 0) {
+        useUndoRedoStore.getState().pushAction({
+          description: `Tagged "${originalTask.title}"`,
+          showToast: false,
+          undoFn: async () => {
+            for (const id of tagged) await useTagStore.getState().removeTagFromTask(id, targetTagId);
+          },
+          redoFn: async () => {
+            for (const id of tagged) await useTagStore.getState().addTagToTask(id, targetTagId);
+          },
+        });
+      }
       return;
     }
 
@@ -1070,8 +1232,9 @@ export function App(): React.ReactElement {
           onDragOver={handleAppDragOver}
           onDragMove={handleAppDragMove}
           onDragEnd={handleAppDragEnd}
-          onDragCancel={resetDragUi}
+          onDragCancel={handleAppDragCancel}
         >
+          <DragZoneWatcher />
           <div
             className={layoutStyles.shellGrid}
             style={{ '--right-slot-width': rightSlotWidth } as React.CSSProperties}
@@ -1079,6 +1242,8 @@ export function App(): React.ReactElement {
             data-detail={effectiveFocusMode || !isRightSlotVisible ? 'hidden' : 'visible'}
             data-focus={effectiveFocusMode ? 'active' : 'inactive'}
             data-dragging={activeDragItem ? 'true' : 'false'}
+            data-drag-zone={dragZone}
+            data-drag-kind={dragKind}
           >
             {/* Column 1: Sidebar (Critical path) */}
             <div className={layoutStyles.sidebarCol}>
@@ -1178,9 +1343,14 @@ export function App(): React.ReactElement {
               <TaskRowDragOverlay
                 task={activeDragItem.task}
                 subtaskCount={activeDragItem.subtaskCount}
+                shrunk={cardShrunk}
+                grab={dragGrab}
               />
             ) : null}
           </DragOverlay>
+
+          {/* What the card does after the pointer lets go: slides into a row, or fades */}
+          <DragLanding />
         </DndContext>
       )}
 

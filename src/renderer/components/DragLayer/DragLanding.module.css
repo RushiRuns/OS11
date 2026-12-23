@@ -1,0 +1,6 @@
+/* The card after the pointer has let go of it: it slides into a row, or fades where it is */
+.landing {
+  position: fixed;
+  z-index: calc(var(--z-drag-lift) + 1);
+  pointer-events: none;
+}

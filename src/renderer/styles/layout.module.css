@@ -54,6 +54,7 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  position: relative;
 }
 
 /* Glass: Windows draws the blurred material behind the whole window. The titlebar, the sidebar and
@@ -128,6 +129,44 @@
 .floatingSidebarToggle svg {
   width: var(--sidebar-toggle-icon-size);
   height: var(--sidebar-toggle-icon-size);
+}
+
+/* While a task is carried a faint dark layer covers the part of the window it cannot land on: the
+   main view while the pointer is over it, the sidebar while the pointer is over that. The layer lets
+   the pointer through and fades in and out. A time block never gets the main layer (the My Day list
+   and the grid dim themselves), and the right-hand panel is never covered. */
+.mainCol::after,
+.sidebarCol::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-overlay);
+  border-radius: inherit;
+  background: var(--drag-veil);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-drag-fade) var(--ease-out);
+}
+
+.shellGrid[data-drag-zone='main']:not([data-drag-kind='block']) .mainCol::after,
+.shellGrid[data-drag-zone='sidebar'] .sidebarCol::after {
+  opacity: 1;
+}
+
+/* A view with several drop areas (groups, days, columns) dims and clears them one by one, so the
+   whole-view layer steps aside for it */
+.shellGrid[data-drag-zone] .mainCol:has([data-drag-areas])::after {
+  opacity: 0;
+}
+
+/* The parts of such a view that are dim carry their own layer. They must be positioned. */
+[data-drag-area='dim']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-overlay);
+  background: var(--drag-veil);
+  pointer-events: none;
 }
 
 /* Detail Panel Column */

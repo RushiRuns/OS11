@@ -11,10 +11,29 @@
   background: var(--surface-overlay);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
-  box-shadow: var(--select-bar-shadow);
+  box-shadow: var(--drag-card-shadow);
   cursor: grabbing;
   pointer-events: none;
   user-select: none;
+  transition:
+    background-color var(--motion-drag-shrink) var(--ease-out),
+    border-color var(--motion-drag-shrink) var(--ease-out),
+    box-shadow var(--motion-drag-shrink) var(--ease-out);
+}
+
+.preview > * {
+  transition: opacity var(--motion-drag-shrink) var(--ease-out);
+}
+
+/* Over a row that takes the task the card is a small solid box, drawn by the animation in code */
+.shrunk {
+  background: var(--accent);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.shrunk > * {
+  opacity: 0;
 }
 
 .title {

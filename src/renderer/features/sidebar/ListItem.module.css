@@ -122,11 +122,34 @@
   white-space: nowrap;
 }
 
-.dropTargetActive {
-  background-color: var(--accent-muted) !important;
-  outline: 2px dashed var(--accent) !important;
-  outline-offset: -2px;
-  color: var(--accent) !important;
+/* The row a carried task is over, when it takes the task: plain white (raised grey in the dark
+   theme), held above the dark layer that covers the rest of the sidebar */
+.dropLit,
+.dropLit:hover {
+  position: relative;
+  z-index: var(--z-drag-lift);
+  background: var(--surface-overlay);
+  color: var(--text-primary);
+}
+
+/* The number grows to one and a half times its size, turns blue and settles back */
+.rowCountPop {
+  animation: countPop var(--motion-count-pop) var(--ease-out);
+}
+
+@keyframes countPop {
+  0% {
+    transform: scale(1);
+  }
+
+  40% {
+    color: var(--accent);
+    transform: scale(1.5);
+  }
+
+  100% {
+    transform: scale(1);
+  }
 }
 
 .stalledDot {

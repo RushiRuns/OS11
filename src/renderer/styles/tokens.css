@@ -805,6 +805,22 @@
   --motion-row-collapse: 180ms;
 
   /* ----------------------------------------------------------
+     DRAG AND DROP
+     The dark layer, the strength of the row that was picked up, the card's shadow, the small box the
+     card shrinks to over a sidebar row, and the times of what moves. The veil and the shadow have
+     their own values in the dark theme.
+     ---------------------------------------------------------- */
+  --drag-veil: rgba(0, 0, 0, 0.12);
+  --drag-source-opacity: 0.35;
+  --drag-card-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+  --drag-shrink-width: 25px;
+  --drag-shrink-height: 15px;
+  --motion-drag-fade: 250ms;
+  --motion-drag-shrink: 400ms;
+  --motion-drag-drop: 280ms;
+  --motion-count-pop: 400ms;
+
+  /* ----------------------------------------------------------
      Z-INDEX SCALE
      Never use a magic number. Always use one of these.
      ---------------------------------------------------------- */
@@ -813,6 +829,7 @@
   --z-dropdown: 100; /* Context menus, date pickers */
   --z-sticky: 200; /* Sticky headers, toolbar */
   --z-overlay: 300; /* Sidebar overlay on mobile */
+  --z-drag-lift: calc(var(--z-overlay) + 1); /* A sidebar row held above the dark layer */
   --z-modal: 400; /* Modals, dialogs */
   --z-notification: 500; /* Toast, notification toasts */
   --z-tooltip: 600; /* Keyboard shortcut hints */
@@ -945,6 +962,9 @@
     --mini-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
     --alert-shadow: 0 2px 8px -1px rgba(0, 0, 0, 0.7);
     --quickbar-shadow: 0 6px 20px -4px rgba(0, 0, 0, 0.7);
+    --drag-veil: rgba(0, 0, 0, 0.3);
+    --drag-source-opacity: 0.35;
+    --drag-card-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
 
     --card-time: #38bdf8;
     --card-overdue: #f87171;
@@ -1067,6 +1087,9 @@
   --mini-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
   --alert-shadow: 0 2px 8px -1px rgba(0, 0, 0, 0.7);
   --quickbar-shadow: 0 6px 20px -4px rgba(0, 0, 0, 0.7);
+  --drag-veil: rgba(0, 0, 0, 0.3);
+  --drag-source-opacity: 0.35;
+  --drag-card-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
 
   --card-time: #38bdf8;
   --card-overdue: #f87171;

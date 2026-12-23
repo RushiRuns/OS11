@@ -1,6 +1,23 @@
 import { closestCenter, pointerWithin, type CollisionDetection } from '@dnd-kit/core';
 
 /**
+ * Where the sidebar's rows end, in window pixels: the right edge of the rightmost sidebar row, or 0
+ * when there is none. The collision rule below and the dark layer (which moves to the sidebar when
+ * the pointer is left of this edge) both use it, so the layer and the drop target cannot disagree.
+ */
+export function getSidebarEdge(
+  containers: ReadonlyArray<{ id: string | number; data: { current?: { type?: unknown } } }>,
+  rects: { get(id: string | number): { right: number } | undefined }
+): number {
+  return Math.max(
+    0,
+    ...containers
+      .filter((c) => c.data.current?.type === 'sidebar-item')
+      .map((c) => rects.get(c.id)?.right ?? 0)
+  );
+}
+
+/**
  * Custom collision detection for the single shared DndContext.
  *
  * Rules (per §6.4 and design decisions):
@@ -100,7 +117,7 @@ export const schedulerCollisionDetection: CollisionDetection = (args) => {
   const isSidebarItem = (c: (typeof filteredContainers)[number]) =>
     c.data.current?.type === 'sidebar-item';
   const sidebarItems = filteredContainers.filter(isSidebarItem);
-  const sidebarRight = Math.max(0, ...sidebarItems.map((c) => droppableRects.get(c.id)?.right ?? 0));
+  const sidebarRight = getSidebarEdge(sidebarItems, droppableRects);
 
   if (pointerCoordinates.x <= sidebarRight) {
     return pointerWithin({ ...args, droppableContainers: sidebarItems });

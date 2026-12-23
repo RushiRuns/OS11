@@ -987,6 +987,322 @@ async function run() {
       await screen('goal-detail-empty', async () => goalPage('Read twelve books'));
     }
 
+    // 7b. Carrying a task: the dark layer, the white row, the small box, the landing and the number's pop.
+    // The script's usual "reduced motion" is switched off here, so that the animations really run, and
+    // each step waits for them. Words in the names: `drag-` pictures, with the checks that go with them.
+    // Only when asked for by name (`drag-`), because these scenes move tasks about for good.
+    if (only.some((word) => word.startsWith('drag'))) {
+      await win.emulateMedia({ reducedMotion: 'no-preference' });
+      const check = (name, ok, detail) => {
+        if (ok) {
+          console.log(`  ok  ${name}`);
+        } else {
+          failed.push(`${name}: ${detail}`);
+          console.error(`  BAD ${name}: ${detail}`);
+        }
+      };
+      const sideRow = (name) =>
+        sidebar().getByRole('button', { name: new RegExp(`^${name}`) }).first();
+      const centre = async (locator) => {
+        const box = await locator.boundingBox();
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      };
+      /** What the page shows right now: the layers, the white rows, the card, the cursor. */
+      const looks = () =>
+        win.evaluate(() => {
+          const shell = document.querySelector('[data-drag-zone]');
+          const side = document.querySelector('aside[aria-label="Application Sidebar"]');
+          const veil = (el) => (el ? Number(getComputedStyle(el, '::after').opacity) : null);
+          const card = document.querySelector('[data-drag-card="live"]');
+          const box = card ? card.getBoundingClientRect() : null;
+          return {
+            zone: shell.getAttribute('data-drag-zone'),
+            kind: shell.getAttribute('data-drag-kind'),
+            main: veil(document.querySelector('main')),
+            sidebar: veil(side && side.parentElement),
+            card: box && { width: box.width, height: box.height, left: box.left, top: box.top },
+            landings: document.querySelectorAll('[data-shrunk]:not([data-drag-card="live"])').length,
+            lit: [...document.querySelectorAll('[data-drop-id]')]
+              .filter((el) => getComputedStyle(el).zIndex === '301')
+              .map((el) => ({
+                id: el.getAttribute('data-drop-id'),
+                background: getComputedStyle(el).backgroundColor,
+              })),
+            notAllowed: document.body.classList.contains('dnd-cursor-not-allowed'),
+          };
+        });
+      /** Notes every animation that plays on a landing copy, and every long stall of the page. */
+      const recordLandings = () =>
+        win.evaluate(() => {
+          window.__landingSteps = [];
+          window.__stalls = [];
+          const seen = new Set();
+          setInterval(() => {
+            for (const el of document.querySelectorAll('[data-shrunk]:not([data-drag-card="live"])')) {
+              const box = el.parentElement;
+              for (const a of box.getAnimations()) {
+                const frames = a.effect.getKeyframes();
+                const first = frames[0];
+                const last = frames[frames.length - 1];
+                const step = {
+                  fromOpacity: first.opacity ?? null,
+                  toOpacity: last.opacity ?? null,
+                  fromTransform: first.transform,
+                  toTransform: last.transform,
+                  duration: a.effect.getTiming().duration,
+                };
+                const key = JSON.stringify(step);
+                if (!seen.has(key)) {
+                  seen.add(key);
+                  window.__landingSteps.push(step);
+                }
+              }
+            }
+          }, 5);
+          try {
+            new PerformanceObserver((list) => {
+              for (const entry of list.getEntries()) window.__stalls.push(Math.round(entry.duration));
+            }).observe({ type: 'longtask' });
+          } catch {
+            // no long task entries here
+          }
+        });
+      const landingSteps = () => win.evaluate(() => ({ steps: window.__landingSteps, stalls: window.__stalls }));
+      /** Waits until the layers and the landing copy are gone, and says how long that took. */
+      async function settled(limit = 3000) {
+        const begin = Date.now();
+        for (;;) {
+          const state = await looks().catch(() => null);
+          const done = state && state.zone === 'none' && state.main === 0 && state.sidebar === 0 && state.card === null && state.landings === 0;
+          if (done || Date.now() - begin > limit) return { done, state, took: Date.now() - begin };
+          await win.waitForTimeout(50);
+        }
+      }
+      /** Picks "Morning walk" up and carries it a little way down, still over the main view. */
+      async function carry(title, { opened = false, held = 200 } = {}) {
+        if (!opened) await myDay();
+        const box = await row(title).boundingBox();
+        const from = { x: box.x + held, y: box.y + box.height / 2 };
+        await win.mouse.move(from.x, from.y);
+        await win.mouse.down();
+        await win.mouse.move(from.x + 30, from.y + 50, { steps: 6 });
+        await win.waitForTimeout(700);
+        return { x: from.x + 30, y: from.y + 50 };
+      }
+      async function moveTo(point) {
+        await win.mouse.move(point.x, point.y, { steps: 12 });
+        await win.waitForTimeout(800);
+      }
+      /** Samples every frame for a while, for what plays after the pointer lets go. */
+      const watchFrames = (rowId, ms) =>
+        win.evaluate(
+          ([id, duration]) =>
+            new Promise((resolve) => {
+              const frames = [];
+              const begin = performance.now();
+              const rowEl = () => document.querySelector(`[data-drop-id="${id}"]`);
+              const tick = () => {
+                const now = performance.now() - begin;
+                const landing = [...document.querySelectorAll('[aria-hidden="true"]')].find(
+                  (el) => getComputedStyle(el).position === 'fixed' && el.children[0]?.hasAttribute('data-shrunk')
+                );
+                const target = rowEl();
+                const count = target && target.querySelector('[class*="rowCount"]');
+                const box = landing && landing.getBoundingClientRect();
+                const row = target && target.getBoundingClientRect();
+                const scale = count ? new DOMMatrix(getComputedStyle(count).transform).a : null;
+                frames.push({
+                  t: Math.round(now),
+                  landing: Boolean(landing),
+                  opacity: landing ? Number(getComputedStyle(landing).opacity) : null,
+                  width: box ? box.width : null,
+                  distance:
+                    box && row
+                      ? Math.hypot(
+                          box.x + box.width / 2 - (row.x + row.width / 2),
+                          box.y + box.height / 2 - (row.y + row.height / 2)
+                        )
+                      : null,
+                  scale,
+                  number: count ? count.textContent : null,
+                });
+                if (now < duration) requestAnimationFrame(tick);
+                else resolve(frames);
+              };
+              tick();
+            }),
+          [rowId, ms]
+        );
+
+      for (const theme of THEMES) {
+        const white = theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(53, 53, 53)';
+        // A drop moves a task for good, so each theme carries its own tasks
+        const [first, second] = theme === 'light'
+          ? ['Morning walk', 'Buy groceries']
+          : ['Send the monthly invoice', 'Read two papers on change detection'];
+
+        // The layer on the main view, then on the sidebar, then the white row and the small box
+        await reload(theme);
+        await carry(first);
+        let now = await looks();
+        check(`${theme} grab: layer on the main view only`, now.zone === 'main' && now.main === 1 && now.sidebar === 0, JSON.stringify(now));
+        check(`${theme} grab: card keeps its size`, now.card && now.card.width > 150, JSON.stringify(now.card));
+        await picture(win, `drag-grab`, [theme]);
+
+        await moveTo({ x: 100, y: 70 });
+        now = await looks();
+        check(`${theme} sidebar gap: layer moved to the sidebar`, now.zone === 'sidebar' && now.sidebar === 1 && now.main === 0, JSON.stringify(now));
+        check(`${theme} sidebar gap: no row is white, the card is full size`, now.lit.length === 0 && now.card.width > 150, JSON.stringify(now));
+        await picture(win, `drag-sidebar-gap`, [theme]);
+
+        await moveTo(await centre(sideRow('Anytime')));
+        now = await looks();
+        check(`${theme} Anytime row: only it is white (${white})`, now.lit.length === 1 && now.lit[0].id === 'list:smart_anytime' && now.lit[0].background === white, JSON.stringify(now.lit));
+        check(`${theme} Anytime row: card is the 25 x 15 box`, now.card && Math.abs(now.card.width - 25) < 1.5 && Math.abs(now.card.height - 15) < 1.5, JSON.stringify(now.card));
+        await picture(win, `drag-sidebar-row`, [theme]);
+
+        await moveTo({ x: 700, y: 300 });
+        now = await looks();
+        check(`${theme} back over the main view: layer and card come back`, now.zone === 'main' && now.main === 1 && now.sidebar === 0 && now.card.width > 150 && now.lit.length === 0, JSON.stringify(now));
+
+        // Rows that refuse: the open view's own row, and All Tasks
+        for (const name of ['My Day', 'All Tasks']) {
+          await moveTo(await centre(sideRow(name)));
+          now = await looks();
+          check(`${theme} ${name}: refused (not white, card whole, cursor not allowed)`, now.lit.length === 0 && now.card.width > 150 && now.notAllowed, JSON.stringify(now));
+          if (name === 'All Tasks') await picture(win, `drag-refused`, [theme]);
+        }
+
+        // Esc: the layer and the card fade
+        await recordLandings();
+        await win.keyboard.press('Escape');
+        await win.mouse.up();
+        const afterEsc = await settled();
+        const escSteps = await landingSteps();
+        check(`${theme} Esc: the card fades where it is`, escSteps.steps.some((st) => Number(st.fromOpacity) === 1 && Number(st.toOpacity) === 0 && st.fromTransform === st.toTransform), JSON.stringify(escSteps));
+        check(`${theme} Esc: nothing is left behind (${afterEsc.took} ms)`, afterEsc.done, JSON.stringify(afterEsc.state));
+        check(`${theme} Esc: the task stays in My Day`, (await row(first).count()) === 1, 'the row is gone');
+
+        // A drop on Anytime: the box slides in, the layer fades, then the number pops
+        await reload(theme);
+        await carry(first);
+        const before = Number(await sideRow('Anytime').locator('[class*="rowCount"]').textContent().catch(() => '0'));
+        // The pointer is let go a little way from the middle of the row, so the box has a way to slide
+        const anytimeBox = await sideRow('Anytime').boundingBox();
+        await moveTo({ x: anytimeBox.x + anytimeBox.width - 60, y: anytimeBox.y + anytimeBox.height / 2 });
+        const landing = watchFrames('list:smart_anytime', 1400);
+        await win.mouse.up();
+        const played = await landing;
+        const slid = played.filter((f) => f.landing && f.distance !== null);
+        check(`${theme} drop: a box slides toward the row`, slid.length > 2 && slid[slid.length - 1].distance < slid[0].distance - 5, JSON.stringify(slid.slice(0, 3)));
+        const lastLanding = Math.max(...played.map((f, i) => (f.landing ? i : -1)));
+        const firstPop = played.findIndex((f) => f.scale !== null && f.scale > 1.05);
+        check(`${theme} drop: the number pops after the box has landed`, firstPop > lastLanding - 2 && firstPop !== -1, `landing ends at frame ${lastLanding}, pop starts at ${firstPop}`);
+        check(`${theme} drop: the number reaches 1.5 times its size`, Math.max(...played.map((f) => f.scale ?? 0)) > 1.4, `largest scale ${Math.max(...played.map((f) => f.scale ?? 0))}`);
+        await win.waitForTimeout(600);
+        const after = Number(await sideRow('Anytime').locator('[class*="rowCount"]').textContent());
+        check(`${theme} drop: the number rose by one`, after === before + 1, `${before} -> ${after}`);
+        check(`${theme} drop: the layers are gone`, (await looks()).main === 0 && (await looks()).sidebar === 0, JSON.stringify(await looks()));
+
+        // A task held near its left edge: the small box forms where the pointer is, not at the card's middle
+        await reload(theme);
+        const near = await carry(first, { held: 40 });
+        const anytime = await centre(sideRow('Anytime'));
+        await moveTo(anytime);
+        now = await looks();
+        check(`${theme} held near the left edge: the box forms at the pointer`, now.card && anytime.x >= now.card.left - 6 && anytime.x <= now.card.left + 25 + 6, JSON.stringify({ pointer: anytime, card: now.card, near }));
+        await win.keyboard.press('Escape');
+        await win.mouse.up();
+        await settled();
+
+        // A drop on Important: its number comes from the tasks themselves and rises at the drop, yet it still pops after the landing
+        await reload(theme);
+        await carry(second);
+        const importantRow = sideRow('Important');
+        const importantId = await importantRow.getAttribute('data-drop-id');
+        const importantBefore = Number(await importantRow.locator('[class*="rowCount"]').textContent().catch(() => '0'));
+        await moveTo(await centre(importantRow));
+        const importantWatch = watchFrames(importantId, 1400);
+        await win.mouse.up();
+        const importantFrames = await importantWatch;
+        const importantLanded = Math.max(...importantFrames.map((f, i) => (f.landing ? i : -1)));
+        const importantPop = importantFrames.findIndex((f) => f.scale !== null && f.scale > 1.05);
+        check(`${theme} drop on Important: the number pops after the box has landed`, importantPop !== -1 && importantPop > importantLanded - 2, `landing ends at frame ${importantLanded}, pop starts at ${importantPop}`);
+        check(`${theme} drop on Important: the number reaches 1.5 times its size`, Math.max(...importantFrames.map((f) => f.scale ?? 0)) > 1.4, `largest scale ${Math.max(...importantFrames.map((f) => f.scale ?? 0))}`);
+        await win.waitForTimeout(900);
+        const importantAfter = Number(await importantRow.locator('[class*="rowCount"]').textContent());
+        check(`${theme} drop on Important: the number rose by one`, importantAfter === importantBefore + 1, `${importantBefore} -> ${importantAfter}`);
+        check(`${theme} drop on Important: the pop class is gone again`, (await importantRow.locator('[class*="rowCountPop"]').count()) === 0, 'the number keeps its pop class');
+
+        // Waiting For: the box waits on the row while the question is open, and grows back on Cancel
+        await reload(theme);
+        await carry(second);
+        await moveTo(await centre(sideRow('Waiting For')));
+        await win.mouse.up();
+        await win.getByRole('dialog').waitFor();
+        await win.waitForTimeout(500);
+        const waiting = await watchFrames('list:smart_waiting_for', 200);
+        const hold = waiting[waiting.length - 1];
+        check(`${theme} Waiting For: the box waits on the row`, hold.landing && hold.distance !== null && hold.distance < 40 && hold.width < 40, JSON.stringify(hold));
+        await picture(win, `drag-waiting`, [theme]);
+        await recordLandings();
+        await win.getByRole('button', { name: 'Cancel' }).click();
+        const afterCancel = await settled();
+        const cancelSteps = await landingSteps();
+        check(`${theme} Waiting For, Cancel: the box grows back and fades`, cancelSteps.steps.some((st) => st.toOpacity !== null && Number(st.toOpacity) === 0 && st.toTransform === 'none' && st.fromTransform !== 'none'), JSON.stringify(cancelSteps));
+        check(`${theme} Waiting For, Cancel: nothing is left behind (${afterCancel.took} ms)`, afterCancel.done, JSON.stringify(afterCancel.state));
+        check(`${theme} Waiting For, Cancel: the task is unchanged`, (await row(second).count()) === 1, 'the row is gone');
+
+        // A "To place" item can only land on the time grid: the layer stays on the main view, even with
+        // the pointer over the sidebar, and no row is white. A task row cannot be picked up with the
+        // keyboard in this app (its own keys take over), so the keyboard is tried on this item.
+        await reload(theme);
+        await myDay();
+        if ((await win.locator('[aria-label="Time blocking scheduler"]').count()) === 0) {
+          await win.getByRole('button', { name: 'Toggle scheduler panel' }).click();
+        }
+        await win.getByRole('button', { name: /^To place/ }).click();
+        const item = win.locator('li > div[role="button"][title]').first();
+        await item.waitFor();
+        const itemAt = await centre(item);
+        await win.mouse.move(itemAt.x, itemAt.y);
+        await win.mouse.down();
+        await win.mouse.move(itemAt.x - 60, itemAt.y - 40, { steps: 6 });
+        await moveTo(await centre(sideRow('Anytime')));
+        now = await looks();
+        check(`${theme} To place over the sidebar: the layer stays on the main view`, now.kind === 'to-place' && now.zone === 'main' && now.main === 1 && now.sidebar === 0, JSON.stringify(now));
+        check(`${theme} To place over the sidebar: no row is white, the card is whole`, now.lit.length === 0 && now.card && now.card.width > 100, JSON.stringify(now));
+        await picture(win, `drag-to-place`, [theme]);
+        await win.keyboard.press('Escape');
+        await win.mouse.up();
+        await win.waitForTimeout(700);
+        await item.focus();
+        await win.keyboard.press('Space');
+        await win.waitForTimeout(600);
+        now = await looks().catch(() => null);
+        check(`${theme} keyboard: main view dim, card whole`, now && now.zone === 'main' && now.main === 1 && now.card && now.card.width > 100, JSON.stringify(now));
+        await win.keyboard.press('Escape');
+        await win.waitForTimeout(600);
+        now = await looks().catch(() => null);
+        check(`${theme} keyboard, Esc: nothing is left behind`, now && now.zone === 'none' && now.main === 0, JSON.stringify(now));
+
+        // The sidebar hidden: the pointer left of the old edge is still over the main view
+        await reload(theme);
+        await myDay();
+        await win.getByRole('button', { name: 'Collapse sidebar' }).click();
+        await win.waitForTimeout(600);
+        await carry(second, { opened: true });
+        await moveTo({ x: 100, y: 300 });
+        now = await looks();
+        check(`${theme} sidebar hidden: the layer stays on the main view`, now.zone === 'main' && now.main === 1, JSON.stringify(now));
+        await win.keyboard.press('Escape');
+        await win.mouse.up();
+        await win.getByRole('button', { name: 'Expand sidebar' }).click();
+        await win.waitForTimeout(600);
+      }
+      await win.emulateMedia({ reducedMotion: 'reduce' });
+    }
+
     // 8. A task left in yesterday's My Day brings up the rollover prompt on every screen, so it comes last.
     if (wanted('rollover')) {
       await call(win, 'tasks:create', {

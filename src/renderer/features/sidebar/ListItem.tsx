@@ -1,8 +1,10 @@
-import React, { memo } from 'react';
+import React, { memo, useEffect, useRef, useState } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import type { List } from '@shared/types/List.js';
 import { TileWatermark } from './tile-icons.js';
 import { ProgressMark } from '../../components/ProgressMark/ProgressMark.js';
+import { popNow } from '../tasks/dragRules.js';
+import { useDragUiStore, useDropLit, usePopPhase } from '../../stores/dragUiStore.js';
 import styles from './ListItem.module.css';
 
 interface ListItemProps {
@@ -47,7 +49,7 @@ export const ListItem = memo(function ListItem({
   onDragOver,
   onDrop,
 }: ListItemProps): React.ReactElement {
-  const { setNodeRef, isOver } = useDroppable({
+  const { setNodeRef } = useDroppable({
     id: droppableId || `droppable-${list.id}`,
     disabled: !droppableId,
     data: {
@@ -56,6 +58,36 @@ export const ListItem = memo(function ListItem({
       listId: list.id,
     },
   });
+
+  // The row a carried task is over, when it takes the task: held white above the dark layer
+  const lit = useDropLit(droppableId);
+
+  // The number pops once a task dropped on this row has landed and the number has gone up. The
+  // number the row showed before the drop is kept while no drop is on this row, so a number that
+  // rises in the same moment as the drop, or before the box lands, still pops.
+  const popPhase = usePopPhase(droppableId);
+  const idleCount = useRef(taskCount);
+  const [pops, setPops] = useState(0);
+  const [popping, setPopping] = useState(false);
+  useEffect(() => {
+    if (popPhase === null) {
+      idleCount.current = taskCount;
+      return;
+    }
+    if (popNow(popPhase, idleCount.current, taskCount)) {
+      idleCount.current = taskCount;
+      setPops((count) => count + 1);
+      setPopping(true);
+      const { popToken, clearPop } = useDragUiStore.getState();
+      clearPop(popToken);
+    }
+  }, [popPhase, taskCount]);
+  // The pop class goes again once the pop is over, so a number that appears later does not replay it
+  useEffect(() => {
+    if (!popping) return undefined;
+    const timer = setTimeout(() => setPopping(false), 700);
+    return () => clearTimeout(timer);
+  }, [popping, pops]);
 
   const handleClick = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -96,7 +128,8 @@ export const ListItem = memo(function ListItem({
     <button
       ref={setNodeRef}
       type="button"
-      className={`${shapeClass} ${isOver ? styles.dropTargetActive : ''}`}
+      className={`${shapeClass} ${lit ? styles.dropLit : ''}`}
+      data-drop-id={droppableId}
       onClick={handleClick}
       onContextMenu={handleContextMenu}
       draggable={isDraggable}
@@ -127,7 +160,11 @@ export const ListItem = memo(function ListItem({
           )}
           <span className={styles.rowLabel}>{list.name}</span>
           {stalledDot}
-          {showCount && taskCount > 0 && <span className={styles.rowCount}>{taskCount}</span>}
+          {showCount && taskCount > 0 && (
+            <span key={pops} className={popping ? `${styles.rowCount} ${styles.rowCountPop}` : styles.rowCount}>
+              {taskCount}
+            </span>
+          )}
         </>
       )}
     </button>
