@@ -16,6 +16,8 @@ import styles from './TaskRowDragOverlay.module.css';
 interface TaskRowDragOverlayProps {
   task: Task;
   subtaskCount?: { completed: number; total: number };
+  /** The subtasks still open below the task, which fold away while it is carried; they get a label */
+  openSubtasks?: number;
   /** True over a sidebar row that takes the task: the card becomes a small box */
   shrunk?: boolean;
   /** Where in the card the pointer holds it; the box shrinks around that point */
@@ -27,6 +29,7 @@ interface TaskRowDragOverlayProps {
 export function TaskRowDragOverlay({
   task,
   subtaskCount,
+  openSubtasks = 0,
   shrunk = false,
   grab = null,
   landing = false,
@@ -96,6 +99,11 @@ export function TaskRowDragOverlay({
       <span className={styles.title}>
         {task.title ? capitalizeFirstLetter(task.title) : 'Untitled task'}
       </span>
+
+      {/* The subtasks that came along, folded into the card */}
+      {openSubtasks > 0 && (
+        <span className={styles.fold}>{`+${openSubtasks} ${openSubtasks === 1 ? 'subtask' : 'subtasks'}`}</span>
+      )}
 
       {/* Subtask count progress */}
       {subtaskCount && subtaskCount.total > 0 && (

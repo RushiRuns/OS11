@@ -1134,7 +1134,10 @@ async function run() {
           [rowId, ms]
         );
 
-      for (const theme of THEMES) {
+      // `drag-fold` runs the pictures and checks of the folding subtasks only; `drag-` runs them all
+      const run77 = only.some((word) => word === 'drag' || word === 'drag-');
+      const run78 = run77 || only.some((word) => word.startsWith('drag-fold'));
+      for (const theme of run77 ? THEMES : []) {
         const white = theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(53, 53, 53)';
         // A drop moves a task for good, so each theme carries its own tasks
         const [first, second] = theme === 'light'
@@ -1299,6 +1302,426 @@ async function run() {
         await win.mouse.up();
         await win.getByRole('button', { name: 'Expand sidebar' }).click();
         await win.waitForTimeout(600);
+      }
+
+      // Plan 78: the subtasks fold into the card, and a list with groups dims and clears them one by one
+      if (run78) {
+        const PARENT = 'Review the sidebar design';
+        const SUBS = ['Check hover and focus states', 'Write down open questions'];
+        /** Samples, every frame, the height of the rows with these titles (null: not in the list). */
+        const watchRows = (titles, ms) =>
+          win.evaluate(
+            ([names, duration]) =>
+              new Promise((resolve) => {
+                const frames = [];
+                const begin = performance.now();
+                const tick = () => {
+                  const now = performance.now() - begin;
+                  frames.push({
+                    t: Math.round(now),
+                    rows: names.map((title) => {
+                      const el = [...document.querySelectorAll('main [role="row"]')].find((r) => (r.textContent || '').includes(title));
+                      return el ? Math.round(el.getBoundingClientRect().height * 10) / 10 : null;
+                    }),
+                  });
+                  if (now < duration) requestAnimationFrame(tick);
+                  else resolve(frames);
+                };
+                requestAnimationFrame(tick);
+              }),
+            [titles, ms]
+          );
+        /** The rows of the open view, top to bottom, with their indent and height. */
+        const rowInfo = () =>
+          win.evaluate(() =>
+            [...document.querySelectorAll('main [role="row"]')].map((el) => ({
+              title: (el.querySelector('[data-peek-title]')?.textContent ?? '').trim(),
+              left: el.style.marginLeft || '0px',
+              height: Math.round(el.getBoundingClientRect().height),
+              folded: el.getAttribute('data-folded') === 'true',
+            }))
+          );
+        const titlesOf = async () => (await rowInfo()).map((r) => r.title);
+        /** The card that is carried: its text, and whether it has the label and the ring. */
+        const cardText = () =>
+          win.evaluate(() => document.querySelector('[data-drag-card="live"]')?.textContent ?? null);
+        /** A task with subtasks: two open ones and one done. In My Day, unless `myDay` is false. */
+        async function fixture(title, { myDay = true, area = 'Personal', bucket, project_id } = {}) {
+          const area_id = sample.areas[area].id;
+          const parent = await call(win, 'tasks:create', {
+            title,
+            area_id,
+            ...(myDay ? { my_day_date: day(today, 0) } : {}),
+            ...(bucket ? { bucket } : {}),
+            ...(project_id ? { project_id } : {}),
+          });
+          for (const [index, name] of [`${title} one`, `${title} two`, `${title} done`].entries()) {
+            const child = await call(win, 'tasks:create', {
+              title: name,
+              parent_task_id: parent.id,
+              area_id,
+              ...(bucket ? { bucket } : {}),
+              ...(project_id ? { project_id } : {}),
+            });
+            if (index === 2) await call(win, 'tasks:toggle-complete', { id: child.id });
+          }
+          return parent;
+        }
+        /** Picks a row up in the empty space right of its title, and carries it a few pixels. */
+        async function grab(title, { x = 600, settle = 700 } = {}) {
+          const box = await row(title).boundingBox();
+          const from = { x: box.x + x, y: box.y + box.height / 2 };
+          await win.mouse.move(from.x, from.y);
+          await win.mouse.down();
+          await win.mouse.move(from.x + 12, from.y + 12, { steps: 3 });
+          // The subtasks have closed up and left the list, so the rows are where they will stay
+          if (settle) await win.waitForTimeout(settle);
+          if (settle) {
+            const grabbed = await looks();
+            check(`grab ${title}: the drag has started`, grabbed.zone === 'main' && grabbed.card !== null, JSON.stringify(grabbed));
+          }
+          return from;
+        }
+        /** Carries the card so that its middle is at `target`: the drop spots near the middle of the card win. */
+        async function carryCardTo(from, target) {
+          const card = (await looks()).card;
+          const pointer = { x: from.x + 12, y: from.y + 12 };
+          const shift = { x: card.left + card.width / 2 - pointer.x, y: card.top + card.height / 2 - pointer.y };
+          await win.mouse.move(target.x - shift.x, target.y - shift.y, { steps: 14 });
+          await win.waitForTimeout(700);
+        }
+        /** The drop line, if one shows: where it is, and what stacks it. */
+        const dropLine = () =>
+          win.evaluate(() => {
+            const el = document.querySelector('[class*="dropLine"]');
+            if (!el) return null;
+            const box = el.getBoundingClientRect();
+            return { top: Math.round(box.top), zIndex: getComputedStyle(el).zIndex, position: getComputedStyle(el).position };
+          });
+        /** Lets the pointer go over the lower (or upper) part of a row, `dx` to the right of where it was grabbed. */
+        async function dropBelow(title, from, dx = 0, part = 0.8) {
+          const box = await row(title).boundingBox();
+          // the row under the card's middle is the one that counts, and the card hangs a little off the pointer
+          const card = (await looks()).card;
+          const hang = from.y + 12 - (card.top + card.height / 2);
+          await win.mouse.move(from.x + dx, box.y + box.height * part + hang, { steps: 14 });
+          await win.waitForTimeout(500);
+          const line = await dropLine();
+          await win.mouse.up();
+          await win.waitForTimeout(1200);
+          return line;
+        }
+
+        for (const theme of THEMES) {
+          // The sample task: two open subtasks and one done. Its rows fold, its card says "+2 subtasks".
+          await reload(theme);
+          await myDay();
+          const first = await rowInfo();
+          const names = first.map((r) => r.title);
+          const at = names.indexOf(PARENT);
+          check(`${theme} fold: the two open subtasks are under the task at level 1`, SUBS.every((t, i) => names[at + 1 + i] === t) && first[at + 1].left === '20px', JSON.stringify(names));
+          const sub = first[at + 1];
+
+          // Frame by frame from the grab: the two rows close up to nothing, and then they leave the list
+          const watching = watchRows(SUBS, 1000);
+          const from = await grab(PARENT, { settle: 0 });
+          const frames = await watching;
+          const heightsOf = (index) => frames.map((f) => f.rows[index]);
+          for (const [index, title] of SUBS.entries()) {
+            const heights = heightsOf(index);
+            const start = heights[0];
+            const shrinking = frames.filter((f) => f.rows[index] !== null && f.rows[index] < start - 0.5 && f.rows[index] > 0.5);
+            const firstGone = frames.find((f) => f.rows[index] === null);
+            const afterStart = heights.slice(heights.findIndex((h) => h !== null && h < start - 0.5));
+            const settles = afterStart.filter((h) => h !== null).every((h, i, all) => i === 0 || h <= all[i - 1] + 0.5);
+            check(`${theme} fold: "${title}" closes up over several frames, never growing`, shrinking.length >= 3 && settles, `${shrinking.length} frames in between, heights ${JSON.stringify(heights.filter((h, i) => i % 4 === 0))}`);
+            const lastSeen = [...heights].reverse().find((h) => h !== null);
+            check(`${theme} fold: "${title}" has closed up before it leaves the list`, firstGone && lastSeen <= 2, firstGone ? `gone at ${firstGone.t} ms, last height ${lastSeen}` : 'still in the list');
+          }
+          await win.mouse.move(from.x + 30, from.y + 50, { steps: 6 });
+          await win.waitForTimeout(400);
+          const during = await titlesOf();
+          check(`${theme} fold: the rows have left the list`, SUBS.every((t) => !during.includes(t)) && during.includes(PARENT), JSON.stringify(during));
+          const text = await cardText();
+          check(`${theme} fold: the card says "+2 subtasks" and keeps its ring "1/3"`, text && text.includes('+2 subtasks') && text.includes('1/3'), String(text));
+          const now = await looks();
+          check(`${theme} fold: the layer is on the main view, the card is whole`, now.zone === 'main' && now.main === 1 && now.card && now.card.width > 150, JSON.stringify(now));
+          await picture(win, 'drag-fold', [theme]);
+
+          // Esc: the rows open where they were
+          await win.keyboard.press('Escape');
+          await win.mouse.up();
+          await win.waitForTimeout(900);
+          const restored = await rowInfo();
+          check(`${theme} Esc: the same rows in the same order, at level 1`, JSON.stringify(restored.map((r) => [r.title, r.left])) === JSON.stringify(first.map((r) => [r.title, r.left])), JSON.stringify(restored.map((r) => [r.title, r.left])));
+          check(`${theme} Esc: the rows have their height again`, restored.every((r, i) => !r.folded && Math.abs(r.height - first[i].height) <= 1), JSON.stringify(restored.map((r) => r.height)));
+          check(`${theme} Esc: nothing is left behind`, (await settled()).done, JSON.stringify(await looks()));
+        }
+
+        // A list with groups: the group under the pointer clears, the others and the title dim. A drop on a
+        // group heading keeps the subtasks folded until it is saved, then they open under the task.
+        const groupTask = 'Fold drop on heading';
+        await fixture(groupTask);
+        await reload('light');
+        await myDay();
+        {
+          // "Group by" in the list's menu shows the "Group by:" choice, which then has the groupings
+          await main().getByRole('button', { name: 'List options' }).click();
+          await win.getByRole('menuitem', { name: 'Group by' }).click();
+          const groupChoice = main().getByRole('button', { name: /^Group by:/ });
+          await groupChoice.click();
+          await win.getByRole('menuitem', { name: /^Area/ }).click();
+          await win.waitForTimeout(600);
+          const regions = await main().getByRole('region').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
+          console.log(`  (groups: ${regions.join(' | ')})`);
+          const from = await grab(groupTask);
+          const groupLooks = () =>
+            win.evaluate(() => ({
+              root: document.querySelector('[data-drag-areas]') !== null,
+              layer: Number(getComputedStyle(document.querySelector('main'), '::after').opacity),
+              areas: [...document.querySelectorAll('[data-drag-area]')].map((el) => ({
+                name: el.getAttribute('aria-label') ?? el.className.replace(/_[a-z0-9]{6}/g, '').split(' ')[0],
+                look: el.getAttribute('data-drag-area'),
+                veil: getComputedStyle(el, '::after').content !== 'none' && getComputedStyle(el, '::after').content !== 'normal',
+                background: getComputedStyle(el, '::after').backgroundColor,
+              })),
+            }));
+          const own = await groupLooks();
+          const ownGroup = own.areas.find((a) => a.look === 'clear');
+          check('groups: with the pointer over a task, its group is clear and every other part is dim', own.root && own.layer === 0 && ownGroup && own.areas.filter((a) => a.look === 'dim').length === own.areas.length - 1, JSON.stringify(own));
+          check('groups: the dim parts have their layer, the clear one has none', own.areas.every((a) => (a.look === 'dim') === a.veil), JSON.stringify(own.areas));
+          const other = regions.find((name) => name !== ownGroup.name);
+          const heading = main().getByRole('region', { name: other }).locator('> *').first();
+          await carryCardTo(from, await centre(heading));
+          const over = await groupLooks();
+          const clearNow = over.areas.filter((a) => a.look === 'clear').map((a) => a.name);
+          check('groups: over another group\'s heading, that group is clear and the first one dim', clearNow.length === 1 && clearNow[0] === other, JSON.stringify(over.areas));
+          await picture(win, 'drag-groups', THEMES);
+          await call(win, 'settings:set', { key: 'theme', value: 'light' });
+          await win.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+          const line = await dropLine();
+          check('groups: no drop line over a heading', line === null, JSON.stringify(line));
+          await win.mouse.up();
+          await win.waitForTimeout(250);
+          console.log(`  (a quarter second after the drop: ${JSON.stringify((await rowInfo()).map((r) => [r.title, r.folded, r.height]))})`);
+          await win.waitForTimeout(1300);
+          const region = await main().getByRole('region', { name: other }).locator('[role="row"]').evaluateAll((els) => els.map((el) => ({ title: (el.querySelector('[data-peek-title]')?.textContent ?? '').trim(), left: el.style.marginLeft || '0px', folded: el.getAttribute('data-folded') === 'true' })));
+          console.log(`  (rows in "${other}": ${JSON.stringify(region)})`);
+          const mineHere = [groupTask, `${groupTask} one`, `${groupTask} two`];
+          check('groups: the task is in the group it was dropped on, with its two open subtasks', mineHere.every((t) => region.some((r) => r.title === t)), JSON.stringify(region));
+          check('groups: its subtasks are under it, one level in', region.filter((r) => mineHere.includes(r.title) && r.title !== groupTask).every((r) => r.left === '20px'), JSON.stringify(region));
+          check('groups: no row is left folded', (await rowInfo()).every((r) => !r.folded), JSON.stringify(await rowInfo()));
+          await groupChoice.click();
+          await win.getByRole('menuitem', { name: /^None/ }).click();
+          await win.waitForTimeout(400);
+        }
+        // A drop in the list: the subtasks open again under the task's new place. The sample task is
+        // pinned, which keeps it on top, so this one is a task of its own with the same kind of subtasks.
+        const listTask = 'Fold drop in list';
+        await fixture(listTask);
+        await reload('light');
+        await myDay();
+        {
+          const before = await titlesOf();
+          const target = 'Buy groceries';
+          const from = await grab(listTask);
+          const line = await dropBelow(target, from, 0, 0.8);
+          check('list drop: the drop line shows above the dark layer (z-index 301)', line && line.zIndex === '301' && line.position === 'fixed', JSON.stringify(line));
+          const after = await rowInfo();
+          const names = after.map((r) => r.title);
+          const at = names.indexOf(listTask);
+          check('list drop: the task is below the row it was dropped under', at !== -1 && at > names.indexOf(target) && at > before.indexOf(listTask), JSON.stringify(names));
+          const mine = [`${listTask} one`, `${listTask} two`];
+          check('list drop: its two open subtasks are right under it, at level 1', mine.includes(names[at + 1]) && mine.includes(names[at + 2]) && names[at + 1] !== names[at + 2] && after[at + 1].left === '20px' && after[at + 2].left === '20px', JSON.stringify(after.map((r) => [r.title, r.left])));
+          check('list drop: no row is left folded', after.every((r) => !r.folded && r.height > 20), JSON.stringify(after.map((r) => r.height)));
+          check('list drop: nothing is left behind', (await settled()).done, JSON.stringify(await looks()));
+        }
+
+        // A drop as a subtask of another task: the subtasks come along, one level deeper
+        const nestTask = 'Fold drop as subtask';
+        await fixture(nestTask);
+        await reload('light');
+        await myDay();
+        {
+          const from = await grab(nestTask);
+          const nestLine = await dropBelow('Morning walk', from, 40, 0.8);
+          console.log(`  (drop line before the drop: ${JSON.stringify(nestLine)})`);
+          const after = await rowInfo();
+          const names = after.map((r) => r.title);
+          const at = names.indexOf(nestTask);
+          check('subtask drop: the task is a subtask of "Morning walk" (level 1)', at === names.indexOf('Morning walk') + 1 && after[at].left === '20px', JSON.stringify(after.map((r) => [r.title, r.left])));
+          const mine = [`${nestTask} one`, `${nestTask} two`];
+          check('subtask drop: its subtasks are right under it, one level deeper (level 2)', mine.includes(names[at + 1]) && mine.includes(names[at + 2]) && after[at + 1].left === '48px' && after[at + 2].left === '48px', JSON.stringify(after.map((r) => [r.title, r.left])));
+          check('subtask drop: no row is left folded', after.every((r) => !r.folded && r.height > 20), JSON.stringify(after.map((r) => r.height)));
+        }
+
+
+        // A drop on a sidebar list: the subtasks go along, and nothing is left folded
+        const sideTask = 'Fold drop on sidebar';
+        await fixture(sideTask);
+        await reload('light');
+        await myDay();
+        {
+          const from = await grab(sideTask, { x: 300 });
+          const someday = await centre(sideRow('Someday'));
+          await win.mouse.move(someday.x, someday.y, { steps: 14 });
+          await win.waitForTimeout(800);
+          const over = await looks();
+          check('sidebar drop: the layer has moved to the sidebar and the card is a small box', over.zone === 'sidebar' && over.sidebar === 1 && over.main === 0 && over.card && over.card.width < 40, JSON.stringify(over));
+          await picture(win, 'drag-fold-sidebar', ['light']);
+          await win.mouse.up();
+          await win.waitForTimeout(1600);
+          // Someday does not take a task out of My Day, so the task is still here: the gap has opened again
+          const rows = await rowInfo();
+          const stay = rows.map((r) => r.title);
+          const here = stay.indexOf(sideTask);
+          const sub = [`${sideTask} one`, `${sideTask} two`];
+          check('sidebar drop: the task is still in My Day with its two subtasks open under it, nothing folded', here !== -1 && sub.includes(stay[here + 1]) && sub.includes(stay[here + 2]) && rows[here + 1].left === '20px' && rows.every((r) => !r.folded && r.height > 20), JSON.stringify(rows.map((r) => [r.title, r.left, r.height])));
+          check('sidebar drop: nothing is left behind', (await settled()).done, JSON.stringify(await looks()));
+          await open('Someday');
+          await win.waitForTimeout(500);
+          const there = await rowInfo();
+          const names = there.map((r) => r.title);
+          // Someday lists a subtask as a row of its own, so the three rows only have to be there
+          check('sidebar drop: in Someday the task and its two open subtasks are all there', [sideTask, `${sideTask} one`, `${sideTask} two`].every((t) => names.includes(t)), JSON.stringify(names));
+        }
+
+        // A drop on a project tile in an area: the subtasks go along
+        const tileTask = 'Fold drop on tile';
+        await fixture(tileTask, { myDay: false, area: 'Work' });
+        await reload('light');
+        await area('Work');
+        await win.waitForTimeout(500);
+        {
+          const from = await grab(tileTask, { x: 300 });
+          const tile = main().getByRole('button', { name: /^Privacy review,/ });
+          const tileCentre = await centre(tile);
+          const areaRows = await titlesOf();
+          check('tile drop: the two subtasks have left the list during the drag', ![`${tileTask} one`, `${tileTask} two`].some((t) => areaRows.includes(t)) && areaRows.includes(tileTask), JSON.stringify(areaRows));
+          await moveTo(tileCentre);
+          const parts = await win.evaluate(() =>
+            [...document.querySelectorAll('[data-drag-area]')].map((el) => ({
+              name: el.getAttribute('aria-label') ?? el.className.replace(/_[a-z0-9]{6}/g, '').split(' ')[0],
+              look: el.getAttribute('data-drag-area'),
+            }))
+          );
+          const clear = parts.filter((p) => p.look === 'clear').map((p) => p.name);
+          check('tile drop: over the tile, only that tile is clear', clear.length === 1 && /^Privacy review,/.test(clear[0]) && parts.filter((p) => p.look === 'dim').length === parts.length - 1, JSON.stringify(parts));
+          await picture(win, 'drag-fold-tile', ['light']);
+          await win.mouse.up();
+          await win.waitForTimeout(1600);
+          const left = await titlesOf();
+          check('tile drop: the task and its subtasks have left the area list', ![tileTask, `${tileTask} one`, `${tileTask} two`].some((t) => left.includes(t)), JSON.stringify(left));
+          await open('Privacy review');
+          await win.waitForTimeout(600);
+          const there = await rowInfo();
+          const names = there.map((r) => r.title);
+          const at = names.indexOf(tileTask);
+          const mine = [`${tileTask} one`, `${tileTask} two`];
+          check('tile drop: in the project the task has its two open subtasks under it, at level 1', at !== -1 && mine.includes(names[at + 1]) && mine.includes(names[at + 2]) && there[at + 1].left === '20px', JSON.stringify(there.map((r) => [r.title, r.left])));
+          check('tile drop: nothing is left behind or folded', (await settled()).done && there.every((r) => !r.folded), JSON.stringify(await looks()));
+        }
+
+        // A project list with groups: its dim layers stop at the edge of the list's scroll box, so the list
+        // does not get a sideways scroll while a task is carried
+        {
+          await project('OS11', 'List');
+          await win.getByRole('button', { name: 'Project actions' }).click();
+          await win.getByRole('menuitem', { name: 'Group by' }).click();
+          await win.getByRole('menuitemradio', { name: /Priority/ }).click();
+          await win.waitForTimeout(700);
+          const scrollBox = () =>
+            win.evaluate(() => {
+              const root = document.querySelector('[data-drag-areas]');
+              let box = root?.parentElement ?? null;
+              while (box && !['auto', 'scroll'].includes(getComputedStyle(box).overflowY)) box = box.parentElement;
+              const veils = [...document.querySelectorAll('[data-drag-area="dim"]')].map((el) => {
+                const after = getComputedStyle(el, '::after');
+                return { left: after.left, right: after.right };
+              });
+              return box
+                ? { scrollWidth: box.scrollWidth, clientWidth: box.clientWidth, overflowX: getComputedStyle(box).overflowX, veils }
+                : null;
+            });
+          const idle = await scrollBox();
+          check('project groups: before the drag the list does not scroll sideways', idle && idle.scrollWidth === idle.clientWidth, JSON.stringify(idle));
+          await grab(PARENT);
+          const carried = await scrollBox();
+          check('project groups: while a task is carried some part is dim', carried && carried.veils.length > 0, JSON.stringify(carried));
+          check('project groups: a dim layer reaches 10 px past its part, as far as the scroll box', carried && carried.veils.length > 0 && carried.veils.every((v) => v.left === '-10px' && v.right === '-10px'), JSON.stringify(carried && carried.veils));
+          check('project groups: the list still does not scroll sideways', carried && carried.scrollWidth === carried.clientWidth, JSON.stringify(carried));
+          await picture(win, 'drag-fold-project-groups', ['light']);
+          await win.keyboard.press('Escape');
+          await win.mouse.up();
+          await win.waitForTimeout(900);
+          await win.getByRole('button', { name: 'Project actions' }).click();
+          await win.getByRole('menuitem', { name: 'Group by' }).click();
+          await win.getByRole('menuitemradio', { name: /None/ }).click();
+          await win.waitForTimeout(500);
+        }
+
+        // A quick drop: the task is let go while the rows are still closing up (inside the first 0.3 s), over the
+        // row that will sit where the pointer is once they have closed. It must land there, not a row too high.
+        {
+          const quick = 'Fold quick drop';
+          const City = sample.projects['City planner'].id;
+          await fixture(quick, { myDay: false, project_id: City });
+          await call(win, 'tasks:create', { title: 'Quick after one', project_id: City, area_id: sample.areas.Personal.id });
+          await call(win, 'tasks:create', { title: 'Quick after two', project_id: City, area_id: sample.areas.Personal.id });
+          await reload('light');
+          await project('City planner', 'List');
+          await win.waitForTimeout(500);
+          const target = 'Quick after two';
+          const rowsBefore = await rowInfo();
+          check('quick drop: the list is the parent, its two subtasks and the two rows after them', ['Fold quick drop', 'Fold quick drop one', 'Fold quick drop two', 'Quick after one', 'Quick after two'].every((t) => rowsBefore.some((r) => r.title === t)), JSON.stringify(rowsBefore.map((r) => r.title)));
+          // First a slow run, only to learn where the target row is once the others have closed, and how the card hangs
+          const slowFrom = await grab(quick, { x: 300 });
+          const slowCard = (await looks()).card;
+          const hang = slowFrom.y + 12 - (slowCard.top + slowCard.height / 2);
+          const settledBox = await row(target).boundingBox();
+          await win.keyboard.press('Escape');
+          await win.mouse.up();
+          await win.waitForTimeout(900);
+          const homeBox = await row(quick).boundingBox();
+          const targetPoint = { x: slowFrom.x + 12, y: settledBox.y + settledBox.height * 0.8 + hang };
+          // Now the quick one
+          await win.mouse.move(slowFrom.x, homeBox.y + homeBox.height / 2);
+          const t0 = Date.now();
+          await win.mouse.down();
+          await win.mouse.move(slowFrom.x + 12, homeBox.y + homeBox.height / 2 + 12, { steps: 1 });
+          await win.mouse.move(targetPoint.x, targetPoint.y, { steps: 1 });
+          const heldFor = Date.now() - t0;
+          await win.mouse.up();
+          await win.waitForTimeout(1500);
+          const quickRows = await rowInfo();
+          const quickNames = quickRows.map((r) => r.title);
+          console.log(`  (quick drop: pointer let go ${heldFor} ms after the grab)`);
+          check('quick drop: it was let go well inside the first 0.3 s', heldFor < 220, `${heldFor} ms`);
+          check('quick drop: the task landed right after "Quick after two", with its subtasks under it', quickNames.indexOf(quick) === quickNames.indexOf(target) + 1 && quickRows[quickNames.indexOf(quick) + 1].left === '20px' && quickRows[quickNames.indexOf(quick) + 2].left === '20px', JSON.stringify(quickRows.map((r) => [r.title, r.left])));
+          check('quick drop: nothing is left folded', quickRows.every((r) => !r.folded && r.height > 20) && (await settled()).done, JSON.stringify(quickRows.map((r) => r.height)));
+        }
+
+        // Anytime and Someday: the card carries the label there too. A picture of each.
+        for (const [bucket, name] of [['anytime', 'Anytime'], ['someday', 'Someday']]) {
+          const title = `Fold in ${name}`;
+          await fixture(title, { myDay: false, bucket });
+          await reload('light');
+          await open(name);
+          await win.waitForTimeout(500);
+          const before = await rowInfo();
+          const from = await grab(title);
+          const text = await cardText();
+          check(`${name}: the card says "+2 subtasks"`, text && text.includes('+2 subtasks'), String(text));
+          // These views list a subtask as a row of its own: the label only, and the rows stay as they are
+          const during = await rowInfo();
+          check(`${name}: the rows stay as they are during the drag (label only, nothing folded)`, JSON.stringify(during.map((r) => [r.title, r.left, r.height])) === JSON.stringify(before.map((r) => [r.title, r.left, r.height])) && during.every((r) => !r.folded), JSON.stringify(during.map((r) => [r.title, r.folded, r.height])));
+          await picture(win, `drag-fold-${bucket}`, ['light']);
+          await win.keyboard.press('Escape');
+          await win.mouse.up();
+          await win.waitForTimeout(900);
+          const back = await rowInfo();
+          check(`${name} Esc: the same rows come back`, JSON.stringify(back.map((r) => [r.title, r.left])) === JSON.stringify(before.map((r) => [r.title, r.left])), JSON.stringify(back.map((r) => [r.title, r.left])));
+        }
       }
       await win.emulateMedia({ reducedMotion: 'reduce' });
     }

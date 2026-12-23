@@ -49,8 +49,42 @@
   animation: none !important;
 }
 
+/* Title and tools of a list with groups: a drop area of their own, so that it can dim. It must be positioned. */
+.dragPart {
+  position: relative;
+}
+
+/* The dim layer of these parts reaches the side spaces of the list, so that no strip is left bright */
+.completedSection[data-drag-area='dim']::after {
+  inset: 0 calc(-1 * var(--view-padding-x));
+}
+
+/* The line that shows where a dragged task will land. Above the dark layer, so it stays bright. */
+.dropLine {
+  position: fixed;
+  z-index: var(--z-drag-lift);
+  height: 2px;
+  background: var(--accent);
+  pointer-events: none;
+  transform: translateY(-1px);
+}
+
+.dropDot {
+  position: fixed;
+  z-index: var(--z-drag-lift);
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border-radius: var(--radius-full);
+  border: 2px solid var(--accent);
+  background: var(--surface-base);
+  pointer-events: none;
+  transform: translate(0, -50%);
+}
+
 /* Completed Section */
 .completedSection {
+  position: relative;
   margin-top: 14px;
   padding-bottom: var(--space-6);
   animation: fadeIn 200ms var(--ease-out);

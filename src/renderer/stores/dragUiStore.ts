@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { create } from 'zustand';
 import type { Task } from '@shared/types/task.js';
 import {
@@ -44,6 +45,29 @@ export type PopPhase = 'waiting' | 'landed';
 
 const POP_WAIT_MS = 2500;
 
+/** How a carried task's subtasks are folded away while it is carried */
+export type FoldPhase =
+  /** The rows are still in the list, marked folded: they shrink to nothing and are not drop targets */
+  | 'shrinking'
+  /** The rows have left the list, so every drop target is measured again */
+  | 'removed'
+  /** The rows are back, still folded for one frame, and open on the next */
+  | 'opening';
+
+export interface FoldState {
+  /** The task that is carried */
+  parentId: string;
+  /** The rows below it that were in the list at the grab, in list order */
+  ids: string[];
+  phase: FoldPhase;
+  token: number;
+}
+
+/** A little longer than the fold animation (--motion-slow, 280 ms) */
+const FOLD_SHRINK_MS = 300;
+/** A fold that nobody released (a drag that ended in a way no list heard of) lets go by itself */
+const FOLD_SAFETY_MS = 10000;
+
 export interface DragUiState {
   kind: DragKind;
   zone: DragZone;
@@ -56,6 +80,8 @@ export interface DragUiState {
   /** True when the row under the pointer does not take the task */
   overRefused: boolean;
   landing: DragLandingState | null;
+  /** The subtasks of the carried task, folded away; it outlives `end()` until a list releases it */
+  fold: FoldState | null;
   popId: string | null;
   popPhase: PopPhase | null;
   popToken: number;
@@ -73,16 +99,41 @@ export interface DragUiState {
   /** The task is on its row with no box to wait for (a drop with the keyboard) */
   landNow: (targetId: string) => void;
   clearPop: (token: number) => void;
+  /** Folds the rows below the carried task away. A list that has no rows to fold does not call it. */
+  beginFold: (parentId: string, ids: string[]) => void;
+  /** Brings the rows back: under the task's new place after a drop, or where they were after Esc */
+  releaseFold: () => void;
 }
 
 let landingCounter = 0;
+let foldCounter = 0;
 let popTimer: ReturnType<typeof setTimeout> | null = null;
+let foldTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** Runs after the browser has drawn a frame; where there are no frames (tests) after a short wait */
+function afterNextFrame(run: () => void): void {
+  let done = false;
+  const once = (): void => {
+    if (done) return;
+    done = true;
+    run();
+  };
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => requestAnimationFrame(once));
+  }
+  setTimeout(once, 120);
+}
 
 export const useDragUiStore = create<DragUiState>((set, get) => {
   const armExpiry = (): void => {
     if (popTimer) clearTimeout(popTimer);
     const token = get().popToken;
     popTimer = setTimeout(() => get().clearPop(token), POP_WAIT_MS);
+  };
+
+  const armFoldTimer = (ms: number, run: () => void): void => {
+    if (foldTimer) clearTimeout(foldTimer);
+    foldTimer = setTimeout(run, ms);
   };
 
   return {
@@ -94,6 +145,7 @@ export const useDragUiStore = create<DragUiState>((set, get) => {
     overGroupKey: null,
     overRefused: false,
     landing: null,
+    fold: null,
     popId: null,
     popPhase: null,
     popToken: 0,
@@ -127,7 +179,7 @@ export const useDragUiStore = create<DragUiState>((set, get) => {
       set({ overId, overGroupKey, overRefused });
     },
 
-    end: () =>
+    end: () => {
       set({
         kind: 'none',
         zone: 'none',
@@ -136,7 +188,11 @@ export const useDragUiStore = create<DragUiState>((set, get) => {
         overId: null,
         overGroupKey: null,
         overRefused: false,
-      }),
+      });
+      // The lists release the fold themselves once the drop is saved; this only catches a drag that
+      // ended where no list was listening
+      if (get().fold) armFoldTimer(FOLD_SAFETY_MS, () => get().releaseFold());
+    },
 
     beginLanding: (input) => {
       landingCounter += 1;
@@ -189,6 +245,31 @@ export const useDragUiStore = create<DragUiState>((set, get) => {
       if (get().popToken !== token) return;
       set({ popId: null, popPhase: null });
     },
+
+    beginFold: (parentId, ids) => {
+      if (ids.length === 0) return;
+      foldCounter += 1;
+      const token = foldCounter;
+      set({ fold: { parentId, ids, phase: 'shrinking', token } });
+      armFoldTimer(FOLD_SHRINK_MS, () => {
+        const fold = get().fold;
+        if (fold && fold.token === token && fold.phase === 'shrinking') {
+          set({ fold: { ...fold, phase: 'removed' } });
+        }
+      });
+    },
+
+    releaseFold: () => {
+      const fold = get().fold;
+      if (!fold || fold.phase === 'opening') return;
+      if (foldTimer) clearTimeout(foldTimer);
+      foldTimer = null;
+      set({ fold: { ...fold, phase: 'opening' } });
+      afterNextFrame(() => {
+        const now = get().fold;
+        if (now && now.token === fold.token) set({ fold: null });
+      });
+    },
   };
 });
 
@@ -221,3 +302,23 @@ export function usePopPhase(droppableId: string | undefined): PopPhase | null {
     droppableId && state.popId === droppableId ? state.popPhase : null
   );
 }
+
+/**
+ * The part of the window the pointer is over, for a view that dims and clears its own areas. A time
+ * block drag has no dark layer, so it has no areas either.
+ */
+export function useAreaZone(): DragZone {
+  return useDragUiStore((state) => (state.kind === 'block' ? 'none' : state.zone));
+}
+
+/** The rows that are folded right now, and the rows that are out of the list altogether */
+export function useFoldedIds(): { folded: ReadonlySet<string>; removed: ReadonlySet<string> } {
+  const fold = useDragUiStore((state) => state.fold);
+  return useMemo(() => {
+    if (!fold) return { folded: EMPTY_IDS, removed: EMPTY_IDS };
+    const ids = new Set(fold.ids);
+    return fold.phase === 'removed' ? { folded: EMPTY_IDS, removed: ids } : { folded: ids, removed: EMPTY_IDS };
+  }, [fold]);
+}
+
+const EMPTY_IDS: ReadonlySet<string> = new Set<string>();

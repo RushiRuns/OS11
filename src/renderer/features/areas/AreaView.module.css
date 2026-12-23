@@ -103,6 +103,26 @@
   flex-direction: column;
 }
 
+/* The parts of the page that dim while a task is carried each carry their own layer, so each is positioned */
+.header,
+.taskList,
+.completedSection,
+.tile,
+.addTile {
+  position: relative;
+}
+
+.header[data-drag-area='dim']::after,
+.taskList[data-drag-area='dim']::after,
+.completedSection[data-drag-area='dim']::after {
+  inset: 0 calc(-1 * var(--view-padding-x));
+}
+
+.tile[data-drag-area='dim']::after,
+.addTile[data-drag-area='dim']::after {
+  border-radius: inherit;
+}
+
 /* Lets a long title be cut off, instead of widening the list */
 .taskList > *,
 .completedList > * {
@@ -243,7 +263,7 @@
 /* The line that shows where a dragged task will land */
 .dropLine {
   position: fixed;
-  z-index: 60;
+  z-index: var(--z-drag-lift);
   height: 2px;
   background: var(--accent);
   pointer-events: none;
@@ -252,7 +272,7 @@
 
 .dropDot {
   position: fixed;
-  z-index: 61;
+  z-index: var(--z-drag-lift);
   width: 8px;
   height: 8px;
   box-sizing: border-box;

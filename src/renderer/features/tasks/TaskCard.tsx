@@ -63,6 +63,8 @@ export interface TaskCardProps {
   hideDueDay?: boolean;
   /** A tag the row leaves out: the one whose screen it is on */
   hiddenTagId?: string;
+  /** The row of a subtask whose parent is carried: it shrinks to nothing and is not a drop target */
+  folded?: boolean;
 }
 
 const PRIORITY_LABELS: Record<number, string> = {
@@ -214,6 +216,7 @@ export const TaskCard = memo(function TaskCard({
   columns,
   hideDueDay,
   hiddenTagId,
+  folded = false,
 }: TaskCardProps): React.ReactElement {
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(task.title);
@@ -364,7 +367,8 @@ export const TaskCard = memo(function TaskCard({
   const effectiveDisableDrag = disableDrag || isSearchFiltering;
   const { attributes, listeners, setNodeRef, isDragging } = useSortable({
     id: task.id,
-    disabled: effectiveDisableDrag,
+    // A folded row is out of the drop targets as well; the plain `true` leaves it one
+    disabled: folded ? { draggable: true, droppable: true } : effectiveDisableDrag,
     data: {
       type: 'task-row',
       taskId: task.id,
@@ -377,7 +381,8 @@ export const TaskCard = memo(function TaskCard({
   // so TanStack Virtualizer does not suffer height shifts or re-measurement layout jumps.
   // The floating preview is handled by the root DragOverlay in App.tsx.
   const sortableStyle: React.CSSProperties = {
-    opacity: isDragging ? 0.35 : 1,
+    // The picked row's look is a style rule; a folded row is left to its own
+    opacity: isDragging || folded ? undefined : 1,
     marginLeft: depth > 0 ? `${depth * 28 - 8}px` : undefined,
     width: depth > 0 ? `calc(100% - ${depth * 28 - 18}px)` : undefined,
   };
@@ -865,6 +870,8 @@ export const TaskCard = memo(function TaskCard({
       aria-current={isSearchCursor ? 'true' : undefined}
       data-multiselect={isMultiSelectActive || isMultiSelected ? 'active' : 'inactive'}
       data-dragging={isDragging ? 'true' : 'false'}
+      data-folded={folded ? 'true' : undefined}
+      aria-hidden={folded ? true : undefined}
       data-filedrop={fileOver ? 'true' : 'false'}
       data-completed={task.is_completed === 1 ? 'true' : undefined}
       data-just-done={justDone ? 'true' : undefined}
@@ -916,7 +923,7 @@ export const TaskCard = memo(function TaskCard({
           }
         }
       }}
-      tabIndex={0}
+      tabIndex={folded ? -1 : 0}
       role="row"
       aria-selected={isSelected || isMultiSelected}
       onKeyDown={handleCardKeyDown}

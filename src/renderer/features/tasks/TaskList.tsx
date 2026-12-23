@@ -17,6 +17,7 @@ import { isInMyDay } from '../lists/my-day.js';
 import {
   useTaskStore,
   useCompletedTasks,
+  getDescendantTaskIds,
 } from '../../stores/taskStore.js';
 import { useAppStore } from '../../stores/app-store.js';
 import { useAreaStore } from '../../stores/areaStore.js';
@@ -59,6 +60,8 @@ import { RollingCount } from './RollingCount.js';
 import { shownTasks } from '@shared/utils/repeat-time.js';
 import { sumEstimates, formatEstimate } from '@shared/utils/estimate.js';
 import { useMyDayDisplayStore } from '../../stores/myDayDisplayStore.js';
+import { useDragUiStore, useAreaZone, useFoldedIds } from '../../stores/dragUiStore.js';
+import { areaLook } from './dragRules.js';
 
 /** The line under the title of a list that has one */
 const LIST_SUBTITLES: Record<string, string> = {
@@ -116,6 +119,59 @@ export function isExternalDropTarget(id: string): boolean {
   );
 }
 
+/**
+ * The rows that fold away while a task is carried: the run right under it that is indented further,
+ * however deep. A subtask that a "Group by" mode put in another group than its parent is not in the
+ * run, because it is a row of its own there.
+ */
+export function foldRowIds(
+  items: ReadonlyArray<{ task: { id: string; parent_task_id?: string | null }; depth: number }>,
+  activeId: string
+): string[] {
+  const at = items.findIndex((item) => item.task.id === activeId);
+  if (at === -1) return [];
+  const ids: string[] = [];
+  const inRun = new Set<string>([activeId]);
+  for (let i = at + 1; i < items.length && items[i].depth > items[at].depth; i++) {
+    const parentId = items[i].task.parent_task_id;
+    // Only the task's own subtasks, however deep: a row whose parent is somewhere else ends the run
+    if (!parentId || !inRun.has(parentId)) break;
+    inRun.add(items[i].task.id);
+    ids.push(items[i].task.id);
+  }
+  return ids;
+}
+
+/**
+ * How many subtasks are still open below a task, however deep. The label on the carried card says
+ * so. Done subtasks are not shown in lists, so they are not counted (getDescendantTaskIds has them).
+ */
+export function countOpenSubtasks(taskId: string, tasksById: Record<string, Task>): number {
+  return getDescendantTaskIds(taskId, tasksById).filter((id) => tasksById[id]?.is_completed !== 1)
+    .length;
+}
+
+/** The key of the group that has this row, or null when no group does */
+export function groupKeyOfRow(
+  groups: ReadonlyArray<{ key: string; items: ReadonlyArray<{ task: { id: string } }> }>,
+  rowId: string | null
+): string | null {
+  if (!rowId) return null;
+  return groups.find((group) => group.items.some((item) => item.task.id === rowId))?.key ?? null;
+}
+
+/**
+ * The group under the pointer while a task is carried. A group heading says its own key; over a row
+ * it is the group of that row.
+ */
+export function hoveredGroupKey(
+  groups: ReadonlyArray<{ key: string; items: ReadonlyArray<{ task: { id: string } }> }>,
+  overId: string | null,
+  overGroupKey: string | null
+): string | null {
+  return overGroupKey ?? groupKeyOfRow(groups, overId);
+}
+
 interface PlanDropArgs {
   items: Array<Pick<FlattenedTaskItem, 'task' | 'depth'>>; // rows exactly as rendered
   activeId: string;
@@ -125,6 +181,8 @@ interface PlanDropArgs {
   overRect: { top: number; height: number };
   indentPx: number;
   rowGapPx: number;
+  /** Rows that are folded out of `items` during a drag: a row whose parent is one of them still has a parent */
+  hiddenIds?: ReadonlySet<string>;
 }
 
 /**
@@ -154,6 +212,7 @@ export function planDrop({
   overRect,
   indentPx,
   rowGapPx,
+  hiddenIds,
 }: PlanDropArgs): DropPlan | null {
   const activeIndex = items.findIndex((i) => i.task.id === activeId);
   const overIndex = items.findIndex((i) => i.task.id === overId);
@@ -169,7 +228,9 @@ export function planDrop({
   const visible = [...items.slice(0, activeIndex), ...items.slice(subtreeEnd)];
   const byId = new Map(items.map((i) => [i.task.id, i]));
   const displayParentId = (t: PlanDropArgs['items'][number]['task']): string | null =>
-    t.parent_task_id && byId.has(t.parent_task_id) ? t.parent_task_id : null;
+    t.parent_task_id && (byId.has(t.parent_task_id) || hiddenIds?.has(t.parent_task_id))
+      ? t.parent_task_id
+      : null;
 
   let gapIndex: number;
   let lineTop: number;
@@ -853,11 +914,22 @@ export function TaskList({
     [flattenedIncomplete]
   );
 
+  // The subtasks of a carried task fold away: first they shrink in place, then they leave the list
+  // altogether, so that dnd-kit measures every drop target again
+  const { folded: foldedIds, removed: removedIds } = useFoldedIds();
+  const listRows = useMemo(
+    () =>
+      removedIds.size === 0
+        ? flattenedIncomplete
+        : flattenedIncomplete.filter((item) => !removedIds.has(item.task.id)),
+    [flattenedIncomplete, removedIds]
+  );
+
   // TanStack Virtualizer with dynamic measurement, getItemKey by task.id, and uniform 8px gap
   const virtualizer = useVirtualizer(
     useMemo(
-      () => createTaskListVirtualizerOptions(flattenedIncomplete, () => parentRef.current),
-      [flattenedIncomplete]
+      () => createTaskListVirtualizerOptions(listRows, () => parentRef.current),
+      [listRows]
     )
   );
 
@@ -955,15 +1027,32 @@ export function TaskList({
     isDragging: Boolean(draggingTaskId),
   });
 
+  // The rows as they are drawn: without the subtasks that have left the list for the drag
+  const withoutRemoved = useCallback(
+    (items: FlattenedTaskItem[]): FlattenedTaskItem[] =>
+      removedIds.size === 0 ? items : items.filter((item) => !removedIds.has(item.task.id)),
+    [removedIds]
+  );
+
   const displayedItems = useMemo(
-    () => (groupBy === 'none' ? flattenedIncomplete : groupedTasks.flatMap((g) => g.items)),
-    [groupBy, flattenedIncomplete, groupedTasks]
+    () => (groupBy === 'none' ? listRows : withoutRemoved(groupedTasks.flatMap((g) => g.items))),
+    [groupBy, listRows, groupedTasks, withoutRemoved]
   );
 
   const sortableTaskIds = useMemo(
-    () => (groupBy === 'none' ? allTaskIds : displayedItems.map((item) => item.task.id)),
-    [groupBy, allTaskIds, displayedItems]
+    () => displayedItems.map((item) => item.task.id),
+    [displayedItems]
   );
+
+  // A list with groups dims and clears them one by one: the group under the pointer is clear
+  const areaZone = useAreaZone();
+  const hoveredGroup = useDragUiStore((state) =>
+    groupBy !== 'none' && state.zone === 'main' && state.kind !== 'block'
+      ? hoveredGroupKey(groupedTasks, state.overId, state.overGroupKey)
+      : null
+  );
+  const areaOf = (area: string | null): 'dim' | 'clear' | undefined =>
+    groupBy === 'none' ? undefined : areaLook(areaZone, hoveredGroup, area);
 
   const computeDropPlan = useCallback(
     (
@@ -982,8 +1071,9 @@ export function TaskList({
         overRect,
         indentPx: INDENT_PX,
         rowGapPx: ROW_GAP_PX,
+        hiddenIds: removedIds,
       }),
-    [displayedItems]
+    [displayedItems, removedIds]
   );
 
   const clearDragState = () => {
@@ -998,7 +1088,10 @@ export function TaskList({
       return;
     }
     setIsTimeBlockDragging(false);
-    setDraggingTaskId(String(event.active.id));
+    const activeId = String(event.active.id);
+    setDraggingTaskId(activeId);
+    // The subtasks close up while the task is carried (nothing to fold in a list that shows none)
+    useDragUiStore.getState().beginFold(activeId, foldRowIds(displayedItems, activeId));
   };
 
   // onDragMove, NOT onDragOver. dnd-kit only fires onDragOver when the hovered row CHANGES, so
@@ -1051,7 +1144,22 @@ export function TaskList({
     );
   };
 
-  const handleDragEnd = async (event: DragEndEvent) => {
+  // Whatever way the drop ends, the subtasks come back. A drop on a group heading keeps them folded
+  // until its saves are done; a drop between rows brings them back as soon as the task has moved.
+  const handleDragEnd = async (event: DragEndEvent): Promise<void> => {
+    try {
+      await finishDrop(event);
+    } finally {
+      useDragUiStore.getState().releaseFold();
+    }
+  };
+
+  const handleDragCancel = () => {
+    clearDragState();
+    useDragUiStore.getState().releaseFold();
+  };
+
+  const finishDrop = async (event: DragEndEvent): Promise<void> => {
     const { active, over, delta } = event;
     clearDragState();
 
@@ -1208,7 +1316,11 @@ export function TaskList({
       : activeTask.sort_order;
     const nextParentId = parentChanged ? plan?.parentId : undefined;
 
-    await moveTask(activeId, { parentId: nextParentId, sortOrder: newSortOrder });
+    const moving = moveTask(activeId, { parentId: nextParentId, sortOrder: newSortOrder });
+    // The move is written to the screen's data at once, so the subtasks open again under the task's
+    // new place in the same update
+    useDragUiStore.getState().releaseFold();
+    await moving;
 
     if (mutation) {
       if (mutation.customSectionChange) {
@@ -1276,7 +1388,7 @@ export function TaskList({
     onDragStart: handleDragStart,
     onDragMove: handleDragMove,
     onDragEnd: handleDragEnd,
-    onDragCancel: clearDragState,
+    onDragCancel: handleDragCancel,
   });
 
   const showDueToday = useTaskStore((state) => state.showDueTodayInMyDay);
@@ -1294,7 +1406,13 @@ export function TaskList({
 
   return (
     <ViewSearchContext.Provider value={search}>
-      <div className={styles.taskListContainer} data-dragging={Boolean(draggingTaskId)}>
+      <div
+        className={styles.taskListContainer}
+        data-dragging={Boolean(draggingTaskId)}
+        data-drag-areas={groupBy !== 'none' ? '' : undefined}
+      >
+        {/* Title and tools: dim while a task is carried over a list with groups */}
+        <div className={styles.dragPart} data-drag-area={areaOf(null)}>
         {/* Header with Search/Filter bar */}
         <TaskListHeader
           title={headerTitle}
@@ -1331,6 +1449,7 @@ export function TaskList({
 
         {/* Today's timed tasks. The scheduler shows the same, so not while it is open. */}
         {isMyDay && !isSchedulerOpen && !search.isFiltering && <MyDaySchedule />}
+        </div>
 
         {/* Inline Task Creator (Active row rendered at top, resting trigger anchored at bottom) */}
         <InlineTaskCreator listId={activeListId} />
@@ -1391,7 +1510,7 @@ export function TaskList({
               aria-label="Tasks"
             >
               {virtualizer.getVirtualItems().map((virtualItem) => {
-                const item = flattenedIncomplete[virtualItem.index];
+                const item = listRows[virtualItem.index];
                 if (!item) return null;
                 const { task, depth, hasSubtasks, isExpanded, subtaskCount } = item;
 
@@ -1427,6 +1546,7 @@ export function TaskList({
                         setContextMenuPos({ x: e.clientX, y: e.clientY });
                       }}
                       exiting={isExiting(task.id)}
+                      folded={foldedIds.has(task.id)}
                     />
                   </div>
                 );
@@ -1449,6 +1569,7 @@ export function TaskList({
                     className={groups.groupSection}
                     role="region"
                     aria-label={group.title}
+                    data-drag-area={areaOf(group.key)}
                   >
                     <DroppableGroupHeader
                       groupKey={group.key}
@@ -1480,7 +1601,7 @@ export function TaskList({
                       <div className={styles.collapsibleInner}>
                         {group.items.length > 0 ? (
                           <div className={styles.groupedTaskList}>
-                            {group.items.map((item) => (
+                            {withoutRemoved(group.items).map((item) => (
                               <TaskCard
                                 key={item.task.id}
                                 task={item.task}
@@ -1503,6 +1624,7 @@ export function TaskList({
                                   setContextMenuPos({ x: e.clientX, y: e.clientY });
                                 }}
                                 exiting={isExiting(item.task.id)}
+                                folded={foldedIds.has(item.task.id)}
                               />
                             ))}
                           </div>
@@ -1520,7 +1642,7 @@ export function TaskList({
 
           {/* Collapsible Completed Section */}
           {isCompletedSectionVisible && (
-            <div className={styles.completedSection}>
+            <div className={styles.completedSection} data-drag-area={areaOf(null)}>
               <div
                 className={styles.completedHeader}
                 role="button"
@@ -1605,32 +1727,19 @@ export function TaskList({
         <>
           <div
             aria-hidden="true"
+            className={styles.dropLine}
             style={{
-              position: 'fixed',
               top: `${dropIndicator.top}px`,
               left: `${dropIndicator.left}px`,
               width: `${dropIndicator.width}px`,
-              height: '2px',
-              background: 'var(--accent)',
-              zIndex: 60,
-              pointerEvents: 'none',
-              transform: 'translateY(-1px)',
             }}
           />
           <div
             aria-hidden="true"
+            className={styles.dropDot}
             style={{
-              position: 'fixed',
               top: `${dropIndicator.top}px`,
               left: `${dropIndicator.left - 4}px`,
-              width: '8px',
-              height: '8px',
-              borderRadius: '50%',
-              border: '2px solid var(--accent)',
-              background: 'var(--surface-base)',
-              zIndex: 61,
-              pointerEvents: 'none',
-              transform: 'translate(0, -50%)',
             }}
           />
         </>

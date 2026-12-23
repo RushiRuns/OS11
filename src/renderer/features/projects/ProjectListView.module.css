@@ -11,6 +11,45 @@
   animation: none !important;
 }
 
+/* The milestones of a list with groups: a drop area of their own, so that they can dim. It must be positioned. */
+.dragPart {
+  position: relative;
+}
+
+/* The project list scrolls in a box that is only a little wider than its rows. The dim layer of a part
+   reaches that far and no further: wider, it would give the list a sideways scroll while a task is carried. */
+.listContainer[data-drag-areas] [data-drag-area='dim']::after {
+  inset: 0 calc(-1 * var(--task-row-bleed));
+}
+
+/* With no milestones the box draws nothing, and must not leave a gap */
+.dragPart:empty {
+  display: none;
+}
+
+/* The line that shows where a dragged task will land. Above the dark layer, so it stays bright. */
+.dropLine {
+  position: fixed;
+  z-index: var(--z-drag-lift);
+  height: 2px;
+  background: var(--accent);
+  pointer-events: none;
+  transform: translateY(-1px);
+}
+
+.dropDot {
+  position: fixed;
+  z-index: var(--z-drag-lift);
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border-radius: var(--radius-full);
+  border: 2px solid var(--accent);
+  background: var(--surface-base);
+  pointer-events: none;
+  transform: translate(0, -50%);
+}
+
 /* Quick Add Bar */
 .quickAddRow {
   display: flex;
@@ -59,6 +98,7 @@
 
 /* Collapsible Completed Section */
 .completedSection {
+  position: relative;
   margin-top: 14px;
   animation: slideFadeIn 200ms var(--ease-out);
 }

@@ -33,8 +33,12 @@ import {
   INDENT_PX,
   INDENT_LINE_BASE_PADDING,
   ROW_GAP_PX,
+  foldRowIds,
+  hoveredGroupKey,
   type DropPlan,
 } from '../tasks/TaskList.js';
+import { useDragUiStore, useAreaZone, useFoldedIds } from '../../stores/dragUiStore.js';
+import { areaLook } from '../tasks/dragRules.js';
 import { useOptionalViewSearchContext } from '../search/ViewSearchContext.js';
 import styles from './ProjectListView.module.css';
 import groups from '../tasks/Groups.module.css';
@@ -412,13 +416,36 @@ export function ProjectListView({
     hideEmpty,
   });
 
-  const allActiveTaskIds = useMemo(() => flattenedActiveItems.map((item) => item.task.id), [flattenedActiveItems]);
+  // The subtasks of a carried task fold away: first they shrink in place, then they leave the list
+  // altogether, so that dnd-kit measures every drop target again
+  const { folded: foldedIds, removed: removedIds } = useFoldedIds();
+  const withoutRemoved = useCallback(
+    (items: FlattenedTaskItem[]): FlattenedTaskItem[] =>
+      removedIds.size === 0 ? items : items.filter((item) => !removedIds.has(item.task.id)),
+    [removedIds]
+  );
+  const activeRows = useMemo(() => withoutRemoved(flattenedActiveItems), [withoutRemoved, flattenedActiveItems]);
+
+  const allActiveTaskIds = useMemo(() => activeRows.map((item) => item.task.id), [activeRows]);
   const allCompletedTaskIds = useMemo(() => completedTasks.map((t) => t.id), [completedTasks]);
 
   const sortableTaskIds = useMemo(
-    () => (groupBy === 'none' ? allActiveTaskIds : groupedTasks.flatMap((g) => g.items.map((i) => i.task.id))),
-    [groupBy, allActiveTaskIds, groupedTasks]
+    () =>
+      groupBy === 'none'
+        ? allActiveTaskIds
+        : withoutRemoved(groupedTasks.flatMap((g) => g.items)).map((i) => i.task.id),
+    [groupBy, allActiveTaskIds, groupedTasks, withoutRemoved]
   );
+
+  // A list with groups dims and clears them one by one: the group under the pointer is clear
+  const areaZone = useAreaZone();
+  const hoveredGroup = useDragUiStore((state) =>
+    groupBy !== 'none' && state.zone === 'main' && state.kind !== 'block'
+      ? hoveredGroupKey(groupedTasks, state.overId, state.overGroupKey)
+      : null
+  );
+  const areaOf = (area: string | null): 'dim' | 'clear' | undefined =>
+    groupBy === 'none' ? undefined : areaLook(areaZone, hoveredGroup, area);
 
   const computeDropPlan = useCallback(
     (
@@ -429,7 +456,7 @@ export function ProjectListView({
       overRect: { top: number; height: number }
     ): DropPlan | null =>
       planDrop({
-        items: flattenedActiveItems,
+        items: activeRows,
         activeId,
         overId,
         deltaX,
@@ -437,8 +464,9 @@ export function ProjectListView({
         overRect,
         indentPx: INDENT_PX,
         rowGapPx: ROW_GAP_PX,
+        hiddenIds: removedIds,
       }),
-    [flattenedActiveItems]
+    [activeRows, removedIds]
   );
 
   const clearDragState = () => {
@@ -448,7 +476,15 @@ export function ProjectListView({
 
   const handleDragStart = (event: DragStartEvent) => {
     if (isSearchFiltering) return;
-    setDraggingTaskId(String(event.active.id));
+    const activeId = String(event.active.id);
+    setDraggingTaskId(activeId);
+    // The subtasks close up while the task is carried (nothing to fold in a list that shows none)
+    useDragUiStore
+      .getState()
+      .beginFold(
+        activeId,
+        foldRowIds(groupBy === 'none' ? activeRows : withoutRemoved(groupedTasks.flatMap((g) => g.items)), activeId)
+      );
   };
 
   const handleDragMove = (event: DragMoveEvent) => {
@@ -497,7 +533,22 @@ export function ProjectListView({
     );
   };
 
-  const handleDragEnd = async (event: DragEndEvent) => {
+  // Whatever way the drop ends, the subtasks come back. A drop in a group keeps them folded until its
+  // saves are done; a drop in the flat list brings them back as soon as the task has moved.
+  const handleDragEnd = async (event: DragEndEvent): Promise<void> => {
+    try {
+      await finishDrop(event);
+    } finally {
+      useDragUiStore.getState().releaseFold();
+    }
+  };
+
+  const handleDragCancel = () => {
+    clearDragState();
+    useDragUiStore.getState().releaseFold();
+  };
+
+  const finishDrop = async (event: DragEndEvent): Promise<void> => {
     if (isSearchFiltering) {
       clearDragState();
       return;
@@ -667,14 +718,18 @@ export function ProjectListView({
     const newSortOrder = between(prevSibling?.sort_order ?? null, nextSibling?.sort_order ?? null);
     const nextParentId = parentChanged ? plan.parentId : undefined;
 
-    await moveTask(activeId, { parentId: nextParentId, sortOrder: newSortOrder });
+    const moving = moveTask(activeId, { parentId: nextParentId, sortOrder: newSortOrder });
+    // The move is written to the screen's data at once, so the subtasks open again under the task's
+    // new place in the same update
+    useDragUiStore.getState().releaseFold();
+    await moving;
   };
 
   useDndMonitor({
     onDragStart: handleDragStart,
     onDragMove: handleDragMove,
     onDragEnd: handleDragEnd,
-    onDragCancel: clearDragState,
+    onDragCancel: handleDragCancel,
   });
 
   return (
@@ -682,8 +737,11 @@ export function ProjectListView({
       ref={containerRef}
       className={styles.listContainer}
       data-dragging={Boolean(draggingTaskId)}
+      data-drag-areas={groupBy !== 'none' ? '' : undefined}
     >
-      <MilestonesBox milestones={milestones} onOpen={() => onOpenMilestones?.()} />
+      <div className={styles.dragPart} data-drag-area={areaOf(null)}>
+        <MilestonesBox milestones={milestones} onOpen={() => onOpenMilestones?.()} />
+      </div>
 
       {/* Inline Task Creator */}
       <InlineTaskCreator defaultProjectId={project.id} />
@@ -717,7 +775,7 @@ export function ProjectListView({
         groupBy === 'none' ? (
           <SortableContext items={allActiveTaskIds} strategy={verticalListSortingStrategy}>
             <div className={styles.tasksList} role="list" aria-label="Active tasks">
-              {flattenedActiveItems.map((item) => (
+              {activeRows.map((item) => (
                 <TaskCard
                   key={item.task.id}
                   task={item.task}
@@ -744,6 +802,7 @@ export function ProjectListView({
                     setContextMenuPos({ x: e.clientX, y: e.clientY });
                   }}
                   exiting={isExiting(item.task.id)}
+                  folded={foldedIds.has(item.task.id)}
                 />
               ))}
             </div>
@@ -773,6 +832,7 @@ export function ProjectListView({
                     className={groups.groupSection}
                     role="region"
                     aria-label={group.title}
+                    data-drag-area={areaOf(group.key)}
                   >
                     <DroppableGroupHeader
                       onAdd={
@@ -829,7 +889,7 @@ export function ProjectListView({
                       <div className={styles.collapsibleInner}>
                         {group.items.length > 0 ? (
                           <div className={styles.groupedTaskList}>
-                            {group.items.map((item) => (
+                            {withoutRemoved(group.items).map((item) => (
                               <TaskCard
                                 key={item.task.id}
                                 task={item.task}
@@ -856,6 +916,7 @@ export function ProjectListView({
                                   setContextMenuPos({ x: e.clientX, y: e.clientY });
                                 }}
                                 exiting={isExiting(item.task.id)}
+                                folded={foldedIds.has(item.task.id)}
                               />
                             ))}
                           </div>
@@ -912,7 +973,7 @@ export function ProjectListView({
             search?.groupOpen('completed', isCompletedOpen, hasCompletedMatches) ?? isCompletedOpen;
 
           return (
-            <div className={styles.completedSection}>
+            <div className={styles.completedSection} data-drag-area={areaOf(null)}>
               <div
                 className={styles.completedHeader}
                 role="button"
@@ -1117,32 +1178,19 @@ export function ProjectListView({
         <>
           <div
             aria-hidden="true"
+            className={styles.dropLine}
             style={{
-              position: 'fixed',
               top: `${dropIndicator.top}px`,
               left: `${dropIndicator.left}px`,
               width: `${dropIndicator.width}px`,
-              height: '2px',
-              background: 'var(--accent)',
-              zIndex: 60,
-              pointerEvents: 'none',
-              transform: 'translateY(-1px)',
             }}
           />
           <div
             aria-hidden="true"
+            className={styles.dropDot}
             style={{
-              position: 'fixed',
               top: `${dropIndicator.top}px`,
               left: `${dropIndicator.left - 4}px`,
-              width: '8px',
-              height: '8px',
-              borderRadius: '50%',
-              border: '2px solid var(--accent)',
-              background: 'var(--surface-base)',
-              zIndex: 61,
-              pointerEvents: 'none',
-              transform: 'translate(0, -50%)',
             }}
           />
         </>

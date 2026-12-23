@@ -7,7 +7,7 @@ import { useScreenTitle } from './components/Titlebar/screen-title.js';
 
 // Critical path — always in initial bundle (PERFORMANCE.md §5)
 import { Sidebar } from './features/sidebar/Sidebar.js';
-import { TaskList } from './features/tasks/TaskList.js';
+import { TaskList, countOpenSubtasks } from './features/tasks/TaskList.js';
 import { BulkActionBar } from './features/tasks/BulkActionBar.js';
 import { useSelectionStore } from './stores/selectionStore.js';
 import { MyDayView } from './features/lists/MyDayView.js';
@@ -529,6 +529,8 @@ export function App(): React.ReactElement {
     type: 'time-block' | 'task-row';
     task?: Task;
     subtaskCount?: { completed: number; total: number };
+    /** The subtasks still open below the task, however deep: they fold into the card */
+    openSubtasks?: number;
   } | null>(null);
   const [dragOverTarget, setDragOverTarget] = useState<string | null>(null);
   // What the dark layer and the card look like: which part of the window the pointer is over, what
@@ -744,6 +746,7 @@ export function App(): React.ReactElement {
         type: 'task-row',
         task: activeData.task as Task,
         subtaskCount: activeData.subtaskCount,
+        openSubtasks: countOpenSubtasks((activeData.task as Task).id, useTaskStore.getState().tasksById),
       });
     } else {
       const task = useTaskStore.getState().tasksById[String(event.active.id)];
@@ -751,6 +754,7 @@ export function App(): React.ReactElement {
         setActiveDragItem({
           type: 'task-row',
           task,
+          openSubtasks: countOpenSubtasks(task.id, useTaskStore.getState().tasksById),
         });
       } else {
         setActiveDragItem(null);
@@ -1343,6 +1347,7 @@ export function App(): React.ReactElement {
               <TaskRowDragOverlay
                 task={activeDragItem.task}
                 subtaskCount={activeDragItem.subtaskCount}
+                openSubtasks={activeDragItem.openSubtasks}
                 shrunk={cardShrunk}
                 grab={dragGrab}
               />

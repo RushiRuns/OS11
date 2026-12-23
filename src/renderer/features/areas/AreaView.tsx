@@ -36,7 +36,10 @@ import {
   INDENT_PX,
   INDENT_LINE_BASE_PADDING,
   ROW_GAP_PX,
+  foldRowIds,
 } from '../tasks/TaskList.js';
+import { useDragUiStore, useAreaZone, useFoldedIds } from '../../stores/dragUiStore.js';
+import { areaLook } from '../tasks/dragRules.js';
 import styles from './AreaView.module.css';
 import { RollingCount } from '../tasks/RollingCount.js';
 import { shownTasks } from '@shared/utils/repeat-time.js';
@@ -60,6 +63,8 @@ interface ProjectTileProps {
   percentage: number;
   areaId: string;
   onNavigate: (projectId: string) => void;
+  /** Dim while a task is carried and the pointer is not over this tile */
+  look?: 'dim' | 'clear';
 }
 
 function ProjectTile({
@@ -69,6 +74,7 @@ function ProjectTile({
   percentage,
   areaId,
   onNavigate,
+  look,
 }: ProjectTileProps): React.ReactElement {
   const { setNodeRef, isOver } = useDroppable({
     // Its own name: the sidebar's row for this project is already `project:<id>`
@@ -101,6 +107,7 @@ function ProjectTile({
     <div
       ref={setNodeRef}
       className={`${styles.tile} ${isOver ? styles.tileOver : ''}`}
+      data-drag-area={look}
       onClick={() => onNavigate(project.id)}
       role="button"
       tabIndex={0}
@@ -284,10 +291,34 @@ export function AreaView({
     return result;
   }, [activeLooseTasks, subtaskStats, collapsedParentIds, childrenByParentId, isLingering, search]);
 
-  const allRenderedActiveIds = useMemo(
-    () => flattenedActiveItems.map((item) => item.task.id),
-    [flattenedActiveItems]
+  // The subtasks of a carried task fold away: first they shrink in place, then they leave the list
+  // altogether, so that dnd-kit measures every drop target again
+  const { folded: foldedIds, removed: removedIds } = useFoldedIds();
+  const activeRows = useMemo(
+    () =>
+      removedIds.size === 0
+        ? flattenedActiveItems
+        : flattenedActiveItems.filter((item) => !removedIds.has(item.task.id)),
+    [flattenedActiveItems, removedIds]
   );
+
+  const allRenderedActiveIds = useMemo(
+    () => activeRows.map((item) => item.task.id),
+    [activeRows]
+  );
+
+  // A page with project tiles dims and clears them and the list one by one: the project tile under
+  // the pointer is clear, and so is the list while the pointer is over one of its tasks
+  const areaZone = useAreaZone();
+  const hoveredArea = useDragUiStore((state) =>
+    state.zone === 'main' && state.kind !== 'block'
+      ? state.overId?.startsWith('tile:project:')
+        ? state.overId
+        : 'list'
+      : null
+  );
+  const areaOf = (area: string | null): 'dim' | 'clear' | undefined =>
+    areaLook(areaZone, hoveredArea, area);
 
   // Drag a task up or down to reorder it; drag right or left to nest or outdent it
   const computeDropPlan = useCallback(
@@ -299,7 +330,7 @@ export function AreaView({
       overRect: { top: number; height: number }
     ) =>
       planDrop({
-        items: flattenedActiveItems,
+        items: activeRows,
         activeId,
         overId,
         deltaX,
@@ -307,8 +338,9 @@ export function AreaView({
         overRect,
         indentPx: INDENT_PX,
         rowGapPx: ROW_GAP_PX,
+        hiddenIds: removedIds,
       }),
-    [flattenedActiveItems]
+    [activeRows, removedIds]
   );
 
   const isOwnRow = (id: string) => allRenderedActiveIds.includes(id);
@@ -344,7 +376,16 @@ export function AreaView({
     );
   };
 
-  const handleDragEnd = async (event: DragEndEvent) => {
+  // Whatever way the drop ends, the subtasks come back
+  const handleDragEnd = async (event: DragEndEvent): Promise<void> => {
+    try {
+      await finishDrop(event);
+    } finally {
+      useDragUiStore.getState().releaseFold();
+    }
+  };
+
+  const finishDrop = async (event: DragEndEvent): Promise<void> => {
     const { active, over, delta } = event;
     setDropIndicator(null);
     if (isSearchFiltering || !over) return;
@@ -373,6 +414,9 @@ export function AreaView({
     const nextSibling = plan.nextSiblingId ? tasksById[plan.nextSiblingId] ?? null : null;
     const newSortOrder = between(prevSibling?.sort_order ?? null, nextSibling?.sort_order ?? null);
 
+    // The move is written to the screen's data at once, so the subtasks open again under the task's
+    // new place in the same update
+    useDragUiStore.getState().releaseFold();
     await moveTask(activeId, {
       parentId: parentChanged ? plan.parentId : undefined,
       sortOrder: newSortOrder,
@@ -380,10 +424,20 @@ export function AreaView({
   };
 
   useDndMonitor({
-    onDragStart: (_event: DragStartEvent) => setDropIndicator(null),
+    onDragStart: (event: DragStartEvent) => {
+      setDropIndicator(null);
+      // The subtasks close up while the task is carried
+      if (!isSearchFiltering) {
+        const activeId = String(event.active.id);
+        useDragUiStore.getState().beginFold(activeId, foldRowIds(activeRows, activeId));
+      }
+    },
     onDragMove: handleDragMove,
     onDragEnd: handleDragEnd,
-    onDragCancel: () => setDropIndicator(null),
+    onDragCancel: () => {
+      setDropIndicator(null);
+      useDragUiStore.getState().releaseFold();
+    },
   });
 
   // What each project tile says: how many tasks are open, how far it is, and what comes next
@@ -457,9 +511,9 @@ export function AreaView({
 
   return (
     <ViewSearchContext.Provider value={search}>
-      <div className={styles.container}>
+      <div className={styles.container} data-drag-areas="">
         {/* Header */}
-        <div className={styles.header}>
+        <div className={styles.header} data-drag-area={areaOf(null)}>
           <div className={styles.titleArea}>
             <h1 className={styles.title}>
               <span className={styles.icon}>{area.icon || '📁'}</span>
@@ -520,6 +574,7 @@ export function AreaView({
                   useProjectStore.getState().setSelectedProjectId(projectId);
                   setActiveListId(`project:${projectId}`);
                 }}
+                look={areaOf(`tile:project:${p.id}`)}
               />
             );
           })}
@@ -527,6 +582,7 @@ export function AreaView({
           <button
             type="button"
             className={styles.addTile}
+            data-drag-area={areaOf(null)}
             onClick={() => setIsCreateProjectOpen(true)}
             aria-label="Create Project"
           >
@@ -556,8 +612,8 @@ export function AreaView({
             <>
               {flattenedActiveItems.length > 0 && (
                 <SortableContext items={allRenderedActiveIds} strategy={verticalListSortingStrategy}>
-                <div className={styles.taskList} role="list">
-                  {flattenedActiveItems.map((item) => (
+                <div className={styles.taskList} role="list" data-drag-area={areaOf('list')}>
+                  {activeRows.map((item) => (
                     <SearchCollapse
                       key={item.task.id}
                       collapsed={isSearchFiltering && !search.isRowVisible(item.task.id)}
@@ -583,6 +639,7 @@ export function AreaView({
                           setContextMenuPos({ x: e.clientX, y: e.clientY });
                         }}
                         exiting={isExiting(item.task.id)}
+                        folded={foldedIds.has(item.task.id)}
                       />
                     </SearchCollapse>
                   ))}
@@ -592,7 +649,7 @@ export function AreaView({
 
               {/* Collapsible Completed Section */}
               {showCompletedSection && (
-                <div className={styles.completedSection}>
+                <div className={styles.completedSection} data-drag-area={areaOf(null)}>
                   <div
                     className={styles.completedHeader}
                     role="button"

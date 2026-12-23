@@ -6,6 +6,7 @@
 }
 
 .groupSection {
+  position: relative; /* The layer that dims a group while a task is carried sits in it */
   display: grid;
   grid-template-columns: var(--group-name-width) minmax(0, 1fr);
   column-gap: var(--space-3);
@@ -15,6 +16,11 @@
 
 .groupSection + .groupSection {
   border-top: 1px solid var(--border-subtle);
+}
+
+/* The dim layer of a group reaches the side spaces of the list, so that no strip is left bright */
+.groupSection[data-drag-area='dim']::after {
+  inset: 0 calc(-1 * var(--view-padding-x));
 }
 
 .groupHeader {
@@ -166,8 +172,3 @@
   color: var(--text-tertiary);
 }
 
-[data-dragging='true'] .groupSection:has(> .groupHeaderDropActive) .emptyDrop {
-  border-color: var(--accent);
-  background-color: var(--accent-muted);
-  color: var(--accent);
-}
