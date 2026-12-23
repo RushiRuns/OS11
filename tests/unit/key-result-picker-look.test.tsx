@@ -11,7 +11,8 @@ const css = read('features/goals/KeyResultPickerPopover.module.css');
 describe('The "Key Result" pop-up', () => {
   it('uses the design\'s words', () => {
     expect(code).toContain('placeholder="Search key results"');
-    expect(code).toContain('<span className={styles.krTitle}>None</span>');
+    expect(code).toContain("noneLabel = 'None'");
+    expect(code).toContain('<span className={styles.krTitle}>{noneLabel}</span>');
     expect(code).toContain("return 'Number';");
     expect(code).toContain('`${keyResult.target_value} a week`');
     expect(code).not.toContain('Clear key result');

@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
+import ReactDOM from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSelectionStore } from '../../stores/selectionStore.js';
 import { completeTasks, useTaskStore } from '../../stores/taskStore.js';
@@ -9,6 +10,12 @@ import { useCustomGroupStore } from '../../stores/customGroupStore.js';
 import { useModuleStore } from '../../stores/moduleStore.js';
 import { showPrompt } from '../../components/PromptDialog/PromptDialog.js';
 import { useUndoRedoStore } from '../../hooks/useUndoRedo.js';
+import { DatePicker } from '../../components/DatePicker/DatePicker.js';
+
+// Its words and look load when first needed, as in the task details
+const KeyResultPickerPopover = React.lazy(() =>
+  import('../goals/KeyResultPickerPopover.js').then((m) => ({ default: m.KeyResultPickerPopover }))
+);
 import styles from './BulkActionBar.module.css';
 import { toISODateOnly } from '@shared/utils/date.js';
 import { CardGlyph } from './card-glyphs.js';
@@ -95,6 +102,35 @@ const ICONS = {
       aria-hidden="true"
     >
       <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6" />
+    </svg>
+  ),
+  date: (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="4" width="18" height="18" rx="2" />
+      <path d="M16 2v4M8 2v4M3 10h18" />
+    </svg>
+  ),
+  keyResult: (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="10" />
+      <circle cx="12" cy="12" r="6" />
+      <circle cx="12" cy="12" r="2" />
     </svg>
   ),
   close: (
@@ -201,16 +237,20 @@ export function BulkActionBar(): React.ReactElement {
   const [showPriorityPopover, setShowPriorityPopover] = useState(false);
   const [showMovePopover, setShowMovePopover] = useState(false);
   const [showSectionPopover, setShowSectionPopover] = useState(false);
+  const [datePosition, setDatePosition] = useState<{ x: number; y: number } | null>(null);
+  const [showKeyResultPopover, setShowKeyResultPopover] = useState(false);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       // An open menu or question takes Escape first
       if (e.key === 'Escape' && isMultiSelectActive && !e.defaultPrevented) {
         e.preventDefault();
-        if (showMovePopover || showPriorityPopover || showSectionPopover) {
+        if (showMovePopover || showPriorityPopover || showSectionPopover || datePosition || showKeyResultPopover) {
           setShowMovePopover(false);
           setShowPriorityPopover(false);
           setShowSectionPopover(false);
+          setDatePosition(null);
+          setShowKeyResultPopover(false);
           return;
         }
         clearSelection();
@@ -218,7 +258,15 @@ export function BulkActionBar(): React.ReactElement {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isMultiSelectActive, clearSelection, showMovePopover, showPriorityPopover, showSectionPopover]);
+  }, [
+    isMultiSelectActive,
+    clearSelection,
+    showMovePopover,
+    showPriorityPopover,
+    showSectionPopover,
+    datePosition,
+    showKeyResultPopover,
+  ]);
 
   const count = selectedIds.size;
   const idsArray = Array.from(selectedIds);
@@ -337,6 +385,46 @@ export function BulkActionBar(): React.ReactElement {
     clearSelection();
   };
 
+  /** Sets or clears the day (and time) of every picked task, with one Undo for all of them. */
+  const handleBulkDate = async (date: string | null, time: string | null, allDay: boolean) => {
+    const before = idsArray
+      .map((id) => tasksById[id])
+      .filter(Boolean)
+      .map((t) => ({ id: t.id, due_date: t.due_date, due_time: t.due_time, all_day: t.all_day }));
+    const apply = async (changes: typeof before) => {
+      for (const change of changes) await updateTask(change);
+    };
+    await apply(before.map((t) => ({ ...t, due_date: date, due_time: time, all_day: allDay ? 1 : 0 })));
+    useUndoRedoStore.getState().pushAction({
+      description: date
+        ? `Date set for ${before.length} ${before.length === 1 ? 'task' : 'tasks'}`
+        : `Date cleared for ${before.length} ${before.length === 1 ? 'task' : 'tasks'}`,
+      undoFn: () => apply(before),
+      redoFn: () => apply(before.map((t) => ({ ...t, due_date: date, due_time: time, all_day: allDay ? 1 : 0 }))),
+    });
+    clearSelection();
+  };
+
+  /** Links every picked task to the key result, or unlinks them, with one Undo for all of them. */
+  const handleBulkKeyResult = async (keyResultId: string | null) => {
+    const before = idsArray
+      .map((id) => tasksById[id])
+      .filter(Boolean)
+      .map((t) => ({ id: t.id, key_result_id: t.key_result_id ?? null }));
+    const apply = async (changes: typeof before) => {
+      for (const change of changes) await updateTask(change);
+    };
+    await apply(before.map((t) => ({ ...t, key_result_id: keyResultId })));
+    useUndoRedoStore.getState().pushAction({
+      description: keyResultId
+        ? `Key result set for ${before.length} ${before.length === 1 ? 'task' : 'tasks'}`
+        : `Key result removed from ${before.length} ${before.length === 1 ? 'task' : 'tasks'}`,
+      undoFn: () => apply(before),
+      redoFn: () => apply(before.map((t) => ({ ...t, key_result_id: keyResultId }))),
+    });
+    clearSelection();
+  };
+
   const handleBulkMyDay = async () => {
     const today = toISODateOnly();
     for (const id of idsArray) {
@@ -344,6 +432,18 @@ export function BulkActionBar(): React.ReactElement {
     }
     clearSelection();
   };
+
+  const keyResultButton = (
+    <button
+      type="button"
+      className={styles.actionBtn}
+      title="Set key result for all"
+      aria-label="Key result"
+      aria-expanded={showKeyResultPopover}
+    >
+      {ICONS.keyResult}
+    </button>
+  );
 
   return (
     <AnimatePresence>
@@ -381,6 +481,37 @@ export function BulkActionBar(): React.ReactElement {
           >
             {ICONS.myDay}
           </button>
+
+          {/* Date: pick a day for all, or clear it */}
+          <button
+            type="button"
+            className={styles.actionBtn}
+            onClick={(e) => {
+              const box = e.currentTarget.getBoundingClientRect();
+              setDatePosition(datePosition ? null : { x: box.left, y: box.top - 400 });
+              setShowPriorityPopover(false);
+              setShowMovePopover(false);
+              setShowSectionPopover(false);
+              setShowKeyResultPopover(false);
+            }}
+            title="Set date for all"
+            aria-label="Date"
+            aria-expanded={datePosition !== null}
+          >
+            {ICONS.date}
+          </button>
+
+          {datePosition &&
+            ReactDOM.createPortal(
+              <DatePicker
+                position={datePosition}
+                onSelect={(date, time, allDay) => {
+                  void handleBulkDate(date, time, allDay);
+                }}
+                onClose={() => setDatePosition(null)}
+              />,
+              document.getElementById('radix-portal') || document.body
+            )}
 
           {/* Section Popover Toggle */}
           {activeCustomGroup && (
@@ -468,6 +599,30 @@ export function BulkActionBar(): React.ReactElement {
               </div>
             )}
           </div>
+
+          {/* Key result: the goals are headings, the key results sit under them */}
+          <Suspense fallback={keyResultButton}>
+            <KeyResultPickerPopover
+              value={null}
+              onChange={(keyResultId) => {
+                void handleBulkKeyResult(keyResultId);
+              }}
+              open={showKeyResultPopover}
+              onOpenChange={(open) => {
+                setShowKeyResultPopover(open);
+                if (open) {
+                  setShowPriorityPopover(false);
+                  setShowMovePopover(false);
+                  setShowSectionPopover(false);
+                  setDatePosition(null);
+                }
+              }}
+              side="top"
+              noneLabel="No key result"
+              hideChoice
+              trigger={keyResultButton}
+            />
+          </Suspense>
 
           {/* Move to List Toggle */}
           <div className={styles.anchor}>

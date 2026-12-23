@@ -10,6 +10,10 @@ export interface KeyResultPickerPopoverProps {
   trigger: React.ReactNode;
   align?: 'start' | 'center' | 'end';
   side?: 'top' | 'right' | 'bottom' | 'left';
+  /** The words for taking the key result away */
+  noneLabel?: string;
+  /** For picking for several tasks: no mark shows which one is chosen */
+  hideChoice?: boolean;
   /** Give both to open and close it from outside */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -42,6 +46,8 @@ export const KeyResultPickerPopover: React.FC<KeyResultPickerPopoverProps> = ({
   trigger,
   align = 'start',
   side = 'bottom',
+  noneLabel = 'None',
+  hideChoice = false,
   open: openFromOutside,
   onOpenChange,
 }) => {
@@ -134,11 +140,11 @@ export const KeyResultPickerPopover: React.FC<KeyResultPickerPopoverProps> = ({
         <button
           type="button"
           className={styles.option}
-          aria-pressed={!value}
+          aria-pressed={hideChoice ? undefined : !value}
           onClick={() => handleSelect(null)}
         >
-          <Mark chosen={!value} />
-          <span className={styles.krTitle}>None</span>
+          <Mark chosen={!hideChoice && !value} />
+          <span className={styles.krTitle}>{noneLabel}</span>
         </button>
 
         {grouped.length === 0 ? (
@@ -152,10 +158,10 @@ export const KeyResultPickerPopover: React.FC<KeyResultPickerPopoverProps> = ({
                   key={kr.id}
                   type="button"
                   className={styles.option}
-                  aria-pressed={value === kr.id}
+                  aria-pressed={hideChoice ? undefined : value === kr.id}
                   onClick={() => handleSelect(kr.id)}
                 >
-                  <Mark chosen={value === kr.id} />
+                  <Mark chosen={!hideChoice && value === kr.id} />
                   <span className={styles.krTitle}>{kr.title}</span>
                   <span className={styles.kind}>{kindLabel(kr)}</span>
                 </button>
