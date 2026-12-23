@@ -8,6 +8,12 @@ import { TaskHistoryRepository } from '../../repositories/TaskHistoryRepository.
 import { CustomGroupRepository } from '../../repositories/CustomGroupRepository.js';
 import { validateCreate, validateUpdate, ValidationError } from '../../domain/task-validation.js';
 import { validateTimeBlock, findOverlap } from '../../domain/timeBlock.js';
+import {
+  mirrorBlockIntoDue,
+  mirrorClearedBlockIntoDue,
+  mirrorDueIntoBlock,
+  placeTodaysCalendarTasks,
+} from './timeBlockSync.js';
 import { getEffectiveToday, toISODateOnly } from '../../../shared/utils/date.js';
 import { calculateNextOccurrence } from '../../../shared/utils/recurrence.js';
 import { recurringOccurrenceId } from '../../sync/ids.js';
@@ -249,7 +255,17 @@ export class TaskService {
       }
     }
 
-    const updated = this.taskRepo.update(id, actualFields);
+    let updated = this.taskRepo.update(id, actualFields);
+
+    // A changed day, time or length on the calendar moves the task's block in the scheduler
+    const touchesCalendarSlot =
+      actualFields.due_date !== undefined ||
+      actualFields.due_time !== undefined ||
+      actualFields.all_day !== undefined ||
+      actualFields.estimated_minutes !== undefined;
+    if (touchesCalendarSlot) {
+      updated = mirrorDueIntoBlock(this.taskRepo, id, existing ?? null);
+    }
 
     // If container, bucket, or scheduling was modified on this task, cascade to all child subtasks recursively
     const shouldCascade =
@@ -488,7 +504,8 @@ export class TaskService {
       throw new ValidationError('Time slot overlaps with another scheduled block.');
     }
 
-    return this.taskRepo.setTimeBlock(id, startMin, durationMin);
+    this.taskRepo.setTimeBlock(id, startMin, durationMin);
+    return mirrorBlockIntoDue(this.taskRepo, id);
   }
 
   public updateTimeBlock(id: string, startMin: number, durationMin: number): Task {
@@ -518,11 +535,14 @@ export class TaskService {
       throw new ValidationError('Time slot overlaps with another scheduled block.');
     }
 
-    return this.taskRepo.setTimeBlock(id, startMin, durationMin);
+    this.taskRepo.setTimeBlock(id, startMin, durationMin);
+    return mirrorBlockIntoDue(this.taskRepo, id);
   }
 
   public unscheduleTask(id: string): Task {
-    return this.taskRepo.clearTimeBlock(id);
+    const before = this.getById(id);
+    this.taskRepo.clearTimeBlock(id);
+    return mirrorClearedBlockIntoDue(this.taskRepo, id, before);
   }
 
   public rollOverToToday(ids: string[], today?: string): Task[] {
@@ -532,7 +552,10 @@ export class TaskService {
 
   public ensureDayRollover(dateStr?: string): number {
     const effectiveToday = dateStr ?? this.getEffectiveTodayDate();
-    return this.taskRepo.clearAllTimeBlocks(effectiveToday);
+    const cleared = this.taskRepo.clearAllTimeBlocks(effectiveToday);
+    // Tasks planned on the calendar for today come back as blocks in today's scheduler
+    placeTodaysCalendarTasks(this.taskRepo);
+    return cleared;
   }
 
   public moveToList(id: string, listId: string): Task {

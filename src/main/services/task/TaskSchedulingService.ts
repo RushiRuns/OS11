@@ -7,6 +7,7 @@ import type { ReminderService } from '../reminder/ReminderService.js';
 import { applySchedulingTransition } from '../../domain/scheduling.js';
 import { isStalled } from '../../domain/project-health.js';
 import { toISODateOnly } from '@shared/utils/date.js';
+import { mirrorDueIntoBlock } from './timeBlockSync.js';
 import type {
   Task,
   SchedulingState,
@@ -147,17 +148,22 @@ export class TaskSchedulingService {
     if (!payload.dueDate) {
       return this.clearDate(payload.taskId);
     }
-    return this.executeTransition(payload.taskId, {
+    const before = this.taskRepo.getById(payload.taskId) ?? null;
+    const result = this.executeTransition(payload.taskId, {
       type: 'SET_DATE',
       dueDate: payload.dueDate,
       dueTime: payload.dueTime ?? null,
       allDay: payload.allDay,
       recurrenceRule: payload.recurrenceRule ?? null,
     });
+    // The My Day scheduler shows a task planned for today at its time
+    return { ...result, task: mirrorDueIntoBlock(this.taskRepo, payload.taskId, before) };
   }
 
   public clearDate(taskId: string): { task: Task; changeReport: ChangeReport } {
-    return this.executeTransition(taskId, { type: 'CLEAR_DATE' });
+    const before = this.taskRepo.getById(taskId) ?? null;
+    const result = this.executeTransition(taskId, { type: 'CLEAR_DATE' });
+    return { ...result, task: mirrorDueIntoBlock(this.taskRepo, taskId, before) };
   }
 
   public setBucket(payload: SetBucketPayload): { task: Task; changeReport: ChangeReport } {
@@ -206,7 +212,8 @@ export class TaskSchedulingService {
     });
     runTx();
 
-    const updatedTask = this.taskRepo.getById(taskId)!;
+    // An undo that puts the date or time back moves the block with it
+    const updatedTask = mirrorDueIntoBlock(this.taskRepo, taskId, currentTask);
 
     const changeReport: ChangeReport = {
       taskId,
