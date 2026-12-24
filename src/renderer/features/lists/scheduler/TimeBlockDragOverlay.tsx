@@ -26,9 +26,6 @@ export function TimeBlockDragOverlay({
       `}
       data-priority={task.priority ? String(task.priority) : undefined}
       data-size="regular"
-      style={{
-        cursor: isOutside ? 'not-allowed' : 'grabbing',
-      }}
       aria-hidden="true"
     >
       <div className={styles.timeBlockContent}>

@@ -21,6 +21,10 @@ export interface BoardCardProps {
   onToggleComplete?: (id: string) => void;
   onContextMenu?: (e: React.MouseEvent, task: Task) => void;
   isOverlay?: boolean;
+  /** True for a subtask that folds away while the card above it is carried */
+  folded?: boolean;
+  /** In the overlay: how many subtasks fold into the carried card, which get a label */
+  openSubtasks?: number;
 }
 
 const PRIORITY_LABELS: Record<number, string> = {
@@ -38,18 +42,22 @@ export const BoardCard = memo(function BoardCard({
   onToggleComplete,
   onContextMenu,
   isOverlay = false,
+  folded = false,
+  openSubtasks = 0,
 }: BoardCardProps): React.ReactElement {
   const search = useOptionalViewSearchContext();
   const isSearchFiltering = Boolean(search?.isFiltering);
 
-  // Sortable hook only when not rendered inside a DragOverlay
+  // Sortable hook only when not rendered inside a DragOverlay. A folded card is out of the drop
+  // targets as well; `board` is how the app tells a board card from a list row.
   const sortable = useSortable({
     id: task.id,
-    disabled: isOverlay || isSearchFiltering,
+    disabled: folded ? { draggable: true, droppable: true } : isOverlay || isSearchFiltering,
     data: {
       type: 'task-row',
       taskId: task.id,
       task,
+      board: true,
     },
   });
 
@@ -84,7 +92,13 @@ export const BoardCard = memo(function BoardCard({
   const isToday = Boolean(due?.label.startsWith('Today')) && !isDone;
   const priorityLabel = PRIORITY_LABELS[task.priority];
 
+  const foldLabel =
+    isOverlay && openSubtasks > 0
+      ? `+${openSubtasks} ${openSubtasks === 1 ? 'subtask' : 'subtasks'}`
+      : null;
+
   const hasDetails =
+    foldLabel !== null ||
     due !== null ||
     totalSubtasks > 0 ||
     Boolean(task.estimated_minutes) ||
@@ -99,15 +113,14 @@ export const BoardCard = memo(function BoardCard({
     .filter(Boolean)
     .join(' ');
 
-  const cardStyle: React.CSSProperties = {
-    opacity: isDragging ? 0 : 1,
-  };
-
   return (
     <div
       ref={isOverlay ? undefined : setNodeRef}
-      style={cardStyle}
       className={cardClassName}
+      data-dragging={isDragging ? 'true' : 'false'}
+      data-folded={folded ? 'true' : undefined}
+      data-drag-card={isOverlay ? 'live' : undefined}
+      data-shrunk={isOverlay ? 'false' : undefined}
       {...(isOverlay ? {} : attributes)}
       {...(isOverlay ? {} : listeners)}
       onClick={(e) => {
@@ -120,7 +133,8 @@ export const BoardCard = memo(function BoardCard({
         }
       }}
       role="button"
-      tabIndex={0}
+      tabIndex={folded || isOverlay ? -1 : 0}
+      aria-hidden={folded || isOverlay ? true : undefined}
       aria-label={`Task: ${task.title}`}
       onKeyDown={(e) => {
         if (e.key === 'Enter') {
@@ -148,6 +162,7 @@ export const BoardCard = memo(function BoardCard({
 
         {hasDetails && (
           <div className={styles.cardMeta}>
+            {foldLabel && <span className={styles.foldLabel}>{foldLabel}</span>}
             {due && (
               <span
                 className={isOverdue ? styles.metaOverdue : isToday ? styles.metaToday : undefined}

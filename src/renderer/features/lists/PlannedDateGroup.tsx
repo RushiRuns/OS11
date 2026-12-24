@@ -3,6 +3,8 @@ import { useDroppable } from '@dnd-kit/core';
 import { format, parseISO } from 'date-fns';
 import { addDaysISO } from '@shared/utils/date.js';
 import type { PlannedGroup } from '../../hooks/usePlannedGroups.js';
+import { areaLook, type AreaLook, type DragZone } from '../tasks/dragRules.js';
+import { useDragUiStore, type DragUiState } from '../../stores/dragUiStore.js';
 import styles from './PlannedDateGroup.module.css';
 
 export interface PlannedDateGroupProps {
@@ -28,6 +30,31 @@ export function plannedDayLabel(group: PlannedGroup): { large: string; small: st
   if (group.kind === 'overdue') small = 'Overdue';
   if (group.kind === 'today') small = 'Today';
   return { large: format(day, 'd'), small };
+}
+
+/**
+ * The look of one day while a task is carried: the day under the pointer is clear, the others are dim.
+ * Overdue takes no task, so it is dim whenever the main view is, and is never the clear day.
+ */
+export function plannedGroupLook(
+  zone: DragZone,
+  hoveredKey: string | null,
+  group: Pick<PlannedGroup, 'kind' | 'key'>
+): AreaLook {
+  return areaLook(zone, hoveredKey, group.kind === 'overdue' ? null : group.key);
+}
+
+/** The look of a day's heading and rows for what the drag store holds. A time block carried has no dark layer. */
+export function plannedGroupLookIn(
+  state: Pick<DragUiState, 'kind' | 'zone' | 'overGroupKey'>,
+  group: Pick<PlannedGroup, 'kind' | 'key'>
+): AreaLook {
+  return plannedGroupLook(state.kind === 'block' ? 'none' : state.zone, state.overGroupKey, group);
+}
+
+/** The look of a day's heading and rows now. A word, so only a day whose look changes draws again. */
+export function usePlannedGroupLook(group: Pick<PlannedGroup, 'kind' | 'key'>): AreaLook {
+  return useDragUiStore((state) => plannedGroupLookIn(state, group));
 }
 
 export const PlannedDateGroup = React.memo(function PlannedDateGroup({

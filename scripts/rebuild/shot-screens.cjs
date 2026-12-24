@@ -1137,6 +1137,10 @@ async function run() {
       // `drag-fold` runs the pictures and checks of the folding subtasks only; `drag-` runs them all
       const run77 = only.some((word) => word === 'drag' || word === 'drag-');
       const run78 = run77 || only.some((word) => word.startsWith('drag-fold'));
+      // Plan 79 has a scene each for the Planned days, the My Day schedule and the board
+      const runDates = run77 || only.includes('drag-dates');
+      const runSchedule = run77 || only.includes('drag-schedule');
+      const runBoard = run77 || only.includes('drag-board');
       for (const theme of run77 ? THEMES : []) {
         const white = theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(53, 53, 53)';
         // A drop moves a task for good, so each theme carries its own tasks
@@ -1304,114 +1308,115 @@ async function run() {
         await win.waitForTimeout(600);
       }
 
-      // Plan 78: the subtasks fold into the card, and a list with groups dims and clears them one by one
-      if (run78) {
-        const PARENT = 'Review the sidebar design';
-        const SUBS = ['Check hover and focus states', 'Write down open questions'];
-        /** Samples, every frame, the height of the rows with these titles (null: not in the list). */
-        const watchRows = (titles, ms) =>
-          win.evaluate(
-            ([names, duration]) =>
-              new Promise((resolve) => {
-                const frames = [];
-                const begin = performance.now();
-                const tick = () => {
-                  const now = performance.now() - begin;
-                  frames.push({
-                    t: Math.round(now),
-                    rows: names.map((title) => {
-                      const el = [...document.querySelectorAll('main [role="row"]')].find((r) => (r.textContent || '').includes(title));
-                      return el ? Math.round(el.getBoundingClientRect().height * 10) / 10 : null;
-                    }),
-                  });
-                  if (now < duration) requestAnimationFrame(tick);
-                  else resolve(frames);
-                };
-                requestAnimationFrame(tick);
-              }),
-            [titles, ms]
-          );
-        /** The rows of the open view, top to bottom, with their indent and height. */
-        const rowInfo = () =>
-          win.evaluate(() =>
-            [...document.querySelectorAll('main [role="row"]')].map((el) => ({
-              title: (el.querySelector('[data-peek-title]')?.textContent ?? '').trim(),
-              left: el.style.marginLeft || '0px',
-              height: Math.round(el.getBoundingClientRect().height),
-              folded: el.getAttribute('data-folded') === 'true',
-            }))
-          );
-        const titlesOf = async () => (await rowInfo()).map((r) => r.title);
-        /** The card that is carried: its text, and whether it has the label and the ring. */
-        const cardText = () =>
-          win.evaluate(() => document.querySelector('[data-drag-card="live"]')?.textContent ?? null);
-        /** A task with subtasks: two open ones and one done. In My Day, unless `myDay` is false. */
-        async function fixture(title, { myDay = true, area = 'Personal', bucket, project_id } = {}) {
-          const area_id = sample.areas[area].id;
-          const parent = await call(win, 'tasks:create', {
-            title,
+      // Helpers shared by the plan 78 and plan 79 scenes
+      const PARENT = 'Review the sidebar design';
+      const SUBS = ['Check hover and focus states', 'Write down open questions'];
+      /** Samples, every frame, the height of the rows with these titles (null: not in the list). */
+      const watchRows = (titles, ms) =>
+        win.evaluate(
+          ([names, duration]) =>
+            new Promise((resolve) => {
+              const frames = [];
+              const begin = performance.now();
+              const tick = () => {
+                const now = performance.now() - begin;
+                frames.push({
+                  t: Math.round(now),
+                  rows: names.map((title) => {
+                    const el = [...document.querySelectorAll('main [role="row"]')].find((r) => (r.textContent || '').includes(title));
+                    return el ? Math.round(el.getBoundingClientRect().height * 10) / 10 : null;
+                  }),
+                });
+                if (now < duration) requestAnimationFrame(tick);
+                else resolve(frames);
+              };
+              requestAnimationFrame(tick);
+            }),
+          [titles, ms]
+        );
+      /** The rows of the open view, top to bottom, with their indent and height. */
+      const rowInfo = () =>
+        win.evaluate(() =>
+          [...document.querySelectorAll('main [role="row"]')].map((el) => ({
+            title: (el.querySelector('[data-peek-title]')?.textContent ?? '').trim(),
+            left: el.style.marginLeft || '0px',
+            height: Math.round(el.getBoundingClientRect().height),
+            folded: el.getAttribute('data-folded') === 'true',
+          }))
+        );
+      const titlesOf = async () => (await rowInfo()).map((r) => r.title);
+      /** The card that is carried: its text, and whether it has the label and the ring. */
+      const cardText = () =>
+        win.evaluate(() => document.querySelector('[data-drag-card="live"]')?.textContent ?? null);
+      /** A task with subtasks: two open ones and one done. In My Day, unless `myDay` is false. */
+      async function fixture(title, { myDay = true, area = 'Personal', bucket, project_id } = {}) {
+        const area_id = sample.areas[area].id;
+        const parent = await call(win, 'tasks:create', {
+          title,
+          area_id,
+          ...(myDay ? { my_day_date: day(today, 0) } : {}),
+          ...(bucket ? { bucket } : {}),
+          ...(project_id ? { project_id } : {}),
+        });
+        for (const [index, name] of [`${title} one`, `${title} two`, `${title} done`].entries()) {
+          const child = await call(win, 'tasks:create', {
+            title: name,
+            parent_task_id: parent.id,
             area_id,
-            ...(myDay ? { my_day_date: day(today, 0) } : {}),
             ...(bucket ? { bucket } : {}),
             ...(project_id ? { project_id } : {}),
           });
-          for (const [index, name] of [`${title} one`, `${title} two`, `${title} done`].entries()) {
-            const child = await call(win, 'tasks:create', {
-              title: name,
-              parent_task_id: parent.id,
-              area_id,
-              ...(bucket ? { bucket } : {}),
-              ...(project_id ? { project_id } : {}),
-            });
-            if (index === 2) await call(win, 'tasks:toggle-complete', { id: child.id });
-          }
-          return parent;
+          if (index === 2) await call(win, 'tasks:toggle-complete', { id: child.id });
         }
-        /** Picks a row up in the empty space right of its title, and carries it a few pixels. */
-        async function grab(title, { x = 600, settle = 700 } = {}) {
-          const box = await row(title).boundingBox();
-          const from = { x: box.x + x, y: box.y + box.height / 2 };
-          await win.mouse.move(from.x, from.y);
-          await win.mouse.down();
-          await win.mouse.move(from.x + 12, from.y + 12, { steps: 3 });
-          // The subtasks have closed up and left the list, so the rows are where they will stay
-          if (settle) await win.waitForTimeout(settle);
-          if (settle) {
-            const grabbed = await looks();
-            check(`grab ${title}: the drag has started`, grabbed.zone === 'main' && grabbed.card !== null, JSON.stringify(grabbed));
-          }
-          return from;
+        return parent;
+      }
+      /** Picks a row up in the empty space right of its title, and carries it a few pixels. */
+      async function grab(title, { x = 600, settle = 700 } = {}) {
+        const box = await row(title).boundingBox();
+        const from = { x: box.x + x, y: box.y + box.height / 2 };
+        await win.mouse.move(from.x, from.y);
+        await win.mouse.down();
+        await win.mouse.move(from.x + 12, from.y + 12, { steps: 3 });
+        // The subtasks have closed up and left the list, so the rows are where they will stay
+        if (settle) await win.waitForTimeout(settle);
+        if (settle) {
+          const grabbed = await looks();
+          check(`grab ${title}: the drag has started`, grabbed.zone === 'main' && grabbed.card !== null, JSON.stringify(grabbed));
         }
-        /** Carries the card so that its middle is at `target`: the drop spots near the middle of the card win. */
-        async function carryCardTo(from, target) {
-          const card = (await looks()).card;
-          const pointer = { x: from.x + 12, y: from.y + 12 };
-          const shift = { x: card.left + card.width / 2 - pointer.x, y: card.top + card.height / 2 - pointer.y };
-          await win.mouse.move(target.x - shift.x, target.y - shift.y, { steps: 14 });
-          await win.waitForTimeout(700);
-        }
-        /** The drop line, if one shows: where it is, and what stacks it. */
-        const dropLine = () =>
-          win.evaluate(() => {
-            const el = document.querySelector('[class*="dropLine"]');
-            if (!el) return null;
-            const box = el.getBoundingClientRect();
-            return { top: Math.round(box.top), zIndex: getComputedStyle(el).zIndex, position: getComputedStyle(el).position };
-          });
-        /** Lets the pointer go over the lower (or upper) part of a row, `dx` to the right of where it was grabbed. */
-        async function dropBelow(title, from, dx = 0, part = 0.8) {
-          const box = await row(title).boundingBox();
-          // the row under the card's middle is the one that counts, and the card hangs a little off the pointer
-          const card = (await looks()).card;
-          const hang = from.y + 12 - (card.top + card.height / 2);
-          await win.mouse.move(from.x + dx, box.y + box.height * part + hang, { steps: 14 });
-          await win.waitForTimeout(500);
-          const line = await dropLine();
-          await win.mouse.up();
-          await win.waitForTimeout(1200);
-          return line;
-        }
+        return from;
+      }
+      /** Carries the card so that its middle is at `target`: the drop spots near the middle of the card win. */
+      async function carryCardTo(from, target) {
+        const card = (await looks()).card;
+        const pointer = { x: from.x + 12, y: from.y + 12 };
+        const shift = { x: card.left + card.width / 2 - pointer.x, y: card.top + card.height / 2 - pointer.y };
+        await win.mouse.move(target.x - shift.x, target.y - shift.y, { steps: 14 });
+        await win.waitForTimeout(700);
+      }
+      /** The drop line, if one shows: where it is, and what stacks it. */
+      const dropLine = () =>
+        win.evaluate(() => {
+          const el = document.querySelector('[class*="dropLine"]');
+          if (!el) return null;
+          const box = el.getBoundingClientRect();
+          return { top: Math.round(box.top), zIndex: getComputedStyle(el).zIndex, position: getComputedStyle(el).position };
+        });
+      /** Lets the pointer go over the lower (or upper) part of a row, `dx` to the right of where it was grabbed. */
+      async function dropBelow(title, from, dx = 0, part = 0.8) {
+        const box = await row(title).boundingBox();
+        // the row under the card's middle is the one that counts, and the card hangs a little off the pointer
+        const card = (await looks()).card;
+        const hang = from.y + 12 - (card.top + card.height / 2);
+        await win.mouse.move(from.x + dx, box.y + box.height * part + hang, { steps: 14 });
+        await win.waitForTimeout(500);
+        const line = await dropLine();
+        await win.mouse.up();
+        await win.waitForTimeout(1200);
+        return line;
+      }
 
+      // Plan 78: the subtasks fold into the card, and a list with groups dims and clears them one by one
+      if (run78) {
         for (const theme of THEMES) {
           // The sample task: two open subtasks and one done. Its rows fold, its card says "+2 subtasks".
           await reload(theme);
@@ -1721,6 +1726,402 @@ async function run() {
           await win.waitForTimeout(900);
           const back = await rowInfo();
           check(`${name} Esc: the same rows come back`, JSON.stringify(back.map((r) => [r.title, r.left])) === JSON.stringify(before.map((r) => [r.title, r.left])), JSON.stringify(back.map((r) => [r.title, r.left])));
+        }
+      }
+      // Plan 79: the Planned days, the My Day schedule and the board
+      if (runDates || runSchedule || runBoard) {
+        /** The marked parts of the open view: what each one holds, and whether it is dim or clear. */
+        const marks = () =>
+          win.evaluate(() =>
+            [...document.querySelectorAll('main [data-drag-area]')].map((el) => {
+              const veil = getComputedStyle(el, '::after');
+              return {
+                id: el.id || null,
+                look: el.getAttribute('data-drag-area'),
+                text: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 70),
+                veil: veil.content !== 'none' && veil.content !== 'normal',
+                width: Math.round(el.getBoundingClientRect().width),
+                height: Math.round(el.getBoundingClientRect().height),
+              };
+            })
+          );
+        /** How see-through a row or card really is: its own opacity times that of everything around it. */
+        const seen = (selector, title, stop = null) =>
+          win.evaluate(
+            ([sel, text, last]) => {
+              const el = [...document.querySelectorAll(sel)].find((e) => (e.textContent || '').includes(text));
+              if (!el) return null;
+              let opacity = 1;
+              for (let node = el; node && node !== document.body; node = node.parentElement) {
+                opacity *= Number(getComputedStyle(node).opacity);
+                if (last && node.matches(last)) break;
+              }
+              return Math.round(opacity * 100) / 100;
+            },
+            [selector, title, stop]
+          );
+        let now;
+
+        // Planned: the day under the card clears, the other days dim, and Overdue never clears
+        if (runDates) {
+          for (const theme of THEMES) {
+            // A drop moves a task for good, so each theme carries its own tasks
+            const [pick, target] = theme === 'light'
+              ? ['Build the task row', 'Draw the empty states']
+              : ['Test drag and drop', 'Agree the retention period'];
+            const overdue = 'Send the monthly invoice';
+            await reload(theme);
+            await open('Planned');
+            await row(pick).waitFor();
+            await win.waitForTimeout(500);
+            check(`${theme} Planned: nothing is marked before a grab`, (await marks()).length === 0, JSON.stringify(await marks()));
+            // On Planned the day is the one on the pointer's line, so the pointer is what moves
+            await grab(pick, { x: 480 });
+            check(`${theme} Planned: the picked row stays at 35%`, Math.abs((await seen('main [role="row"]', pick)) - 0.35) <= 0.02, String(await seen('main [role="row"]', pick)));
+
+            await moveTo(await centre(row(target)));
+            let parts = await marks();
+            const clearParts = parts.filter((m) => m.look === 'clear');
+            now = await looks();
+            check(`${theme} Planned: the day under the card is clear, the others are dim`, clearParts.length > 0 && clearParts.some((m) => m.text.includes(target)) && parts.some((m) => m.look === 'dim'), JSON.stringify(parts));
+            check(`${theme} Planned: only the dim parts have a layer`, parts.every((m) => (m.look === 'dim') === m.veil), JSON.stringify(parts));
+            check(`${theme} Planned: Overdue stays dim`, parts.filter((m) => m.text.includes(overdue)).every((m) => m.look === 'dim'), JSON.stringify(parts.filter((m) => m.text.includes(overdue))));
+            check(`${theme} Planned: no whole-view layer on top of the parts`, now.main === 0, JSON.stringify(now));
+            await picture(win, 'drag-planned', [theme]);
+
+            await moveTo(await centre(row(overdue)));
+            parts = await marks();
+            now = await looks();
+            check(`${theme} Planned, over Overdue: nothing is clear and the cursor says not allowed`, parts.length > 0 && parts.every((m) => m.look === 'dim') && now.notAllowed, JSON.stringify({ parts, notAllowed: now.notAllowed }));
+            await picture(win, 'drag-planned-overdue', [theme]);
+
+            // The drop: the task joins the day it was let go over
+            const dayOf = (title) =>
+              win.evaluate((wanted) => {
+                const pieces = [...document.querySelectorAll('main [class*="virtualItem"]')].sort((a, b) => Number(a.dataset.index) - Number(b.dataset.index));
+                const at = pieces.findIndex((p) => p.querySelector('[role="row"]') && (p.textContent || '').includes(wanted));
+                for (let i = at; i >= 0; i--) if (!pieces[i].querySelector('[role="row"]')) return (pieces[i].textContent || '').trim().slice(0, 40);
+                return null;
+              }, title);
+            const dayBefore = await dayOf(pick);
+            const dayTarget = await dayOf(target);
+            await moveTo(await centre(row(target)));
+            await win.mouse.up();
+            await win.waitForTimeout(1200);
+            const dayAfter = await dayOf(pick);
+            check(`${theme} Planned, drop: the task was in another day before, and now sits in the day of "${target}"`, !!dayBefore && !!dayTarget && dayBefore !== dayTarget && dayAfter === dayTarget, JSON.stringify({ dayBefore, dayTarget, dayAfter }));
+            check(`${theme} Planned, drop: nothing is left marked or dimmed`, (await marks()).length === 0 && (await settled()).done, JSON.stringify(await marks()));
+
+            // The calendar open: its layer reaches down the whole column, not only as far as the calendar
+            await win.getByRole('button', { name: 'Calendar' }).click();
+            await win.waitForTimeout(700);
+            await grab(pick, { x: 480 });
+            await moveTo(await centre(row(target)));
+            const column = await win.evaluate(() => {
+              const wrap = document.querySelector('main [class*="calendarDrag"]');
+              const split = wrap && wrap.parentElement;
+              if (!wrap || !split) return null;
+              const bar = parseFloat(getComputedStyle(split).paddingBottom) || 0;
+              return {
+                look: wrap.getAttribute('data-drag-area'),
+                height: Math.round(wrap.getBoundingClientRect().height),
+                column: Math.round(split.getBoundingClientRect().height - bar),
+                veil: getComputedStyle(wrap, '::after').content !== 'none',
+              };
+            });
+            check(`${theme} Planned, calendar open: the layer over it is as tall as the column`, !!column && column.look === 'dim' && column.veil && column.height >= column.column - 2 && column.height > 400, JSON.stringify(column));
+            await picture(win, 'drag-planned-calendar', [theme]);
+            await win.keyboard.press('Escape');
+            await win.mouse.up();
+            await settled();
+            await win.getByRole('button', { name: 'Calendar' }).click();
+            await win.waitForTimeout(400);
+          }
+        }
+
+        // The My Day schedule: the panel never dims; a block over the list clears the list
+        if (runSchedule) {
+          // The panel slides in inside a wrapper that this run leaves see-through, so the climb stops at the panel
+          const PANEL = '[aria-label="Time blocking scheduler"]';
+          for (const theme of THEMES) {
+            await reload(theme);
+            await myDay();
+            if ((await win.locator('[aria-label="Time blocking scheduler"]').count()) === 0) {
+              await win.getByRole('button', { name: 'Toggle scheduler panel' }).click();
+            }
+            const panel = win.locator('[aria-label="Time blocking scheduler"]');
+            await panel.waitFor();
+            const panelDim = () =>
+              win.evaluate(() => {
+                const el = document.querySelector('[aria-label="Time blocking scheduler"]');
+                const veil = getComputedStyle(el, '::after');
+                return { dimmed: el.closest('[data-drag-area]') !== null, own: veil.content !== 'none' && veil.content !== 'normal' };
+              });
+
+            // A "To place" item: the main view dims, the panel does not, the source row is at 35%
+            await win.getByRole('button', { name: /^To place/ }).click();
+            const item = win.locator('li > div[role="button"][title]').first();
+            await item.waitFor();
+            const itemTitle = await item.getAttribute('title');
+            const itemAt = await centre(item);
+            await win.mouse.move(itemAt.x, itemAt.y);
+            await win.mouse.down();
+            await win.mouse.move(itemAt.x - 60, itemAt.y - 40, { steps: 6 });
+            const grid = win.locator('[data-testid="scheduler-scroll-container"]');
+            await moveTo(await centre(grid));
+            now = await looks();
+            check(`${theme} To place over the grid: the main view is dim, the card has a shadow`, now.kind === 'to-place' && now.main === 1, JSON.stringify(now));
+            check(`${theme} To place over the grid: the panel is not dimmed`, JSON.stringify(await panelDim()) === JSON.stringify({ dimmed: false, own: false }), JSON.stringify(await panelDim()));
+            check(`${theme} To place over the grid: the row it came from is at 35%`, Math.abs((await seen('li > div[role="button"][title]', itemTitle, PANEL)) - 0.35) <= 0.02, String(await seen('li > div[role="button"][title]', itemTitle, PANEL)));
+            check(`${theme} To place over the grid: the dashed outline shows`, (await win.locator('[class*="ghostBlock"]').count()) > 0, 'no outline');
+            await picture(win, 'drag-schedule-to-place', [theme]);
+            await win.mouse.up();
+            await win.waitForTimeout(900);
+            const block = win.locator('[data-dnd-kind="time-block"]').filter({ hasText: itemTitle }).first();
+            check(`${theme} To place, drop: the block is on the grid`, (await block.count()) === 1, 'no block');
+
+            // A block carried over the grid, then over the list
+            await block.scrollIntoViewIfNeeded();
+            const blockAt = await centre(block);
+            await win.mouse.move(blockAt.x, blockAt.y);
+            await win.mouse.down();
+            await win.mouse.move(blockAt.x, blockAt.y + 30, { steps: 6 });
+            await win.waitForTimeout(500);
+            now = await looks();
+            let parts = await marks();
+            check(`${theme} block over the grid: it is a block drag with the list dim`, now.kind === 'block' && parts.length > 0 && parts.every((m) => m.look === 'dim'), JSON.stringify({ kind: now.kind, parts }));
+            check(`${theme} block over the grid: the block you carry stays in place at 35%`, Math.abs((await seen('[data-dnd-kind="time-block"]', itemTitle, PANEL)) - 0.35) <= 0.02, String(await seen('[data-dnd-kind="time-block"]', itemTitle, PANEL)));
+            const floating = await win.evaluate(() => {
+              const el = document.querySelector('[class*="dragOverlayBlock"]');
+              if (!el) return null;
+              const style = getComputedStyle(el);
+              return { background: style.backgroundImage, animation: style.animationName, shadow: style.boxShadow, transform: style.transform };
+            });
+            check(`${theme} block: the floating block has no gradient, no lift animation and keeps a soft shadow`, floating && floating.background === 'none' && floating.animation === 'none' && floating.shadow !== 'none', JSON.stringify(floating));
+            await picture(win, 'drag-schedule-block-grid', [theme]);
+
+            await moveTo(await centre(main().locator('[role="row"]').nth(3)));
+            parts = await marks();
+            check(`${theme} block over the list: the list is clear`, parts.some((m) => m.look === 'clear'), JSON.stringify(parts));
+            check(`${theme} block over the list: the pill says "Drop to unschedule"`, (await win.getByText('Drop to unschedule').count()) > 0, 'no pill');
+            await picture(win, 'drag-schedule-block-list', [theme]);
+
+            // Esc: the block that was at 35% comes back up from there and never dips lower
+            const rising = win.evaluate(
+              ([title, stop, duration]) =>
+                new Promise((resolve) => {
+                  const frames = [];
+                  const begin = performance.now();
+                  const tick = () => {
+                    const el = [...document.querySelectorAll('[data-dnd-kind="time-block"]')].find((b) => (b.textContent || '').includes(title));
+                    let opacity = el ? 1 : null;
+                    for (let node = el; node && opacity !== null; node = node.parentElement) {
+                      opacity *= Number(getComputedStyle(node).opacity);
+                      if (node.matches(stop)) break;
+                    }
+                    frames.push(opacity);
+                    if (performance.now() - begin < duration) requestAnimationFrame(tick);
+                    else resolve(frames);
+                  };
+                  requestAnimationFrame(tick);
+                }),
+              [itemTitle, PANEL, 700]
+            );
+            await win.keyboard.press('Escape');
+            await win.mouse.up();
+            const opacities = (await rising).filter((o) => o !== null);
+            check(`${theme} block, Esc: it comes back up from 35% and never dips below it`, opacities.length > 5 && Math.min(...opacities) >= 0.33 && opacities[opacities.length - 1] >= 0.98, JSON.stringify({ lowest: Math.min(...opacities), last: opacities[opacities.length - 1], frames: opacities.length }));
+            check(`${theme} block, Esc: nothing is left marked`, (await marks()).length === 0 && (await settled()).done && (await block.count()) === 1, JSON.stringify(await marks()));
+
+            // Carried again, this time let go over the list
+            await block.scrollIntoViewIfNeeded();
+            const again = await centre(block);
+            await win.mouse.move(again.x, again.y);
+            await win.mouse.down();
+            await win.mouse.move(again.x, again.y + 30, { steps: 6 });
+            await win.waitForTimeout(400);
+            await moveTo(await centre(main().locator('[role="row"]').nth(3)));
+            await win.waitForTimeout(300);
+            await win.mouse.up();
+            await win.waitForTimeout(900);
+            check(`${theme} block, drop on the list: the time is removed`, (await win.locator('[data-dnd-kind="time-block"]').filter({ hasText: itemTitle }).count()) === 0, 'the block is still there');
+            check(`${theme} block, drop on the list: nothing is left marked`, (await marks()).length === 0 && (await settled()).done, JSON.stringify(await marks()));
+          }
+        }
+
+        // The board: the column under the card clears, the others dim; a card's subtasks fold into it
+        if (runBoard) {
+          const proj = sample.projects.OS11;
+          const columns = await call(win, 'sections:get-all', proj.id);
+          const colId = (name) => `col_${columns.find((c) => c.name === name).id}`;
+          const colNode = (name) => `main [id="${colId(name)}"]`;
+          /** The cards of one column, top to bottom: their text and height. */
+          const cardsIn = (name) =>
+            win.evaluate(
+              (selector) =>
+                [...document.querySelectorAll(`${selector} [class*="boardCard"]`)].map((c) => ({
+                  text: (c.textContent || '').replace(/\s+/g, ' ').trim(),
+                  height: Math.round(c.getBoundingClientRect().height),
+                  width: Math.round(c.getBoundingClientRect().width),
+                })),
+              colNode(name)
+            );
+          const cardNames = async (name, titles) => {
+            const longest = [...titles].sort((a, b) => b.length - a.length);
+            return (await cardsIn(name)).map((c) => longest.find((t) => c.text.includes(t)) ?? c.text.slice(0, 24));
+          };
+          /** Samples, every frame, which column each of these cards is in and how tall it is. */
+          const watchColumns = (titles, ms) =>
+            win.evaluate(
+              ([names, duration]) =>
+                new Promise((resolve) => {
+                  const frames = [];
+                  const begin = performance.now();
+                  const tick = () => {
+                    const now = performance.now() - begin;
+                    frames.push({
+                      t: Math.round(now),
+                      at: names.map((title) => {
+                        const el = [...document.querySelectorAll('main [class*="boardCard"]')].find((c) => (c.textContent || '').includes(title));
+                        return el ? { column: el.closest('[id^="col_"]')?.id ?? null, height: Math.round(el.getBoundingClientRect().height) } : null;
+                      }),
+                    });
+                    if (now < duration) requestAnimationFrame(tick);
+                    else resolve(frames);
+                  };
+                  requestAnimationFrame(tick);
+                }),
+              [titles, ms]
+            );
+          /** A card with followers: two in its own column (one of them done) and one in another column. */
+          async function boardFixture(title, column, elsewhere) {
+            const make = (name, extra) =>
+              call(win, 'tasks:create', { title: name, project_id: proj.id, area_id: proj.area_id, ...extra });
+            const parent = await make(title, { section_id: columns.find((c) => c.name === column).id });
+            const same = columns.find((c) => c.name === column).id;
+            await make(`${title} one`, { parent_task_id: parent.id, section_id: same });
+            const done = await make(`${title} two`, { parent_task_id: parent.id, section_id: same });
+            await call(win, 'tasks:toggle-complete', { id: done.id });
+            await make(`${title} apart`, { parent_task_id: parent.id, section_id: columns.find((c) => c.name === elsewhere).id });
+            return { parent, followers: [`${title} one`, `${title} two`], apart: `${title} apart` };
+          }
+          /** Samples, every frame, the height of the cards with these titles (null: not in the board). */
+          const watchCards = (titles, ms) =>
+            win.evaluate(
+              ([names, duration]) =>
+                new Promise((resolve) => {
+                  const frames = [];
+                  const begin = performance.now();
+                  const tick = () => {
+                    const now = performance.now() - begin;
+                    frames.push({
+                      t: Math.round(now),
+                      cards: names.map((title) => {
+                        const el = [...document.querySelectorAll('main [class*="boardCard"]')].find((c) => (c.textContent || '').includes(title));
+                        return el ? Math.round(el.getBoundingClientRect().height * 10) / 10 : null;
+                      }),
+                    });
+                    if (now < duration) requestAnimationFrame(tick);
+                    else resolve(frames);
+                  };
+                  requestAnimationFrame(tick);
+                }),
+              [titles, ms]
+            );
+          const boardCard = (title) => main().locator('[class*="boardCard"]').filter({ hasText: title }).first();
+          async function grabCard(title) {
+            const box = await boardCard(title).boundingBox();
+            const from = { x: box.x + box.width * 0.6, y: box.y + box.height / 2 };
+            await win.mouse.move(from.x, from.y);
+            await win.mouse.down();
+            await win.mouse.move(from.x + 12, from.y + 12, { steps: 3 });
+            return { from, box };
+          }
+
+          for (const theme of THEMES) {
+            const title = `Board card ${theme}`;
+            const { followers, apart } = await boardFixture(title, 'Design', 'Release');
+            await reload(theme);
+            await project('OS11', 'Board');
+            await boardCard(title).waitFor();
+            await win.waitForTimeout(500);
+            const beforeCards = await cardsIn('Design');
+            const everyone = [title, ...followers];
+            const orderBefore = (await cardNames('Design', everyone)).filter((n) => followers.includes(n));
+            check(`${theme} board: nothing is marked before a grab`, (await marks()).length === 0, JSON.stringify(await marks()));
+
+            // The grab: followers in the same column fold, the one in another column stays
+            const watching = watchCards(followers, 1000);
+            const { from, box } = await grabCard(title);
+            const frames = await watching;
+            for (const [index, name] of followers.entries()) {
+              const heights = frames.map((f) => f.cards[index]);
+              const start = heights[0];
+              const shrinking = frames.filter((f) => f.cards[index] !== null && f.cards[index] < start - 0.5 && f.cards[index] > 0.5);
+              const gone = frames.find((f) => f.cards[index] === null);
+              const lastSeen = [...heights].reverse().find((h) => h !== null);
+              check(`${theme} board fold: "${name}" closes up over several frames, never growing`, shrinking.length >= 3 && heights.filter((h) => h !== null).every((h, i, all) => i === 0 || h <= all[i - 1] + 0.5), `${shrinking.length} frames in between, heights ${JSON.stringify(heights.filter((h, i) => i % 4 === 0))}`);
+              check(`${theme} board fold: "${name}" has closed up before it leaves the column`, gone && lastSeen <= 2, gone ? `gone at ${gone.t} ms, last height ${lastSeen}` : 'still in the column');
+            }
+            await win.waitForTimeout(500);
+            now = await looks();
+            const text = await cardText();
+            check(`${theme} board fold: the floating card has the card's shape at column width`, now.card && Math.abs(now.card.width - box.width) <= 8 && now.card.height >= box.height - 8, JSON.stringify({ card: now.card, source: { width: box.width, height: box.height } }));
+            check(`${theme} board fold: the card says "+N subtasks"`, text && /\+\d+ subtasks?/.test(text), String(text));
+            check(`${theme} board fold: the subtask in another column stays`, (await cardsIn('Release')).some((c) => c.text.includes(apart)), JSON.stringify(await cardsIn('Release')));
+            check(`${theme} board fold: the folded cards left the column`, (await cardsIn('Design')).every((c) => followers.every((f) => !c.text.includes(f))), JSON.stringify(await cardsIn('Design')));
+            let parts = await marks();
+            check(`${theme} board: the card's own column is clear, every other part dim`, parts.length >= 3 && parts.filter((m) => m.look === 'clear').length === 1 && parts.find((m) => m.look === 'clear').id === colId('Design') && parts.every((m) => (m.look === 'dim') === m.veil), JSON.stringify(parts));
+            check(`${theme} board: the card you picked stays at 35%`, Math.abs((await seen('main [class*="boardCard"]', title, '[id^="col_"]')) - 0.35) <= 0.02, String(await seen('main [class*="boardCard"]', title, '[id^="col_"]')));
+            await picture(win, 'drag-board-fold', [theme]);
+
+            // Over another column: that one clears
+            await carryCardTo(from, await centre(win.locator(colNode('Build'))));
+            parts = await marks();
+            check(`${theme} board: over "Build" that column is clear and "Design" is dim`, parts.filter((m) => m.look === 'clear').length === 1 && parts.find((m) => m.look === 'clear').id === colId('Build') && parts.find((m) => m.id === colId('Design')).look === 'dim', JSON.stringify(parts));
+            await picture(win, 'drag-board', [theme]);
+
+            // The drop: the card and its followers go to "Build", in their old order; the other one stays
+            const settling = watchColumns(followers, 1100);
+            await win.mouse.up();
+            const dropFrames = await settling;
+            await win.waitForTimeout(500);
+            const build = await cardNames('Build', everyone);
+            check(`${theme} board, drop: the card and its subtasks sit together in "Build", in their old order`, JSON.stringify(build.slice(build.indexOf(title), build.indexOf(title) + 3)) === JSON.stringify([title, ...orderBefore]), JSON.stringify({ build, orderBefore }));
+            const strays = dropFrames.filter((f) => f.at.some((c) => c && c.column === colId('Design') && c.height > 2));
+            check(`${theme} board, drop: the subtasks never show up in the old column again`, strays.length === 0, `${strays.length} frames, first at ${strays[0]?.t} ms: ${JSON.stringify(strays[0])}`);
+            check(`${theme} board, drop: the subtask from another column did not move`, (await cardsIn('Release')).some((c) => c.text.includes(apart)), JSON.stringify(await cardsIn('Release')));
+            check(`${theme} board, drop: nothing is left marked or folded`, (await marks()).length === 0 && (await cardsIn('Build')).every((c) => c.height > 20) && (await settled()).done, JSON.stringify(await marks()));
+            console.log(`  (Design before: ${beforeCards.length} cards; after the drop: ${(await cardsIn('Design')).length})`);
+
+            // Esc: the cards open again where they were
+            await grabCard(title);
+            await win.waitForTimeout(700);
+            await win.keyboard.press('Escape');
+            await win.mouse.up();
+            await win.waitForTimeout(900);
+            check(`${theme} board, Esc: the subtasks are back next to the card`, (await cardNames('Build', [title, ...followers])).filter((n) => n === title || followers.includes(n)).length === 3, JSON.stringify(await cardNames('Build', [title, ...followers])));
+
+            // Over the sidebar the card is the small box again, as in every other list
+            await grabCard(title);
+            await win.waitForTimeout(700);
+            await moveTo(await centre(sideRow('Anytime')));
+            now = await looks();
+            check(`${theme} board over the sidebar: the layer moved there and the card is the 25 x 15 box`, now.zone === 'sidebar' && now.sidebar === 1 && now.card && Math.abs(now.card.width - 25) < 1.5 && Math.abs(now.card.height - 15) < 1.5, JSON.stringify(now));
+            await win.keyboard.press('Escape');
+            await win.mouse.up();
+            await settled();
+
+            // A drop on a sidebar row: the cards open again and nothing stays folded or marked
+            await grabCard(title);
+            await win.waitForTimeout(700);
+            await moveTo(await centre(sideRow('Someday')));
+            await win.mouse.up();
+            await win.waitForTimeout(1500);
+            const folded = await win.evaluate(() => document.querySelectorAll('main [data-folded="true"]').length);
+            const after = await cardNames('Build', everyone);
+            check(`${theme} board, drop on a sidebar row: nothing is left folded or marked, the subtasks are back`, folded === 0 && (await marks()).length === 0 && (await settled()).done && followers.every((f) => after.includes(f)), JSON.stringify({ folded, after, marks: await marks() }));
+          }
         }
       }
       await win.emulateMedia({ reducedMotion: 'reduce' });

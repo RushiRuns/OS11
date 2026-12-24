@@ -29,6 +29,7 @@ import { useNotificationStore } from './stores/notificationStore.js';
 import { useSchedulerUiStore } from './stores/schedulerUiStore.js';
 import { SchedulerSkeleton } from './features/lists/scheduler/SchedulerSkeleton.js';
 import type { TimeBlockDragOverlayProps } from './features/lists/scheduler/TimeBlockDragOverlay.js';
+import type { BoardCardProps } from './features/projects/BoardCard.js';
 import { usePomodoroStore } from './stores/pomodoroStore.js';
 import { useAttachmentStore } from './stores/attachmentStore.js';
 import { useTagStore } from './stores/tagStore.js';
@@ -531,6 +532,8 @@ export function App(): React.ReactElement {
     subtaskCount?: { completed: number; total: number };
     /** The subtasks still open below the task, however deep: they fold into the card */
     openSubtasks?: number;
+    /** A card of a project's board: it has its own shape and folds only the subtasks in its column */
+    board?: boolean;
   } | null>(null);
   const [dragOverTarget, setDragOverTarget] = useState<string | null>(null);
   // What the dark layer and the card look like: which part of the window the pointer is over, what
@@ -539,6 +542,10 @@ export function App(): React.ReactElement {
   const dragKind = useDragUiStore((state) => state.kind);
   const dragGrab = useDragUiStore((state) => state.grab);
   const cardShrunk = useCardShrunk();
+  // A board card folds only its subtasks in the same column, so its label counts the cards that fold
+  const boardFoldCount = useDragUiStore((state) =>
+    state.fold && state.fold.parentId === activeDragItem?.task?.id ? state.fold.ids.length : 0
+  );
 
   // The preview of a dragged block shares the scheduler panel's stylesheet, so it is fetched when the
   // panel opens, which keeps that stylesheet out of the startup one. React.lazy cannot do this: inside
@@ -551,6 +558,18 @@ export function App(): React.ReactElement {
       setTimeBlockPreview(() => module.TimeBlockDragOverlay)
     );
   }, [rightSlotActive]);
+
+  // The same for a dragged board card, which shares the board's stylesheet: fetched when a project
+  // is open, so that the card is ready at the first drag
+  const [BoardCardPreview, setBoardCardPreview] =
+    useState<React.ComponentType<BoardCardProps> | null>(null);
+  const isProjectOpen = activeListId.startsWith('project:') || activeListId === 'view_projects';
+  useEffect(() => {
+    if (!isProjectOpen) return;
+    void import('./features/projects/BoardCard.js').then((module) =>
+      setBoardCardPreview(() => module.BoardCard)
+    );
+  }, [isProjectOpen]);
 
   // Fetched once the window is up, so that opening a task's details for the first time has no wait.
   // The small windows never show the panel.
@@ -738,6 +757,8 @@ export function App(): React.ReactElement {
         type: 'time-block',
         task: activeData.task as Task,
       });
+    } else if (activeData?.type === 'task-row' && activeData.board && activeData.task) {
+      setActiveDragItem({ type: 'task-row', task: activeData.task as Task, board: true });
     } else if (
       (activeData?.type === 'task-row' || activeData?.type === 'to-place') &&
       activeData.task
@@ -1343,6 +1364,18 @@ export function App(): React.ReactElement {
                   dragOverTarget !== 'my-day-list-drop-zone'
                 }
               />
+            ) : activeDragItem?.type === 'task-row' && activeDragItem.board && activeDragItem.task ? (
+              // Over the main view the card keeps its own shape; over the sidebar it is the row that shrinks
+              BoardCardPreview && dragZone !== 'sidebar' ? (
+                <BoardCardPreview task={activeDragItem.task} isOverlay openSubtasks={boardFoldCount} />
+              ) : (
+                <TaskRowDragOverlay
+                  task={activeDragItem.task}
+                  openSubtasks={boardFoldCount}
+                  shrunk={cardShrunk}
+                  grab={dragGrab}
+                />
+              )
             ) : activeDragItem?.type === 'task-row' && activeDragItem.task ? (
               <TaskRowDragOverlay
                 task={activeDragItem.task}

@@ -61,7 +61,7 @@ import { shownTasks } from '@shared/utils/repeat-time.js';
 import { sumEstimates, formatEstimate } from '@shared/utils/estimate.js';
 import { useMyDayDisplayStore } from '../../stores/myDayDisplayStore.js';
 import { useDragUiStore, useAreaZone, useFoldedIds } from '../../stores/dragUiStore.js';
-import { areaLook } from './dragRules.js';
+import { areaLook, type AreaLook, type DragKind, type DragZone } from './dragRules.js';
 
 /** The line under the title of a list that has one */
 const LIST_SUBTITLES: Record<string, string> = {
@@ -170,6 +170,15 @@ export function hoveredGroupKey(
   overGroupKey: string | null
 ): string | null {
   return overGroupKey ?? groupKeyOfRow(groups, overId);
+}
+
+/**
+ * The look of the My Day list while a time block is carried: clear while the block is over the list
+ * (letting go there takes the time off), dim anywhere else. No other kind of drag marks the list.
+ */
+export function blockListLook(kind: DragKind, zone: DragZone, overId: string | null): AreaLook {
+  if (kind !== 'block') return undefined;
+  return areaLook(zone, overId, 'my-day-list-drop-zone');
 }
 
 interface PlanDropArgs {
@@ -1054,6 +1063,11 @@ export function TaskList({
   const areaOf = (area: string | null): 'dim' | 'clear' | undefined =>
     groupBy === 'none' ? undefined : areaLook(areaZone, hoveredGroup, area);
 
+  // A time block carried over My Day: the whole list (a part that does not scroll) dims and clears
+  const blockLook = useDragUiStore((state) =>
+    isMyDay ? blockListLook(state.kind, state.zone, state.overId) : undefined
+  );
+
   const computeDropPlan = useCallback(
     (
       activeId: string,
@@ -1410,6 +1424,7 @@ export function TaskList({
         className={styles.taskListContainer}
         data-dragging={Boolean(draggingTaskId)}
         data-drag-areas={groupBy !== 'none' ? '' : undefined}
+        data-drag-area={blockLook}
       >
         {/* Title and tools: dim while a task is carried over a list with groups */}
         <div className={styles.dragPart} data-drag-area={areaOf(null)}>

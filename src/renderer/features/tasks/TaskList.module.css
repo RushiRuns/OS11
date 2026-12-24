@@ -139,27 +139,27 @@
 
 /* My Day Drag-to-Unschedule Target Cue */
 .unscheduleTarget {
-  outline: 2px dashed var(--accent-muted, rgba(99, 102, 241, 0.4)) !important;
+  outline: 2px dashed var(--accent-muted);
   outline-offset: -4px;
-  background-color: var(--accent-subtle, rgba(99, 102, 241, 0.05)) !important;
+  background-color: var(--surface-hover);
 }
 
 .unscheduleBadge {
   position: sticky;
-  top: 16px;
-  margin: 0 auto 12px auto;
+  top: var(--space-4);
+  margin: 0 auto var(--space-3);
   width: fit-content;
-  background: var(--surface-raised, #2a2a2e);
-  color: var(--text-secondary, #aaa);
-  border: 1px dashed var(--accent-muted, rgba(99, 102, 241, 0.5));
-  padding: 6px 16px;
-  border-radius: var(--radius-full, 9999px);
-  font-size: var(--text-xs, 12px);
-  font-weight: 500;
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  border: 1px dashed var(--accent-muted);
+  padding: var(--space-1-5) var(--space-4);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
   pointer-events: none;
-  z-index: 100;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
-  animation: fadeIn 0.15s ease-out;
+  z-index: var(--z-dropdown);
+  box-shadow: var(--shadow-sm);
+  animation: fadeIn var(--motion-fast) var(--ease-out);
 }
 
 @keyframes fadeIn {

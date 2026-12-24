@@ -19,6 +19,8 @@ import { PlannedWeek } from './week/PlannedWeek.js';
 import { WeekNav } from './week/WeekNav.js';
 import { weekStartOf } from './week/weekLayout.js';
 import { addDaysISO } from '@shared/utils/date.js';
+import { areaLook } from '../tasks/dragRules.js';
+import { useAreaZone } from '../../stores/dragUiStore.js';
 import styles from './PlannedView.module.css';
 
 /** Where it is remembered whether the calendar is open */
@@ -29,6 +31,30 @@ const WEEK_ID = 'planned_week';
 export interface PlannedViewProps {
   onSelectTask?: (task: Task | null) => void;
   selectedTaskId?: string | null;
+}
+
+/**
+ * A part of Planned that is dim whenever a task is carried over the main view. It is a box of its own, so
+ * a change of zone draws only the box and not the whole screen.
+ */
+function DimPart({
+  as: Tag,
+  className,
+  decoration,
+  children,
+}: {
+  as: 'header' | 'div';
+  className: string;
+  /** A box that only carries the dark layer of something it does not contain */
+  decoration?: boolean;
+  children?: React.ReactNode;
+}): React.ReactElement {
+  const look = areaLook(useAreaZone(), null, null);
+  return (
+    <Tag className={className} data-drag-area={look} aria-hidden={decoration ? true : undefined}>
+      {children}
+    </Tag>
+  );
 }
 
 export function PlannedView({
@@ -127,9 +153,9 @@ export function PlannedView({
 
   return (
     <ViewSearchContext.Provider value={search}>
-      <div className={styles.container}>
+      <div className={styles.container} data-drag-areas={isWeek ? undefined : ''}>
         {/* Top Header Row */}
-        <header className={styles.headerRow}>
+        <DimPart as="header" className={styles.headerRow}>
           <div className={styles.titleArea}>
             <h2 className={styles.title}>Planned</h2>
             <span className={styles.subtitle}>Everything with a date</span>
@@ -176,7 +202,7 @@ export function PlannedView({
               </span>
             </button>
           </div>
-        </header>
+        </DimPart>
 
         {/* Main Two-Panel Content Area */}
         <div className={styles.contentSplit}>
@@ -218,17 +244,22 @@ export function PlannedView({
         {isCalendarOpen && (
           // The week view already is a calendar
           isWeek ? null : (
-            <PlannedMiniCalendar
-              month={visibleMonth}
-              dotsByDate={dotsByDate}
-              selectedDate={selectedDate}
-              onDateClick={handleDateClick}
-              onMonthChange={handleMonthChange}
-              onTodayClick={handleTodayClick}
-              isDetailOpen={isDetailOpen}
-            />
+            <DimPart as="div" className={styles.calendarDrag}>
+              <PlannedMiniCalendar
+                month={visibleMonth}
+                dotsByDate={dotsByDate}
+                selectedDate={selectedDate}
+                onDateClick={handleDateClick}
+                onMonthChange={handleMonthChange}
+                onTodayClick={handleTodayClick}
+                isDetailOpen={isDetailOpen}
+              />
+            </DimPart>
           )
         )}
+
+        {/* The new task bar is drawn by the creator; this box lies over it to carry the dark layer */}
+        {!isWeek && <DimPart as="div" className={styles.newTaskDrag} decoration />}
       </div>
     </div>
   </ViewSearchContext.Provider>

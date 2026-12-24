@@ -9,6 +9,7 @@
 }
 
 .addColumnColumn {
+  position: relative;
   flex: 0 0 var(--board-column-width);
   width: var(--board-column-width);
 }

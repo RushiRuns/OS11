@@ -7,7 +7,7 @@ import { useUndoRedo } from '../../hooks/useUndoRedo.js';
 import { useCompletionLinger } from '../../hooks/useCompletionLinger.js';
 import { TaskCard } from '../tasks/TaskCard.js';
 import { computeTaskItemEstimate } from '../tasks/TaskList.js';
-import { PlannedDateGroup } from './PlannedDateGroup.js';
+import { PlannedDateGroup, usePlannedGroupLook } from './PlannedDateGroup.js';
 import { EmptyState } from '../../components/EmptyState/EmptyState.js';
 import { TaskContextMenu, type TaskContextMenuPosition } from '../tasks/TaskContextMenu.js';
 import { useOptionalViewSearchContext } from '../search/ViewSearchContext.js';
@@ -71,7 +71,6 @@ const PlannedTaskRow = React.memo(function PlannedTaskRow({
     attributes,
     listeners,
     setNodeRef: setDragRef,
-    isDragging,
   } = useDraggable({
     id: task.id,
     disabled: isSearchFiltering,
@@ -104,7 +103,6 @@ const PlannedTaskRow = React.memo(function PlannedTaskRow({
       className={`${styles.taskRowDroppable} ${isAlone ? styles.loneRow : ''} ${
         isValidHover ? styles.dropActiveRow : ''
       } ${isInvalidHover ? styles.invalidDropRow : ''}`}
-      style={{ opacity: isDragging ? 0.4 : 1 }}
       {...attributes}
       {...listeners}
     >
@@ -129,6 +127,37 @@ const PlannedTaskRow = React.memo(function PlannedTaskRow({
     </div>
   );
 });
+
+/**
+ * The box one heading or one row is placed in. It carries its day's drag look, so the dark layer covers
+ * the full width, and the day number that hangs beside the rows. Only a box whose look changes draws again.
+ */
+function PlannedPiece({
+  group,
+  index,
+  start,
+  measure,
+  children,
+}: {
+  group: PlannedGroup;
+  index: number;
+  start: number;
+  measure: (node: HTMLElement | null) => void;
+  children: React.ReactNode;
+}): React.ReactElement {
+  const look = usePlannedGroupLook(group);
+  return (
+    <div
+      ref={measure}
+      data-index={index}
+      data-drag-area={look}
+      className={styles.virtualItem}
+      style={{ transform: `translateY(${start}px)` }}
+    >
+      {children}
+    </div>
+  );
+}
 
 export function PlannedTimeline({
   groups,
@@ -345,14 +374,12 @@ export function PlannedTimeline({
           if (!item) return null;
 
           return (
-            <div
+            <PlannedPiece
               key={item.key}
-              ref={virtualizer.measureElement}
-              data-index={virtualItem.index}
-              className={styles.virtualItem}
-              style={{
-                transform: `translateY(${virtualItem.start}px)`,
-              }}
+              group={item.group}
+              index={virtualItem.index}
+              start={virtualItem.start}
+              measure={virtualizer.measureElement}
             >
               {item.type === 'header' ? (
                 <PlannedDateGroup
@@ -386,7 +413,7 @@ export function PlannedTimeline({
                   exiting={isExiting(item.task.id)}
                 />
               )}
-            </div>
+            </PlannedPiece>
           );
         })}
       </div>

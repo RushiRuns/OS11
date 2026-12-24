@@ -1,4 +1,6 @@
 .column {
+  position: relative;
+  align-self: stretch;
   flex: 0 0 var(--board-column-width);
   width: var(--board-column-width);
   min-width: 0;
@@ -99,18 +101,21 @@
   padding-top: var(--space-2);
   overflow-y: auto;
   border-radius: var(--board-card-radius);
-  transition: outline 0.15s ease, background-color 0.15s ease;
 }
 
-/* A margin, not a gap, so cards hidden by a search leave no holes */
+/* A margin, not a gap, so cards hidden by a search leave no holes. The margin moves with the card, closing and opening */
 .columnBody > [data-collapsed='false'] {
   margin-bottom: var(--space-2);
+  transition:
+    grid-template-rows var(--motion-row-collapse) var(--ease-out),
+    opacity var(--motion-row-collapse) var(--ease-out),
+    visibility 0s,
+    margin-bottom var(--motion-slow) var(--ease-out);
 }
 
-.columnBody[data-dragover='true'] {
-  outline: 2px dashed var(--accent);
-  outline-offset: -2px;
-  background-color: var(--surface-selected);
+/* A card that folds away with the carried card takes its margin with it */
+.columnBody > .foldedWrap {
+  margin-bottom: 0;
 }
 
 /* Empty column placeholder */

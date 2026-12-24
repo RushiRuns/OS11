@@ -10,6 +10,8 @@ import { between } from '@shared/utils/fractional-index.js';
 import { toISODateOnly } from '@shared/utils/date.js';
 import { useTaskStore } from '../../stores/taskStore.js';
 import { useProjectStore } from '../../stores/projectStore.js';
+import { useAreaZone, useDragUiStore, useFoldedIds } from '../../stores/dragUiStore.js';
+import { areaLook, type AreaLook, type DragZone } from '../tasks/dragRules.js';
 import { BoardColumn } from './BoardColumn.js';
 import { TaskContextMenu, type TaskContextMenuPosition } from '../tasks/TaskContextMenu.js';
 import { useOptionalViewSearchContext } from '../search/ViewSearchContext.js';
@@ -28,6 +30,72 @@ function arrayMove<T>(array: T[], from: number, to: number): T[] {
   const [removed] = newArray.splice(from, 1);
   newArray.splice(to, 0, removed);
   return newArray;
+}
+
+/** The "No Section" column: where a card with no section, or with a section that is gone, is drawn */
+export const UNASSIGNED_COLUMN = '__unassigned__';
+
+/** The column a card is drawn in */
+export function boardColumnKey(
+  sectionId: string | null | undefined,
+  sectionIds: ReadonlySet<string>
+): string {
+  return sectionId && sectionIds.has(sectionId) ? sectionId : UNASSIGNED_COLUMN;
+}
+
+/**
+ * The column that is clear while a card is carried: the one the card is in, in the board's working
+ * copy, which follows the card's middle as the drop does. Over the sidebar, or with no card of this
+ * board, no column is.
+ */
+export function boardClearColumnKey(
+  zone: DragZone,
+  card: { section_id?: string | null } | null | undefined,
+  sectionIds: ReadonlySet<string>
+): string | null {
+  if (zone !== 'main' || !card) return null;
+  return boardColumnKey(card.section_id, sectionIds);
+}
+
+/** The look of one part of the board: the clear column, and the others and the Add Column tile dim */
+export function boardAreaLook(zone: DragZone, clearKey: string | null, area: string | null): AreaLook {
+  return clearKey === null ? undefined : areaLook(zone, clearKey, area);
+}
+
+/**
+ * The cards that fold into a carried card and follow it to its new column: its subtasks, however
+ * deep, that are drawn in the same column (a subtask in another column stays where it is). Done
+ * cards are drawn too, so they go along. In the order they have in the column.
+ */
+export function boardFollowerIds(
+  tasks: ReadonlyArray<Task>,
+  cardId: string,
+  sectionIds: ReadonlySet<string>
+): string[] {
+  const card = tasks.find((t) => t.id === cardId);
+  if (!card) return [];
+  const column = boardColumnKey(card.section_id, sectionIds);
+  const inRun = new Set<string>([cardId]);
+  const followers: Task[] = [];
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const t of tasks) {
+      if (
+        inRun.has(t.id) ||
+        t.is_trashed ||
+        !t.parent_task_id ||
+        !inRun.has(t.parent_task_id) ||
+        boardColumnKey(t.section_id, sectionIds) !== column
+      ) {
+        continue;
+      }
+      inRun.add(t.id);
+      followers.push(t);
+      grew = true;
+    }
+  }
+  return followers.sort((a, b) => a.sort_order - b.sort_order).map((t) => t.id);
 }
 
 export function ProjectBoardView({
@@ -96,10 +164,27 @@ export function ProjectBoardView({
     return activeTasks.filter((t) => !t.section_id || !sectionIds.has(t.section_id));
   }, [activeTasks, sections]);
 
+  // While a card is carried: which column is clear, and which cards are folded into it
+  const columnSectionIds = useMemo(() => new Set(sections.map((s) => s.id)), [sections]);
+  const areaZone = useAreaZone();
+  const { folded: foldedIds, removed: hiddenIds } = useFoldedIds();
+  const clearColumnKey = boardClearColumnKey(
+    areaZone,
+    activeTaskId ? localTasks.find((t) => t.id === activeTaskId) : null,
+    columnSectionIds
+  );
+  const followerIdsRef = useRef<string[]>([]);
+
   // Drag handlers
   const handleDragStart = (event: DragStartEvent) => {
     if (isSearchFiltering) return;
-    setActiveTaskId(String(event.active.id));
+    const activeId = String(event.active.id);
+    setActiveTaskId(activeId);
+    // This runs for every drag in the app: only a card of this board folds its subtasks
+    followerIdsRef.current = boardFollowerIds(localTasks, activeId, columnSectionIds);
+    if (followerIdsRef.current.length > 0) {
+      useDragUiStore.getState().beginFold(activeId, followerIdsRef.current);
+    }
   };
 
   const handleDragOver = (event: DragOverEvent) => {
@@ -161,62 +246,95 @@ export function ProjectBoardView({
   };
 
   const handleDragEnd = async (event: DragEndEvent) => {
-    if (isSearchFiltering) {
+    const followerIds = followerIdsRef.current;
+    followerIdsRef.current = [];
+    // The folded subtasks open again on every way out; a drop that is saved opens them at once
+    let released = followerIds.length === 0;
+    const release = () => {
+      if (released) return;
+      released = true;
+      useDragUiStore.getState().releaseFold();
+    };
+
+    try {
+      if (isSearchFiltering) {
+        setActiveTaskId(null);
+        return;
+      }
+      const { active, over } = event;
+      const activeId = String(active.id);
       setActiveTaskId(null);
-      return;
+
+      if (!over) {
+        setLocalTasks(tasks);
+        return;
+      }
+
+      const overId = String(over.id);
+      if (
+        overId.startsWith('list:') ||
+        overId.startsWith('area:') ||
+        overId.startsWith('project:') ||
+        overId.startsWith('tag:')
+      ) {
+        setLocalTasks(tasks);
+        return;
+      }
+
+      const currentTask = localTasks.find((t) => t.id === activeId);
+      if (!currentTask) {
+        setLocalTasks(tasks);
+        return;
+      }
+
+      const finalSectionId = currentTask.section_id ?? null;
+      // The card is placed among the cards that stay, not against its own subtasks
+      const columnTasks = localTasks.filter(
+        (t) =>
+          (t.section_id ?? null) === finalSectionId &&
+          t.is_trashed === 0 &&
+          !followerIds.includes(t.id)
+      );
+
+      const taskIndex = columnTasks.findIndex((t) => t.id === activeId);
+      if (taskIndex === -1) return;
+
+      const prevTask = taskIndex > 0 ? columnTasks[taskIndex - 1] : null;
+      const nextTask = taskIndex < columnTasks.length - 1 ? columnTasks[taskIndex + 1] : null;
+
+      const newSortOrder = between(
+        prevTask?.sort_order ?? null,
+        nextTask?.sort_order ?? null
+      );
+
+      // The card and its subtasks are all saved in this tick, so they open under the card's new place
+      const savedSectionId = finalSectionId === '__unassigned__' ? null : finalSectionId;
+      const saves = [
+        updateTask({
+          id: activeId,
+          section_id: savedSectionId,
+          sort_order: newSortOrder,
+        }),
+      ];
+      let order = newSortOrder;
+      for (const followerId of followerIds) {
+        order = between(order, nextTask?.sort_order ?? null);
+        saves.push(updateTask({ id: followerId, section_id: savedSectionId, sort_order: order }));
+      }
+      release();
+      await Promise.all(saves);
+    } finally {
+      release();
     }
-    const { active, over } = event;
-    const activeId = String(active.id);
-    setActiveTaskId(null);
-
-    if (!over) {
-      setLocalTasks(tasks);
-      return;
-    }
-
-    const overId = String(over.id);
-    if (
-      overId.startsWith('list:') ||
-      overId.startsWith('area:') ||
-      overId.startsWith('project:') ||
-      overId.startsWith('tag:')
-    ) {
-      setLocalTasks(tasks);
-      return;
-    }
-
-    const currentTask = localTasks.find((t) => t.id === activeId);
-    if (!currentTask) {
-      setLocalTasks(tasks);
-      return;
-    }
-
-    const finalSectionId = currentTask.section_id ?? null;
-    const columnTasks = localTasks.filter(
-      (t) => (t.section_id ?? null) === finalSectionId && t.is_trashed === 0
-    );
-
-    const taskIndex = columnTasks.findIndex((t) => t.id === activeId);
-    if (taskIndex === -1) return;
-
-    const prevTask = taskIndex > 0 ? columnTasks[taskIndex - 1] : null;
-    const nextTask = taskIndex < columnTasks.length - 1 ? columnTasks[taskIndex + 1] : null;
-
-    const newSortOrder = between(
-      prevTask?.sort_order ?? null,
-      nextTask?.sort_order ?? null
-    );
-
-    await updateTask({
-      id: activeId,
-      section_id: finalSectionId === '__unassigned__' ? null : finalSectionId,
-      sort_order: newSortOrder,
-    });
   };
 
   const handleDragCancel = () => {
     setActiveTaskId(null);
     setLocalTasks(tasks);
+    if (followerIdsRef.current.length > 0) {
+      followerIdsRef.current = [];
+      useDragUiStore.getState().releaseFold();
+    }
   };
 
   useDndMonitor({
@@ -263,7 +381,11 @@ export function ProjectBoardView({
 
   return (
     <>
-      <div className={styles.boardContainer} ref={boardContainerRef}>
+      <div
+        className={styles.boardContainer}
+        ref={boardContainerRef}
+        data-drag-areas={clearColumnKey !== null ? '' : undefined}
+      >
         {/* Unassigned column if any tasks lack section */}
         {unassignedTasks.length > 0 && (
           <BoardColumn
@@ -288,6 +410,9 @@ export function ProjectBoardView({
             onAddCard={handleAddCard}
             onRenameSection={() => {}}
             onDeleteSection={() => {}}
+            dragLook={boardAreaLook(areaZone, clearColumnKey, UNASSIGNED_COLUMN)}
+            foldedIds={foldedIds}
+            hiddenIds={hiddenIds}
           />
         )}
 
@@ -311,12 +436,18 @@ export function ProjectBoardView({
               onAddCard={handleAddCard}
               onRenameSection={handleRenameSection}
               onDeleteSection={handleDeleteSection}
+              dragLook={boardAreaLook(areaZone, clearColumnKey, section.id)}
+              foldedIds={foldedIds}
+              hiddenIds={hiddenIds}
             />
           );
         })}
 
         {/* Add Column Column */}
-        <div className={styles.addColumnColumn}>
+        <div
+          className={styles.addColumnColumn}
+          data-drag-area={boardAreaLook(areaZone, clearColumnKey, null)}
+        >
           {isAddingColumn ? (
             <form onSubmit={handleAddColumnSubmit} className={styles.addColumnForm}>
               <input

@@ -24,6 +24,11 @@
   width: 100%;
 }
 
+/* The dark layer of a day also covers the screen's side padding, so no strip beside the rows stays bright */
+.virtualItem[data-drag-area='dim']::after {
+  inset: 0 calc(-1 * var(--view-padding-x));
+}
+
 .emptyWrap {
   flex: 1;
   display: flex;
@@ -54,7 +59,7 @@
 
 /* Invalid drop (Overdue) hover on task row */
 .invalidDropRow {
-  cursor: not-allowed !important;
+  cursor: not-allowed;
 }
 
 .skeletonContainer {

@@ -19,6 +19,13 @@
   gap: var(--space-2) var(--space-4);
   flex-shrink: 0;
   container: planned-head / inline-size;
+  position: relative; /* Carries its own dark layer while a task is carried */
+}
+
+/* The dark layer of the title also covers the room around it: above, beside and below, line included */
+.headerRow[data-drag-area='dim']::after {
+  inset: calc(-1 * var(--view-header-padding-top)) calc(-1 * var(--view-padding-x))
+    calc(-1 * var(--view-header-padding-bottom) - 1px);
 }
 
 .titleArea {
@@ -158,6 +165,22 @@
   padding-bottom: var(--new-task-bar-height);
   container: planned / inline-size; /* The calendar steps aside when this gets narrow */
   --new-task-bar-left: 0px; /* This box already starts where the column's content does */
+}
+
+/* The calendar's own file draws no box that can hold a dark layer, so it sits in one that is as tall as the column */
+.calendarDrag {
+  position: relative;
+  flex: none;
+}
+
+/* The same for the new task bar, which lies at the foot of the screen */
+.newTaskDrag {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--new-task-bar-height);
+  pointer-events: none;
 }
 
 .leftCol {

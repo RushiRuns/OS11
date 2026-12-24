@@ -6,6 +6,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import type { Section, Task } from '@shared/types/index.js';
+import type { AreaLook } from '../tasks/dragRules.js';
 import { BoardCard } from './BoardCard.js';
 import { useOptionalViewSearchContext } from '../search/ViewSearchContext.js';
 import { SearchCollapse } from '../search/SearchCollapse.js';
@@ -23,6 +24,12 @@ export interface BoardColumnProps {
   onAddCard: (sectionId: string, title: string) => void;
   onRenameSection: (sectionId: string, newName: string) => void;
   onDeleteSection: (sectionId: string) => void;
+  /** While a card is carried: this column is clear (under it) or dim (not) */
+  dragLook?: AreaLook;
+  /** The cards that fold away with the carried card: still in the column, shrinking */
+  foldedIds?: ReadonlySet<string>;
+  /** The cards that have left the column's list for the rest of the drag, so it is measured again */
+  hiddenIds?: ReadonlySet<string>;
 }
 
 export function BoardColumn({
@@ -36,12 +43,15 @@ export function BoardColumn({
   onAddCard,
   onRenameSection,
   onDeleteSection,
+  dragLook,
+  foldedIds,
+  hiddenIds,
 }: BoardColumnProps): React.ReactElement {
   const search = useOptionalViewSearchContext();
   const isSearchFiltering = Boolean(search?.isFiltering);
 
   // Droppable setup
-  const { setNodeRef: setDroppableRef, isOver } = useDroppable({
+  const { setNodeRef: setDroppableRef } = useDroppable({
     id: `col_${section.id}`,
   });
 
@@ -148,13 +158,19 @@ export function BoardColumn({
     [isSearchFiltering, tasks, search?.query, search?.results, totalCount]
   );
 
-  const taskIds = useMemo(() => tasks.map((t) => t.id), [tasks]);
+  // The badge counts every card of the column; the list leaves out the ones that are folded away
+  const shownTasks = useMemo(
+    () => (hiddenIds && hiddenIds.size > 0 ? tasks.filter((t) => !hiddenIds.has(t.id)) : tasks),
+    [tasks, hiddenIds]
+  );
+  const taskIds = useMemo(() => shownTasks.map((t) => t.id), [shownTasks]);
 
   return (
     <div
       className={styles.column}
       id={`col_${section.id}`}
       data-has-matches={matchingCount > 0 ? 'true' : 'false'}
+      data-drag-area={dragLook}
     >
       {/* Column Header */}
       <div className={styles.columnHeader}>
@@ -273,30 +289,31 @@ export function BoardColumn({
         )}
 
       {/* Droppable Column Body with Sortable cards */}
-      <div
-        ref={setDroppableRef}
-        className={styles.columnBody}
-        data-dragover={isOver ? 'true' : 'false'}
-      >
+      <div ref={setDroppableRef} className={styles.columnBody}>
         <SortableContext items={taskIds} strategy={verticalListSortingStrategy}>
-          {tasks.map((task) => (
-            <SearchCollapse
-              key={task.id}
-              collapsed={isSearchFiltering && !search?.isRowVisible(task.id)}
-            >
-              <BoardCard
-                task={task}
-                isSelected={selectedTaskId === task.id}
-                onSelect={onSelectTask}
-                onOpenDetail={onOpenDetail}
-                onToggleComplete={onToggleComplete}
-                onContextMenu={onTaskContextMenu}
-              />
-            </SearchCollapse>
-          ))}
+          {shownTasks.map((task) => {
+            const folded = foldedIds?.has(task.id) ?? false;
+            return (
+              <SearchCollapse
+                key={task.id}
+                collapsed={isSearchFiltering && !search?.isRowVisible(task.id)}
+                className={folded ? styles.foldedWrap : undefined}
+              >
+                <BoardCard
+                  task={task}
+                  isSelected={selectedTaskId === task.id}
+                  onSelect={onSelectTask}
+                  onOpenDetail={onOpenDetail}
+                  onToggleComplete={onToggleComplete}
+                  onContextMenu={onTaskContextMenu}
+                  folded={folded}
+                />
+              </SearchCollapse>
+            );
+          })}
         </SortableContext>
 
-        {tasks.length === 0 ? (
+        {shownTasks.length === 0 ? (
           <div className={styles.emptyColumn}>
             <span>Drop cards here</span>
           </div>

@@ -344,20 +344,14 @@
   text-decoration: line-through;
 }
 
-/* Dragging (Placeholder Footprint) */
+/* Dragging: the block stays in place, faded, while its copy follows the pointer */
 .timeBlock[data-dragging="true"] {
-  background: transparent !important;
-  border: 1px dashed var(--border-strong) !important;
-  box-shadow: none !important;
-}
-
-.timeBlock[data-dragging="true"] .timeBlockContent {
-  visibility: hidden !important;
+  opacity: var(--drag-source-opacity);
 }
 
 .timeBlock[data-dragging="true"] .resizeHandleTop,
 .timeBlock[data-dragging="true"] .resizeHandleBottom {
-  display: none !important;
+  display: none;
 }
 
 /* Resizing State */
@@ -390,8 +384,18 @@
   animation-fill-mode: backwards;
 }
 
+/* The block was on screen at 35% while it was carried, so it comes back up from there */
+@keyframes schedulerBlockLand {
+  from {
+    opacity: var(--drag-source-opacity);
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .timeBlock[data-arrived="true"] {
-  animation: schedulerBlockIn var(--motion-default) var(--ease-out);
+  animation: schedulerBlockLand var(--motion-default) var(--ease-out);
   transition: none !important;
 }
 
@@ -524,10 +528,6 @@
   transform: translateY(-50%);
 }
 
-.timeBlock[data-dragging="true"] .timeBlockCheck {
-  visibility: hidden;
-}
-
 /* Remove Button */
 .timeBlockRemoveBtn {
   position: absolute;
@@ -626,45 +626,33 @@
   display: none !important;
 }
 
-/* Drag Overlay Preview */
-@keyframes schedulerGhostLift {
-  from {
-    transform: scale(1);
-  }
-  to {
-    transform: scale(var(--lift-scale));
-  }
-}
-
+/* Drag Overlay Preview: the same soft card as the "To place" one. It must stay below .timeBlock,
+   whose rules it overrides by order. */
 .dragOverlayBlock {
-  position: relative !important;
-  left: auto !important;
-  right: auto !important;
-  top: auto !important;
-  width: var(--planned-calendar-width) !important;
-  min-height: var(--task-height-comfortable) !important;
-  border: 1px solid var(--accent) !important;
-  background-color: var(--surface-raised) !important;
-  background-image: linear-gradient(var(--accent-muted), var(--accent-muted)) !important;
-  box-shadow: var(--shadow-lg) !important;
-  cursor: grabbing !important;
-  transform: scale(var(--lift-scale));
-  animation: schedulerGhostLift var(--motion-fast) var(--ease-out);
-  pointer-events: none !important;
-  z-index: 1000 !important;
+  position: relative;
+  left: auto;
+  right: auto;
+  top: auto;
+  width: var(--planned-calendar-width);
+  min-height: var(--task-height-comfortable);
+  border: 1px solid var(--border-default);
+  background-color: var(--surface-overlay);
+  box-shadow: var(--drag-card-shadow);
+  cursor: grabbing;
+  pointer-events: none;
 }
 
 .dragOverlayOverGrid {
-  opacity: 0.85 !important;
+  opacity: 0.85;
 }
 
 .dragOverlayOverList {
-  opacity: 1 !important;
+  opacity: 1;
 }
 
 .dragOverlayOutside {
-  opacity: 0.35 !important;
-  cursor: not-allowed !important;
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 /* "To place": today's tasks without a time */
@@ -735,7 +723,7 @@
 }
 
 .toPlaceRowDragging {
-  opacity: 0.4;
+  opacity: var(--drag-source-opacity);
 }
 
 .toPlaceTitle {
