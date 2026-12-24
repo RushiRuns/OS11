@@ -230,6 +230,20 @@
   border: 1.5px solid var(--checkbox-border);
 }
 
+/* The bar being carried stays where it is, dimmed. Two classes, so it beats .taskBarCompleted */
+.taskBar.taskBarHeld {
+  opacity: var(--drag-source-opacity);
+}
+
+/* A copy of it follows the pointer sideways; --bar-shift is set from the code */
+.taskBar.taskBarPreview {
+  --bar-shift: 0px;
+  z-index: 4;
+  box-shadow: var(--drag-card-shadow);
+  pointer-events: none;
+  transform: translateX(var(--bar-shift));
+}
+
 /* "25 Dec →" at an edge, for a bar that is beyond it */
 .edgeNote {
   position: absolute;

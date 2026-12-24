@@ -1,10 +1,14 @@
 import React, { useState, useMemo } from 'react';
+import { useDraggable, useDroppable } from '@dnd-kit/core';
 import type { Project, Task } from '@shared/types/index.js';
 import { capitalizeFirstLetter } from '@shared/utils/index.js';
 import { toISODateOnly } from '@shared/utils/date.js';
 import { useTaskStore } from '../../stores/taskStore.js';
 import { pickOnClick, useSelectionStore } from '../../stores/selectionStore.js';
+import { useAreaZone, useDragUiStore, type DragUiState } from '../../stores/dragUiStore.js';
 import { useToday } from '../../hooks/useToday.js';
+import { areaLook, type AreaLook } from '../tasks/dragRules.js';
+import { CALENDAR_DAY_TYPE, calendarDayId } from '../lists/scheduler/schedulerCollision.js';
 import styles from './ProjectCalendarView.module.css';
 
 interface ProjectCalendarViewProps {
@@ -16,6 +20,107 @@ interface ProjectCalendarViewProps {
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+type SubtaskCount = { completed: number; total: number };
+
+/** The drag of one task chip: the bare task id, and the same data as a task row's */
+export function calendarChipDrag(task: Task, subtaskCount?: SubtaskCount) {
+  return {
+    id: task.id,
+    data: { type: 'task-row' as const, taskId: task.id, task, subtaskCount },
+  };
+}
+
+/** The drop area of one day: its id, and the day as the key App and the look read */
+export function calendarDayDrop(date: string) {
+  return {
+    id: calendarDayId(date),
+    data: { type: CALENDAR_DAY_TYPE, date, groupKey: date },
+  };
+}
+
+/** The look of one day while a task is carried: the day under the pointer is clear, the others are dim */
+export function calendarDayLook(
+  state: Pick<DragUiState, 'kind' | 'zone' | 'overGroupKey'>,
+  date: string
+): AreaLook {
+  return areaLook(state.kind === 'block' ? 'none' : state.zone, state.overGroupKey, date);
+}
+
+interface CalendarChipProps {
+  task: Task;
+  subtaskCount?: SubtaskCount;
+  className: string;
+  title: string;
+  onClick: (e: React.MouseEvent<HTMLDivElement>) => void;
+  children: React.ReactNode;
+}
+
+/** A task on its day. It is carried with the shared drag, and stays in place, dim, while it is carried. */
+export function CalendarChip({
+  task,
+  subtaskCount,
+  className,
+  title,
+  onClick,
+  children,
+}: CalendarChipProps): React.ReactElement {
+  const { listeners, setNodeRef, isDragging } = useDraggable(calendarChipDrag(task, subtaskCount));
+
+  return (
+    <div
+      ref={setNodeRef}
+      {...listeners}
+      className={className}
+      title={title}
+      data-dragging={isDragging ? 'true' : 'false'}
+      onClick={onClick}
+    >
+      {children}
+    </div>
+  );
+}
+
+interface CalendarDayProps {
+  date: string;
+  className: string;
+  onDrop: (e: React.DragEvent<HTMLDivElement>) => void;
+  children: React.ReactNode;
+}
+
+/** One day of the grid: a drop area, dim while a task is carried unless the pointer is on it */
+export function CalendarDay({
+  date,
+  className,
+  onDrop,
+  children,
+}: CalendarDayProps): React.ReactElement {
+  const { setNodeRef } = useDroppable(calendarDayDrop(date));
+  const look = useDragUiStore((state) => calendarDayLook(state, date));
+
+  return (
+    <div ref={setNodeRef} className={className} data-drag-area={look} onDrop={onDrop}>
+      {children}
+    </div>
+  );
+}
+
+/** A part of the calendar that is dim whenever a task is carried over the main view, and never clear */
+export function CalendarDim({
+  className,
+  children,
+}: {
+  className: string;
+  children: React.ReactNode;
+}): React.ReactElement {
+  const look = areaLook(useAreaZone(), null, null);
+
+  return (
+    <div className={className} data-drag-area={look}>
+      {children}
+    </div>
+  );
+}
+
 export function ProjectCalendarView({
   tasks,
   onSelectTask,
@@ -24,7 +129,6 @@ export function ProjectCalendarView({
   const { updateTask } = useTaskStore();
   const [currentDate, setCurrentDate] = useState(new Date());
   const pickedIds = useSelectionStore((state) => state.selectedIds);
-  const [dragOverDate, setDragOverDate] = useState<string | null>(null);
 
   const todayStr = useToday();
 
@@ -109,6 +213,20 @@ export function ProjectCalendarView({
     return map;
   }, [tasks]);
 
+  // How many subtasks each task has, for the card that is carried
+  const subtaskCounts = useMemo(() => {
+    const counts = new Map<string, SubtaskCount>();
+    for (const t of tasks) {
+      if (t.is_trashed === 0 && t.parent_task_id) {
+        const count = counts.get(t.parent_task_id) ?? { completed: 0, total: 0 };
+        count.total += 1;
+        if (t.is_completed === 1) count.completed += 1;
+        counts.set(t.parent_task_id, count);
+      }
+    }
+    return counts;
+  }, [tasks]);
+
   const handlePrevMonth = () => {
     setCurrentDate(new Date(year, month - 1, 1));
   };
@@ -122,22 +240,8 @@ export function ProjectCalendarView({
   };
 
   // Drag-and-drop to reschedule
-  const handleDragStart = (e: React.DragEvent, taskId: string) => {
-    e.dataTransfer.setData('text/plain', taskId);
-  };
-
-  const handleDragOver = (e: React.DragEvent, dateStr: string) => {
-    e.preventDefault();
-    setDragOverDate(dateStr);
-  };
-
-  const handleDragLeave = () => {
-    setDragOverDate(null);
-  };
-
   const handleDrop = async (e: React.DragEvent, targetDate: string) => {
     e.preventDefault();
-    setDragOverDate(null);
     const taskId = e.dataTransfer.getData('text/plain');
     if (!taskId) return;
 
@@ -158,9 +262,9 @@ export function ProjectCalendarView({
   const monthName = currentDate.toLocaleDateString('default', { month: 'long', year: 'numeric' });
 
   return (
-    <div className={styles.calendarContainer}>
+    <div className={styles.calendarContainer} data-drag-areas="">
       {/* Navigation Header */}
-      <div className={styles.calendarNav}>
+      <CalendarDim className={styles.calendarNav}>
         <h2 className={styles.monthTitle}>{monthName}</h2>
 
         <div className={styles.navControls}>
@@ -210,31 +314,27 @@ export function ProjectCalendarView({
             </svg>
           </button>
         </div>
-      </div>
+      </CalendarDim>
 
       {/* Weekday Labels Header */}
-      <div className={styles.weekdayHeader}>
+      <CalendarDim className={styles.weekdayHeader}>
         {WEEKDAYS.map((day) => (
           <div key={day} className={styles.weekdayCell}>
             {day}
           </div>
         ))}
-      </div>
+      </CalendarDim>
 
       {/* Calendar 7x6 Grid */}
       <div className={styles.calendarGrid}>
         {calendarCells.map((cell) => {
           const dayTasks = tasksByDate.get(cell.dateStr) ?? [];
-          const isDragOver = dragOverDate === cell.dateStr;
 
           return (
-            <div
+            <CalendarDay
               key={cell.dateStr}
-              className={`${styles.dayCell} ${!cell.isCurrentMonth ? styles.dayCellOtherMonth : ''} ${
-                isDragOver ? styles.dayCellDragOver : ''
-              }`}
-              onDragOver={(e) => handleDragOver(e, cell.dateStr)}
-              onDragLeave={handleDragLeave}
+              date={cell.dateStr}
+              className={`${styles.dayCell} ${!cell.isCurrentMonth ? styles.dayCellOtherMonth : ''}`}
               onDrop={(e) => handleDrop(e, cell.dateStr)}
             >
               <div className={styles.dayHeader}>
@@ -253,10 +353,10 @@ export function ProjectCalendarView({
                   const isSelected = selectedTaskId === task.id;
 
                   return (
-                    <div
+                    <CalendarChip
                       key={task.id}
-                      draggable
-                      onDragStart={(e) => handleDragStart(e, task.id)}
+                      task={task}
+                      subtaskCount={subtaskCounts.get(task.id)}
                       onClick={(e) => {
                         if (!pickOnClick(e, task.id)) onSelectTask(task);
                       }}
@@ -270,11 +370,11 @@ export function ProjectCalendarView({
                         style={{ backgroundColor: priorityDots[task.priority] ?? 'transparent' }}
                       />
                       <span className={styles.taskPillTitle}>{capitalizeFirstLetter(task.title)}</span>
-                    </div>
+                    </CalendarChip>
                   );
                 })}
               </div>
-            </div>
+            </CalendarDay>
           );
         })}
       </div>

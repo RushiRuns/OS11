@@ -17,6 +17,22 @@ export function getSidebarEdge(
   );
 }
 
+/** The kind of a drop area that is one day of a project's calendar */
+export const CALENDAR_DAY_TYPE = 'calendar-day';
+
+const CALENDAR_DAY_PREFIX = 'cal-day:';
+
+/** The drop id of one day of a project's calendar, from its local YYYY-MM-DD */
+export function calendarDayId(date: string): string {
+  return `${CALENDAR_DAY_PREFIX}${date}`;
+}
+
+/** The local YYYY-MM-DD of a calendar day's drop id, or null for any other id */
+export function calendarDayOf(id: string | number | null | undefined): string | null {
+  const match = /^cal-day:(\d{4}-\d{2}-\d{2})$/.exec(String(id ?? ''));
+  return match ? match[1] : null;
+}
+
 /**
  * Custom collision detection for the single shared DndContext.
  *
@@ -30,6 +46,8 @@ export function getSidebarEdge(
  * 3. Otherwise (task row or list drag), excludes 'scheduler-grid' and 'my-day-list-drop-zone'.
  *    - If the pointer is in the sidebar's column, returns the sidebar item under it, or nothing.
  *      Sidebar items sit side by side, and the dragged row's centre can be far from the pointer.
+ *    - On a project's calendar the days are the only targets, and the pointer must be on one: over the
+ *      month header, the weekday row or the gaps there is none.
  *    - An area's project tile takes the drop only while the pointer is on it.
  *    - On Planned, picks from what is on the same line as the pointer, so the day is the one pointed at.
  *    - Otherwise runs standard closestCenter collision for list rows.
@@ -121,6 +139,23 @@ export const schedulerCollisionDetection: CollisionDetection = (args) => {
 
   if (pointerCoordinates.x <= sidebarRight) {
     return pointerWithin({ ...args, droppableContainers: sidebarItems });
+  }
+
+  // A calendar's days: only the one under the pointer takes the drop, never the nearest by centre.
+  // A day scrolled out of the grid still has a box under the header, so the grid's own box clips it.
+  const calendarDays = filteredContainers.filter((c) => c.data.current?.type === CALENDAR_DAY_TYPE);
+  if (calendarDays.length > 0) {
+    const shownDays = calendarDays.filter((c) => {
+      const view = c.node.current?.parentElement?.getBoundingClientRect();
+      return (
+        !view ||
+        (pointerCoordinates.x >= view.left &&
+          pointerCoordinates.x <= view.right &&
+          pointerCoordinates.y >= view.top &&
+          pointerCoordinates.y <= view.bottom)
+      );
+    });
+    return pointerWithin({ ...args, droppableContainers: shownDays });
   }
 
   const isProjectTile = (c: (typeof filteredContainers)[number]) =>

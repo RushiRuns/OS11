@@ -50,7 +50,7 @@ import {
 } from '@dnd-kit/core';
 import { AppPointerSensor } from './utils/dndSensors.js';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
-import { schedulerCollisionDetection } from './features/lists/scheduler/schedulerCollision.js';
+import { schedulerCollisionDetection, calendarDayOf } from './features/lists/scheduler/schedulerCollision.js';
 import { TaskRowDragOverlay } from './features/tasks/TaskRowDragOverlay.js';
 import { DragLanding, captureDragCard } from './components/DragLayer/DragLanding.js';
 import { DragZoneWatcher } from './components/DragLayer/DragZoneWatcher.js';
@@ -1172,6 +1172,15 @@ export function App(): React.ReactElement {
             for (const id of tagged) await useTagStore.getState().addTagToTask(id, targetTagId);
           },
         });
+      }
+      return;
+    }
+
+    // A day of a project's calendar: the task is due that day
+    const calendarDay = calendarDayOf(over.id);
+    if (calendarDay) {
+      if (task.due_date !== calendarDay) {
+        await useTaskStore.getState().updateTask({ id: activeTaskId, due_date: calendarDay });
       }
       return;
     }

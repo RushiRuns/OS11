@@ -102,8 +102,8 @@
 
 .groupDragOver {
   background-color: var(--surface-hover);
-  outline: 2px dashed var(--accent);
-  outline-offset: -2px;
+  outline: var(--space-px) solid var(--border-strong);
+  outline-offset: calc(-1 * var(--space-px));
 }
 
 .areaHeadLit,

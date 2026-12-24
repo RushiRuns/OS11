@@ -6,7 +6,7 @@ import { useListStore, useSmartLists } from '../../stores/listStore.js';
 import { useTaskStore, getDescendantTaskIds } from '../../stores/taskStore.js';
 import { useModuleStore } from '../../stores/moduleStore.js';
 import { useTagStore } from '../../stores/tagStore.js';
-import { ListItem } from './ListItem.js';
+import { ListItem, landingSide } from './ListItem.js';
 import { RowListIcon } from './tile-icons.js';
 import { projectProgress } from './project-progress.js';
 import { CreateListModal } from '../lists/CreateListModal.js';
@@ -358,6 +358,30 @@ export function Sidebar(): React.ReactElement {
   const [draggingProjectId, setDraggingProjectId] = useState<string | null>(null);
   const [draggingTopItemId, setDraggingTopItemId] = useState<string | null>(null);
 
+  // The look of a row carried with the browser's own drag: the row held, and the row under it
+  const [heldRowId, setHeldRowId] = useState<string | null>(null);
+  const [overRowId, setOverRowId] = useState<string | null>(null);
+  const heldTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // The row dims one tick after the drag starts: the browser takes its drag picture right after the
+  // start handlers, and the picture must not be dim
+  const startRowDrag = useCallback((rowId: string) => {
+    if (heldTimer.current !== null) clearTimeout(heldTimer.current);
+    heldTimer.current = setTimeout(() => {
+      heldTimer.current = null;
+      setHeldRowId(rowId);
+    }, 0);
+  }, []);
+
+  const endRowDrag = useCallback(() => {
+    if (heldTimer.current !== null) {
+      clearTimeout(heldTimer.current);
+      heldTimer.current = null;
+    }
+    setHeldRowId(null);
+    setOverRowId(null);
+  }, []);
+
   // Sidebar resizer state (180px - 280px)
   const [isResizing, setIsResizing] = useState(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
@@ -641,12 +665,13 @@ export function Sidebar(): React.ReactElement {
       setDraggingProjectId(null);
       setDraggingTopItemId(null);
       setDragOverAreaId(null);
+      endRowDrag();
     };
     window.addEventListener('dragend', handleDragEnd);
     return () => {
       window.removeEventListener('dragend', handleDragEnd);
     };
-  }, []);
+  }, [endRowDrag]);
 
   // Compute active task count for a project
   const getProjectTaskCount = useCallback(
@@ -671,6 +696,7 @@ export function Sidebar(): React.ReactElement {
 
   // Drag over handler for top section items
   const handleTopSectionDragOver = (e: React.DragEvent, targetId: string) => {
+    setOverRowId(draggingTopItemId && draggingTopItemId !== targetId ? targetId : null);
     if (draggingTopItemId) {
       e.preventDefault();
     } else if (targetId === 'smart_my_day') {
@@ -680,9 +706,36 @@ export function Sidebar(): React.ReactElement {
     }
   };
 
+  // Drag over a project row: it is the row under the pointer only while a project row is carried
+  const setProjectOverRow = (rowId: string) => {
+    setOverRowId(
+      draggingProjectId && !draggingTopItemId && rowId !== `project:${draggingProjectId}` ? rowId : null
+    );
+  };
+
+  // The side of the row under the pointer that the carried row ends up on. The drops move it to that
+  // row's index in the list they reorder: the top section, or all the projects (across areas too).
+  const topLanding =
+    overRowId && draggingTopItemId
+      ? landingSide(
+          topSectionItems.map((item) => item.id),
+          draggingTopItemId,
+          overRowId
+        )
+      : null;
+  const projectLanding =
+    overRowId && draggingProjectId && !draggingTopItemId
+      ? landingSide(
+          projects.map((p) => `project:${p.id}`),
+          `project:${draggingProjectId}`,
+          overRowId
+        )
+      : null;
+
   // Reorder top section on drop, or assign task if task is dropped
   const handleTopSectionDrop = async (e: React.DragEvent, targetItem: TopSectionItem) => {
     e.preventDefault();
+    endRowDrag();
     const taskId = e.dataTransfer.getData('text/plain');
 
     if (taskId && !draggingTopItemId && !draggingListId && !draggingProjectId) {
@@ -843,6 +896,7 @@ export function Sidebar(): React.ReactElement {
 
   const handleProjectItemDrop = async (e: React.DragEvent, targetProjectId: string) => {
     e.preventDefault();
+    endRowDrag();
     const taskId = e.dataTransfer.getData('text/plain') || (window as any).__draggingTaskId;
     if (taskId && !draggingProjectId && !draggingListId) {
       const originalTask = tasksById[taskId] ? { ...tasksById[taskId] } : null;
@@ -1083,6 +1137,10 @@ export function Sidebar(): React.ReactElement {
       ref={sidebarRef}
       className={styles.sidebarContainer}
       aria-label="Application Sidebar"
+      onDragOver={(e) => {
+        // Over anything that is not a row to carry, no row is the row under the pointer
+        if (!(e.target as HTMLElement).closest('[draggable="true"]')) setOverRowId(null);
+      }}
     >
       {/* Top Profile Header & Collapse Toggle */}
       <div className={styles.header}>
@@ -1233,6 +1291,8 @@ export function Sidebar(): React.ReactElement {
                   }
                 }}
                 isDraggable
+                isHeld={heldRowId === item.id && draggingTopItemId === item.id}
+                landing={overRowId === item.id ? (topLanding ?? undefined) : undefined}
                 onDragStart={(_e) => {
                   setDraggingTopItemId(item.id);
                   if (isProject) {
@@ -1240,6 +1300,7 @@ export function Sidebar(): React.ReactElement {
                   } else {
                     setDraggingListId(item.rawId);
                   }
+                  startRowDrag(item.id);
                 }}
                 onDragOver={(e) => handleTopSectionDragOver(e, item.id)}
                 onDrop={(e) => handleTopSectionDrop(e, item)}
@@ -1312,10 +1373,16 @@ export function Sidebar(): React.ReactElement {
                   }}
                   onContextMenu={(e) => handleProjectContextMenu(e, project)}
                   isDraggable
-                  onDragStart={(_e) => setDraggingProjectId(project.id)}
-                  onDragOver={(e) => {
+                  isHeld={heldRowId === `project:${project.id}` && draggingProjectId === project.id}
+                  landing={overRowId === `project:${project.id}` ? (projectLanding ?? undefined) : undefined}
+                  onDragStart={(_e) => {
+                    setDraggingProjectId(project.id);
+                    startRowDrag(`project:${project.id}`);
+                  }}
+                  onDragOver={(e, listId) => {
                     e.preventDefault();
                     e.dataTransfer.dropEffect = 'move';
+                    setProjectOverRow(listId);
                   }}
                   onDrop={(e) => handleProjectItemDrop(e, project.id)}
                 />
@@ -1347,6 +1414,7 @@ export function Sidebar(): React.ReactElement {
                   onDrop={async (e) => {
                     e.preventDefault();
                     setDragOverAreaId(null);
+                    endRowDrag();
                     if (draggingProjectId) {
                       await updateProject(draggingProjectId, { area_id: area.id });
                       setDraggingProjectId(null);
@@ -1415,10 +1483,18 @@ export function Sidebar(): React.ReactElement {
                           }}
                           onContextMenu={(e) => handleProjectContextMenu(e, project)}
                           isDraggable
-                          onDragStart={(_e) => setDraggingProjectId(project.id)}
-                          onDragOver={(e) => {
+                          isHeld={heldRowId === `project:${project.id}` && draggingProjectId === project.id}
+                          landing={
+                            overRowId === `project:${project.id}` ? (projectLanding ?? undefined) : undefined
+                          }
+                          onDragStart={(_e) => {
+                            setDraggingProjectId(project.id);
+                            startRowDrag(`project:${project.id}`);
+                          }}
+                          onDragOver={(e, listId) => {
                             e.preventDefault();
                             e.dataTransfer.dropEffect = 'move';
+                            setProjectOverRow(listId);
                           }}
                           onDrop={(e) => handleProjectItemDrop(e, project.id)}
                         />

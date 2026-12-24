@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo, useCallback, useLayoutEffect } from 'react';
+import React, { useState, useRef, useMemo, useCallback, useEffect, useLayoutEffect } from 'react';
 import { differenceInCalendarDays, parseISO } from 'date-fns';
 import type { Project, Milestone, Task } from '@shared/types/index.js';
 import { capitalizeFirstLetter } from '@shared/utils/index.js';
@@ -15,6 +15,13 @@ type ZoomLevel = 'day' | 'week' | 'month' | 'quarter';
 // Keep these equal to --timeline-row-height and --timeline-names-width in tokens.css
 const ROW_HEIGHT = 38;
 const NAMES_WIDTH = 262;
+
+// How far the pointer moves sideways before a press counts as carrying the bar, not a click
+const CARRY_AFTER_PX = 4;
+
+export function isBarCarried(shift: number): boolean {
+  return Math.abs(shift) >= CARRY_AFTER_PX;
+}
 
 interface ProjectTimelineViewProps {
   project: Project;
@@ -38,6 +45,11 @@ export function ProjectTimelineView({
   const [draggingTaskId, setDraggingTaskId] = useState<string | null>(null);
   const dragStartXRef = useRef<number>(0);
   const dragOrigDateRef = useRef<string | null>(null);
+  const dragShiftRef = useRef<number>(0);
+  const previewRef = useRef<HTMLDivElement | null>(null);
+  const endDragRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => () => endDragRef.current?.(), []);
 
   // Determine timeline date bounds
   const today = useToday();
@@ -223,13 +235,35 @@ export function ProjectTimelineView({
   // Drag to reschedule handlers
   const handleBarMouseDown = (e: React.MouseEvent, task: Task) => {
     e.stopPropagation();
-    setDraggingTaskId(task.id);
     dragStartXRef.current = e.clientX;
     dragOrigDateRef.current = task.due_date || today;
+    dragShiftRef.current = 0;
+    let carried = false;
 
-    const handleMouseUp = async (upEvent: MouseEvent) => {
+    function end() {
+      window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
+      window.removeEventListener('blur', end);
+      endDragRef.current = null;
       setDraggingTaskId(null);
+    }
+
+    function handleMouseMove(moveEvent: MouseEvent) {
+      // A button let go over the title bar never reaches the page
+      if (moveEvent.buttons === 0) {
+        end();
+        return;
+      }
+      dragShiftRef.current = moveEvent.clientX - dragStartXRef.current;
+      previewRef.current?.style.setProperty('--bar-shift', `${dragShiftRef.current}px`);
+      if (!carried && isBarCarried(dragShiftRef.current)) {
+        carried = true;
+        setDraggingTaskId(task.id);
+      }
+    }
+
+    async function handleMouseUp(upEvent: MouseEvent) {
+      end();
 
       const deltaX = upEvent.clientX - dragStartXRef.current;
       const daysShift = Math.round(deltaX / dayWidth);
@@ -238,9 +272,12 @@ export function ProjectTimelineView({
         const newDueDate = addDaysISO(dragOrigDateRef.current, daysShift);
         await updateTask({ id: task.id, due_date: newDueDate });
       }
-    };
+    }
 
+    endDragRef.current = end;
+    window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseup', handleMouseUp);
+    window.addEventListener('blur', end);
   };
 
   const canvasWidth = totalDays * dayWidth;
@@ -355,18 +392,16 @@ export function ProjectTimelineView({
             {taskLayouts.map(({ task, left, width }) => {
               const isDone = task.is_completed === 1;
               const isOverdue = !isDone && task.due_date && task.due_date < today;
+              const isHeld = draggingTaskId === task.id;
+              const barState = `${isDone ? styles.taskBarCompleted : ''} ${
+                isOverdue ? styles.taskBarOverdue : ''
+              } ${task.due_date ? '' : styles.taskBarUndated}`;
 
               return (
                 <div key={task.id} className={styles.taskRow}>
                   <div
-                    className={`${styles.taskBar} ${isDone ? styles.taskBarCompleted : ''} ${
-                      isOverdue ? styles.taskBarOverdue : ''
-                    } ${task.due_date ? '' : styles.taskBarUndated}`}
-                    style={{
-                      left,
-                      width,
-                      opacity: draggingTaskId === task.id ? 0.7 : 1,
-                    }}
+                    className={`${styles.taskBar} ${barState} ${isHeld ? styles.taskBarHeld : ''}`}
+                    style={{ left, width }}
                     onMouseDown={(e) => {
                       // Picking a bar must not also start to drag it
                       if (!e.ctrlKey && !e.metaKey && !e.shiftKey) handleBarMouseDown(e, task);
@@ -376,6 +411,17 @@ export function ProjectTimelineView({
                     }}
                     title={`${capitalizeFirstLetter(task.title)} (Due: ${task.due_date || 'None'})`}
                   />
+                  {isHeld && (
+                    <div
+                      ref={(el) => {
+                        previewRef.current = el;
+                        el?.style.setProperty('--bar-shift', `${dragShiftRef.current}px`);
+                      }}
+                      className={`${styles.taskBar} ${barState} ${styles.taskBarPreview}`}
+                      style={{ left, width }}
+                      aria-hidden="true"
+                    />
+                  )}
                   {edgeNote(task, left, width)}
                 </div>
               );

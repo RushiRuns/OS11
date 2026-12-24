@@ -30,6 +30,26 @@ interface ListItemProps {
   onDragStart?: (e: React.DragEvent, listId: string) => void;
   onDragOver?: (e: React.DragEvent, listId: string) => void;
   onDrop?: (e: React.DragEvent, listId: string) => void;
+  /** The row is carried with the browser's own drag */
+  isHeld?: boolean;
+  /** A carried row ends up on this side of this row */
+  landing?: 'above' | 'below';
+}
+
+/**
+ * The side of the row under the pointer that a carried row ends up on. The drop moves the carried
+ * row to the index of the row under it, so it ends below that row when it came from above in
+ * `order`, and above it when it came from below. No side for the same row or a row not in `order`.
+ */
+export function landingSide(
+  order: readonly string[],
+  heldId: string,
+  overId: string
+): 'above' | 'below' | null {
+  const from = order.indexOf(heldId);
+  const to = order.indexOf(overId);
+  if (from === -1 || to === -1 || from === to) return null;
+  return from < to ? 'below' : 'above';
 }
 
 export const ListItem = memo(function ListItem({
@@ -48,6 +68,8 @@ export const ListItem = memo(function ListItem({
   onDragStart,
   onDragOver,
   onDrop,
+  isHeld = false,
+  landing,
 }: ListItemProps): React.ReactElement {
   const { setNodeRef } = useDroppable({
     id: droppableId || `droppable-${list.id}`,
@@ -128,8 +150,9 @@ export const ListItem = memo(function ListItem({
     <button
       ref={setNodeRef}
       type="button"
-      className={`${shapeClass} ${lit ? styles.dropLit : ''}`}
+      className={`${shapeClass} ${lit ? styles.dropLit : ''} ${isHeld ? styles.rowHeld : ''} ${landing === 'above' ? styles.rowLandAbove : ''} ${landing === 'below' ? styles.rowLandBelow : ''}`}
       data-drop-id={droppableId}
+      data-landing={landing}
       onClick={handleClick}
       onContextMenu={handleContextMenu}
       draggable={isDraggable}

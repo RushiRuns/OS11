@@ -132,6 +132,39 @@
   color: var(--text-primary);
 }
 
+/* A row carried with the browser's own drag. It is dimmed one tick after the grab, so that the
+   picture the browser takes of it is not dim. */
+.rowHeld {
+  opacity: var(--drag-source-opacity);
+}
+
+/* The row under a carried row gets a thin line on the edge the carried row ends up at. The line
+   sits inside the row, so nothing moves. */
+.rowLandAbove,
+.rowLandBelow {
+  position: relative;
+}
+
+.rowLandAbove::after,
+.rowLandBelow::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: var(--space-0-5);
+  border-radius: var(--radius-full);
+  background: var(--text-tertiary);
+  pointer-events: none;
+}
+
+.rowLandAbove::after {
+  top: 0;
+}
+
+.rowLandBelow::after {
+  bottom: 0;
+}
+
 /* The number grows to one and a half times its size, turns blue and settles back */
 .rowCountPop {
   animation: countPop var(--motion-count-pop) var(--ease-out);

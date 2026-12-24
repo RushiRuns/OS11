@@ -2124,6 +2124,272 @@ async function run() {
           }
         }
       }
+      // Plan 80: the calendar's chips, the timeline's bars and the sidebar's reordering.
+      // Run on their own, as `drag-calendar`, `drag-timeline` and `drag-sidebar`, or all three as `drag-other`.
+      const runOther = only.includes('drag-other');
+      const runCalendar = runOther || only.includes('drag-calendar');
+      const runTimeline = runOther || only.includes('drag-timeline');
+      const runSidebar = runOther || only.includes('drag-sidebar');
+      if (runCalendar || runTimeline || runSidebar) {
+        /** A drag made with the mouse API reports the pointer one move late; a small extra move brings it up to date. */
+        const nudge = async (point) => {
+          await win.mouse.move(point.x + 1, point.y);
+          await win.mouse.move(point.x, point.y);
+        };
+        /** The marked parts of the open view: what each holds, and whether it is dim or clear. */
+        const marksOf = () =>
+          win.evaluate(() =>
+            [...document.querySelectorAll('main [data-drag-area]')].map((el) => {
+              const veil = getComputedStyle(el, '::after').content;
+              return {
+                look: el.getAttribute('data-drag-area'),
+                text: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40),
+                veil: veil !== 'none' && veil !== 'normal',
+              };
+            })
+          );
+        const opacityOf = (locator) => locator.evaluate((el) => Number(getComputedStyle(el).opacity));
+        const dueOf = async (title) => (await call(win, 'tasks:get-by-id', sample.tasks[title].id)).due_date;
+        let now;
+
+        // The project calendar: a chip is carried like a list task, and the day under it clears
+        if (runCalendar) {
+          for (const theme of THEMES) {
+            // A drop moves a task for good, so each theme carries its own tasks
+            const [pick, second] = theme === 'light'
+              ? ['Add the colour tokens', 'Draw the empty states']
+              : ['Test drag and drop', 'Build the task row'];
+            // A day of this month that is far from the chips
+            const number = today.getDate() > 15 ? today.getDate() - 10 : today.getDate() + 10;
+            const targetDate = day(today, number - today.getDate());
+            const chip = (title) => main().locator('[class*="taskPill"]').filter({ hasText: title }).first();
+            const dayCell = (n) =>
+              main()
+                .locator('[class*="dayCell"]:not([class*="dayCellOtherMonth"])')
+                .filter({ has: win.locator('[class*="dayNumber"]', { hasText: exactly(String(n)) }) })
+                .first();
+            const pickUp = async (title) => {
+              const box = await chip(title).boundingBox();
+              const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+              await win.mouse.move(start.x, start.y);
+              await win.mouse.down();
+              await win.mouse.move(start.x + 12, start.y + 12, { steps: 3 });
+              await win.waitForTimeout(700);
+              return box;
+            };
+            await reload(theme);
+            await project('OS11', 'Calendar');
+            await chip(pick).waitFor();
+            await win.waitForTimeout(500);
+            check(`${theme} calendar: nothing is marked before a grab`, (await marksOf()).length === 0, JSON.stringify(await marksOf()));
+
+            const chipBox = await pickUp(pick);
+            now = await looks();
+            check(`${theme} calendar: the drag has started and the card is wider than the chip`, now.zone === 'main' && now.card !== null && now.card.width > chipBox.width + 4, JSON.stringify({ card: now.card, chipWidth: chipBox.width }));
+            const chipOpacity = await opacityOf(chip(pick));
+            check(`${theme} calendar: the picked chip stays on its day at 35%`, Math.abs(chipOpacity - 0.35) <= 0.02, String(chipOpacity));
+
+            await moveTo(await centre(dayCell(number)));
+            let parts = await marksOf();
+            now = await looks();
+            const clearParts = parts.filter((m) => m.look === 'clear');
+            check(`${theme} calendar: only the day under the card is clear`, clearParts.length === 1 && clearParts[0].text.startsWith(String(number)) && parts.every((m) => m.look === 'clear' || m.look === 'dim'), JSON.stringify(parts));
+            check(`${theme} calendar: the other days, the month header and the weekday row are dim`, parts.filter((m) => m.look === 'dim').length === parts.length - 1 && parts.filter((m) => m.look === 'dim' && !/^\d/.test(m.text)).length >= 2, JSON.stringify(parts.filter((m) => !/^\d/.test(m.text))));
+            check(`${theme} calendar: only the dim parts have a layer, and there is no layer over the whole view`, parts.every((m) => (m.look === 'dim') === m.veil) && now.main === 0, JSON.stringify({ parts, main: now.main }));
+            await picture(win, 'drag-calendar', [theme]);
+
+            // Between the days there is no target: the month header clears nothing
+            await moveTo(await centre(main().locator('[class*="calendarNav"]').first()));
+            parts = await marksOf();
+            check(`${theme} calendar, over the month header: no day is clear`, parts.length > 0 && parts.every((m) => m.look === 'dim'), JSON.stringify(parts));
+
+            // Over the sidebar the layer moves there and the calendar is clear. Its own project refuses the chip.
+            await moveTo(await centre(sideRow('OS11')));
+            now = await looks();
+            check(`${theme} calendar, over its own project in the sidebar: the cursor says not allowed and the calendar is clear`, now.zone === 'sidebar' && now.notAllowed && (await marksOf()).length === 0, JSON.stringify({ now, marks: await marksOf() }));
+            await moveTo(await centre(sideRow('Anytime')));
+            now = await looks();
+            check(`${theme} calendar, over a sidebar list: the layer is on the sidebar and the card is the 25 x 15 box`, now.zone === 'sidebar' && now.sidebar === 1 && now.main === 0 && now.card && Math.abs(now.card.width - 25) <= 3 && Math.abs(now.card.height - 15) <= 3, JSON.stringify(now));
+            await picture(win, 'drag-calendar-sidebar', [theme]);
+
+            // Esc: the chip is back at full strength and nothing is left marked
+            await win.keyboard.press('Escape');
+            await win.mouse.up();
+            const cancelled = await settled();
+            check(`${theme} calendar, Esc: nothing is left behind`, cancelled.done && (await marksOf()).length === 0 && Math.abs((await opacityOf(chip(pick))) - 1) <= 0.02, JSON.stringify(cancelled.state));
+
+            // A drop on a day sets the due date
+            const dateBefore = await dueOf(pick);
+            await pickUp(pick);
+            await moveTo(await centre(dayCell(number)));
+            await win.mouse.up();
+            await win.waitForTimeout(1200);
+            const dateAfter = await dueOf(pick);
+            check(`${theme} calendar, drop on day ${number}: the due date is ${targetDate} (it was ${dateBefore})`, dateAfter === targetDate && dateBefore !== targetDate, `${dateBefore} -> ${dateAfter}`);
+            check(`${theme} calendar, drop: the chip sits on that day and nothing is left marked`, (await dayCell(number).locator('[class*="taskPill"]').filter({ hasText: pick }).first().count()) === 1 && (await marksOf()).length === 0 && (await settled()).done, JSON.stringify(await marksOf()));
+
+            // A drop on a sidebar list: the box slides in and the number pops
+            await pickUp(second);
+            const anytimeBox = await sideRow('Anytime').boundingBox();
+            await moveTo({ x: anytimeBox.x + anytimeBox.width - 60, y: anytimeBox.y + anytimeBox.height / 2 });
+            const countBefore = Number(await sideRow('Anytime').locator('[class*="rowCount"]').textContent().catch(() => '0'));
+            const landing = watchFrames('list:smart_anytime', 1400);
+            await win.mouse.up();
+            const played = await landing;
+            const slid = played.filter((f) => f.landing && f.distance !== null);
+            check(`${theme} calendar, drop on a sidebar list: a box slides toward the row`, slid.length > 2 && slid[slid.length - 1].distance < slid[0].distance - 5, JSON.stringify(slid.slice(0, 3)));
+            await win.waitForTimeout(700);
+            const countAfter = Number(await sideRow('Anytime').locator('[class*="rowCount"]').textContent().catch(() => '0'));
+            check(`${theme} calendar, drop on a sidebar list: the number rose by one`, countAfter === countBefore + 1, `${countBefore} -> ${countAfter}`);
+            check(`${theme} calendar, drop on a sidebar list: nothing is left behind`, (await settled()).done && (await marksOf()).length === 0, JSON.stringify(await marksOf()));
+          }
+        }
+
+        // The timeline: a bar follows the pointer, the original stays at 35%, a click does not dim it
+        if (runTimeline) {
+          for (const theme of THEMES) {
+            const pick = theme === 'light' ? 'Add the colour tokens' : 'Test drag and drop';
+            const bar = main().locator(`[title^="${pick} (Due:"]`).first();
+            const copies = () => main().locator('[class*="taskBarPreview"]');
+            await reload(theme);
+            await project('OS11', 'Timeline');
+            await bar.waitFor();
+            await bar.scrollIntoViewIfNeeded();
+            await win.waitForTimeout(500);
+            const restOpacity = await opacityOf(bar);
+            const done = main().locator('[title^="Choose the app icon ("]').first();
+            if ((await done.count()) > 0) {
+              const doneOpacity = await opacityOf(done);
+              console.log(`  (a done bar rests at ${doneOpacity}; before plan 80 it was drawn at 1)`);
+            }
+            const dateBefore = await dueOf(pick);
+
+            // A plain click: no copy and no dimming, pressed or let go
+            let box = await bar.boundingBox();
+            let at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+            await win.mouse.move(at.x, at.y);
+            await win.mouse.down();
+            await win.waitForTimeout(250);
+            check(`${theme} timeline, plain press: no copy and the bar is not dimmed`, (await copies().count()) === 0 && Math.abs((await opacityOf(bar)) - restOpacity) <= 0.01, `copies ${await copies().count()}, opacity ${await opacityOf(bar)}`);
+            await win.mouse.move(at.x + 2, at.y);
+            await win.waitForTimeout(200);
+            check(`${theme} timeline, a 2 px nudge is still a click: no copy and no dimming`, (await copies().count()) === 0 && Math.abs((await opacityOf(bar)) - restOpacity) <= 0.01, `copies ${await copies().count()}, opacity ${await opacityOf(bar)}`);
+            await win.mouse.up();
+            await win.waitForTimeout(700);
+            check(`${theme} timeline, after a click: the date is the same`, (await dueOf(pick)) === dateBefore, `${dateBefore} -> ${await dueOf(pick)}`);
+
+            // A drag: the copy follows the pointer sideways, the original stays at 35%
+            await bar.scrollIntoViewIfNeeded();
+            box = await bar.boundingBox();
+            at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+            await win.mouse.move(at.x, at.y);
+            await win.mouse.down();
+            await win.mouse.move(at.x + 60, at.y, { steps: 6 });
+            await win.waitForTimeout(300);
+            const copy = copies().first();
+            await copy.waitFor({ timeout: 2000 }).catch(() => undefined);
+            check(`${theme} timeline, carried: one copy shows and the original stays at 35%`, (await copies().count()) === 1 && Math.abs((await opacityOf(bar)) - 0.35) <= 0.02, `copies ${await copies().count()}, opacity ${await opacityOf(bar)}`);
+            if ((await copies().count()) === 1) {
+              const first = await copy.boundingBox();
+              check(`${theme} timeline, carried: the copy is 60 px to the right of the original`, Math.abs(first.x - box.x - 60) <= 2, `${first.x - box.x}`);
+              const style = await copy.evaluate((el) => ({
+                events: getComputedStyle(el).pointerEvents,
+                shift: el.style.getPropertyValue('--bar-shift'),
+                shadow: getComputedStyle(el).boxShadow,
+                hidden: el.getAttribute('aria-hidden'),
+                title: el.getAttribute('title'),
+              }));
+              check(`${theme} timeline, carried: the copy ignores the pointer, has a shadow and is hidden from readers`, style.events === 'none' && style.shadow !== 'none' && style.hidden === 'true' && style.title === null, JSON.stringify(style));
+              await win.mouse.move(at.x + 120, at.y, { steps: 5 });
+              await win.waitForTimeout(150);
+              const second = await copy.boundingBox();
+              check(`${theme} timeline, carried further: the copy is 120 px to the right`, Math.abs(second.x - box.x - 120) <= 2, `${second.x - box.x}`);
+              await picture(win, 'drag-timeline', [theme]);
+            }
+            await win.mouse.up();
+            await win.waitForTimeout(1200);
+            const dateAfter = await dueOf(pick);
+            check(`${theme} timeline, drop: the date moved later (${dateBefore} -> ${dateAfter})`, dateAfter > dateBefore, `${dateBefore} -> ${dateAfter}`);
+            check(`${theme} timeline, drop: the copy is gone and the bar is at full strength`, (await copies().count()) === 0 && Math.abs((await opacityOf(bar)) - restOpacity) <= 0.01, `copies ${await copies().count()}, opacity ${await opacityOf(bar)}`);
+          }
+        }
+
+        // The sidebar: the row carried at 35%, a thin line where it will land, the main view clear
+        if (runSidebar) {
+          for (const theme of THEMES) {
+            // Moving a project changes the order for good, so each theme carries its own two
+            const [moved, target, targetArea] = theme === 'light'
+              ? ['City planner', 'Privacy review', 'Work']
+              : ['Thesis reading list', 'Writing desk', 'Personal'];
+            const movedId = `project:${sample.projects[moved].id}`;
+            const targetId = `project:${sample.projects[target].id}`;
+            const dragged = () =>
+              win.evaluate(() => ({
+                held: [...document.querySelectorAll('aside [class*="rowHeld"]')].map((el) => el.getAttribute('data-drop-id')),
+                lines: [...document.querySelectorAll('aside [data-landing]')].map((el) => {
+                  const line = getComputedStyle(el, '::after');
+                  return { id: el.getAttribute('data-drop-id'), side: el.getAttribute('data-landing'), content: line.content, height: parseFloat(line.height), position: line.position };
+                }),
+                outlines: [...document.querySelectorAll('aside [class*="groupDragOver"]')].map((el) => getComputedStyle(el).outlineStyle),
+              }));
+            await reload(theme);
+            await sideRow(moved).waitFor();
+            await sideRow(target).waitFor();
+            const order = await win.evaluate(() => [...document.querySelectorAll('aside [data-drop-id^="project:"]')].map((el) => el.getAttribute('data-drop-id')));
+            const expected = order.indexOf(movedId) < order.indexOf(targetId) ? 'below' : 'above';
+            check(`${theme} sidebar: nothing is held or lined before a grab`, JSON.stringify(await dragged()) === JSON.stringify({ held: [], lines: [], outlines: [] }), JSON.stringify(await dragged()));
+
+            const a = await centre(sideRow(moved));
+            const b = await centre(sideRow(target));
+            await win.mouse.move(a.x, a.y);
+            await win.mouse.down();
+            await win.mouse.move(a.x + 6, a.y + 6, { steps: 3 });
+            await win.mouse.move(b.x, b.y, { steps: 16 });
+            await nudge(b);
+            await win.waitForTimeout(500);
+            let during = await dragged();
+            check(`${theme} sidebar: the carried row is held at 35%`, during.held.length === 1 && during.held[0] === movedId && Math.abs((await opacityOf(sideRow(moved))) - 0.35) <= 0.02, JSON.stringify(during));
+            check(`${theme} sidebar: one line shows on ${target}, on its ${expected === 'below' ? 'lower' : 'upper'} edge, thin and inside the row`, during.lines.length === 1 && during.lines[0].id === targetId && during.lines[0].side === expected && during.lines[0].content !== 'none' && during.lines[0].height > 0 && during.lines[0].height <= 3 && during.lines[0].position === 'absolute', JSON.stringify(during.lines));
+            now = await looks();
+            check(`${theme} sidebar: the main view stays clear`, now.main === 0 && now.sidebar === 0 && now.card === null, JSON.stringify(now));
+            await picture(win, 'drag-sidebar-reorder', [theme]);
+
+            // Over the area's own header: its outline is plain, and no line shows
+            const header = await centre(sidebar().getByTitle(`Open ${targetArea} Overview`));
+            await win.mouse.move(header.x, header.y, { steps: 8 });
+            await nudge(header);
+            await win.waitForTimeout(400);
+            during = await dragged();
+            check(`${theme} sidebar, over the area ${targetArea}: the outline is solid, not dashed, and no line shows`, during.outlines.length >= 1 && during.outlines.every((style) => style === 'solid') && during.lines.length === 0, JSON.stringify(during));
+            await picture(win, 'drag-sidebar-area', [theme]);
+
+            // The drop: the project joins the other one's area, and the marks are gone
+            await win.mouse.move(b.x, b.y, { steps: 8 });
+            await nudge(b);
+            await win.waitForTimeout(300);
+            await win.mouse.up();
+            await win.waitForTimeout(1000);
+            during = await dragged();
+            check(`${theme} sidebar, drop: nothing is held or lined`, JSON.stringify(during) === JSON.stringify({ held: [], lines: [], outlines: [] }), JSON.stringify(during));
+            const moved1 = await call(win, 'projects:get-by-id', sample.projects[moved].id);
+            check(`${theme} sidebar, drop: ${moved} now belongs to ${targetArea}`, moved1.area_id === sample.areas[targetArea].id, JSON.stringify({ area: moved1.area_id, wanted: sample.areas[targetArea].id }));
+
+            // Let go over the main view: nothing is dropped, and nothing stays held or lined
+            const c = await centre(sideRow(target));
+            await win.mouse.move(c.x, c.y);
+            await win.mouse.down();
+            await win.mouse.move(c.x + 6, c.y + 6, { steps: 3 });
+            await win.mouse.move(700, 450, { steps: 16 });
+            await nudge({ x: 700, y: 450 });
+            await win.waitForTimeout(500);
+            console.log(`  (over the main view: ${JSON.stringify(await dragged())})`);
+            await win.mouse.up();
+            await win.waitForTimeout(800);
+            during = await dragged();
+            check(`${theme} sidebar, let go over the main view: nothing is held or lined`, JSON.stringify(during) === JSON.stringify({ held: [], lines: [], outlines: [] }), JSON.stringify(during));
+          }
+        }
+      }
       await win.emulateMedia({ reducedMotion: 'reduce' });
     }
 
