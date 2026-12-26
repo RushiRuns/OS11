@@ -3,6 +3,7 @@ import { useDraggable } from '@dnd-kit/core';
 import type { Task } from '@shared/types/task.js';
 import { useTaskStore, useUnplacedTasks } from '../../../stores/taskStore.js';
 import { CardGlyph } from '../../tasks/card-glyphs.js';
+import { openRepeatTaskMenu } from '../../tasks/RepeatTaskMenu.js';
 import styles from './SchedulerPanel.module.css';
 
 function ToPlaceRow({ task }: { task: Task }): React.ReactElement {
@@ -19,6 +20,7 @@ function ToPlaceRow({ task }: { task: Task }): React.ReactElement {
         data-priority={task.priority ? String(task.priority) : undefined}
         title={task.title}
         onDoubleClick={() => useTaskStore.getState().openDetail(task.id)}
+        onContextMenu={(event) => openRepeatTaskMenu(event, task)}
         {...attributes}
         {...listeners}
       >

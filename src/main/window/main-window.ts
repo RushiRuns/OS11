@@ -6,12 +6,14 @@ import { IPC } from '@shared/ipc-channels.js';
 import { getAppIconPath } from '../utils/icon.js';
 import { isAppQuitting } from './quit-state.js';
 import { supportsGlass } from './glass.js';
+import { openingState, rememberWindowState } from './window-state.js';
 
 // Kept here as well so existing imports keep working; the flag itself lives in quit-state.ts.
 export { setAppIsQuitting } from './quit-state.js';
 
 let mainWindow: BrowserWindow | null = null;
 let wasHidden = false;
+let windowState: ReturnType<typeof rememberWindowState> | null = null;
 
 export function createMainWindow(): BrowserWindow {
   if (mainWindow && !mainWindow.isDestroyed()) {
@@ -22,12 +24,13 @@ export function createMainWindow(): BrowserWindow {
   const __dirname = path.dirname(__filename);
   const appIcon = getAppIconPath();
 
+  const opening = openingState();
+
   mainWindow = new BrowserWindow({
-    width: APP_DEFAULTS.WINDOW_WIDTH,
-    height: APP_DEFAULTS.WINDOW_HEIGHT,
+    ...opening.bounds,
     minWidth: APP_DEFAULTS.MIN_WIDTH,
     minHeight: APP_DEFAULTS.MIN_HEIGHT,
-    center: true,
+    center: opening.bounds.x === undefined,
     show: false, // Never show on create (PERFORMANCE.md §1)
     frame: false,
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : undefined,
@@ -48,8 +51,14 @@ export function createMainWindow(): BrowserWindow {
     },
   });
 
+  const { x, y, width, height } = opening.bounds;
+  // Said twice on purpose: on a second screen with another scaling, Windows can get the first size wrong
+  if (x !== undefined && y !== undefined) mainWindow.setBounds?.({ x, y, width, height });
+  windowState = rememberWindowState(mainWindow, opening);
+
   // Intercept window close: hide to tray, do NOT destroy (PERFORMANCE.md §1)
   mainWindow.on('close', (e) => {
+    windowState?.saveNow();
     if (!isAppQuitting()) {
       e.preventDefault();
       wasHidden = true;
@@ -84,6 +93,7 @@ export function showMainWindow(): void {
       mainWindow.restore();
     }
     mainWindow.show();
+    windowState?.shown();
     mainWindow.focus();
     if (typeof mainWindow.moveTop === 'function') {
       mainWindow.moveTop();

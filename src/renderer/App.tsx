@@ -22,6 +22,7 @@ import { PromptDialog, showPrompt } from './components/PromptDialog/PromptDialog
 import { TagView } from './features/tags/TagView.js';
 import { Toast } from './components/Toast/Toast.js';
 import { PeekHost } from './features/tasks/PeekHost.js';
+import { RepeatTaskMenuHost } from './features/tasks/RepeatTaskMenu.js';
 import { ReviewManager } from './features/review/ReviewManager.js';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTaskStore, getDescendantTaskIds, maybeCheckInLinkedHabit } from './stores/taskStore.js';
@@ -1235,6 +1236,7 @@ export function App(): React.ReactElement {
       <ReviewManager />
 
       <PeekHost />
+      <RepeatTaskMenuHost />
 
       {/* Settings, as a window over the current screen */}
       {isSettingsOpen && !isLocked && !isOnboardingOpen && (

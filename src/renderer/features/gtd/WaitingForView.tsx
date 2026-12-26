@@ -17,6 +17,7 @@ import { ViewSearchContext } from '../search/ViewSearchContext.js';
 import { SearchCollapse } from '../search/SearchCollapse.js';
 import { HighlightMark } from '../search/HighlightMark.js';
 import { formatDueLabel } from '../tasks/due-label.js';
+import { openRepeatTaskMenu } from '../tasks/RepeatTaskMenu.js';
 import styles from './WaitingForView.module.css';
 
 interface WaitingForViewProps {
@@ -203,6 +204,7 @@ export function WaitingForView({
             task.id === selectedTaskId || pickedIds.has(task.id) ? styles.feelCardSelected : ''
           }`}
           data-waiting-row={task.id}
+          onContextMenu={(e) => openRepeatTaskMenu(e, task)}
           onClick={(e) => {
             if (!pickOnClick(e, task.id, tasks.map((t) => t.id))) onSelectTask?.(task);
           }}

@@ -8,6 +8,7 @@ import { pickOnClick, useSelectionStore } from '../../stores/selectionStore.js';
 import { useAreaZone, useDragUiStore, type DragUiState } from '../../stores/dragUiStore.js';
 import { useToday } from '../../hooks/useToday.js';
 import { areaLook, type AreaLook } from '../tasks/dragRules.js';
+import { openRepeatTaskMenu } from '../tasks/RepeatTaskMenu.js';
 import { CALENDAR_DAY_TYPE, calendarDayId } from '../lists/scheduler/schedulerCollision.js';
 import styles from './ProjectCalendarView.module.css';
 
@@ -74,6 +75,7 @@ export function CalendarChip({
       title={title}
       data-dragging={isDragging ? 'true' : 'false'}
       onClick={onClick}
+      onContextMenu={(event) => openRepeatTaskMenu(event, task)}
     >
       {children}
     </div>

@@ -8,6 +8,7 @@ import { useTaskStore } from '../../../stores/taskStore.js';
 import { useSchedulerUiStore } from '../../../stores/schedulerUiStore.js';
 import { useUndoRedoStore } from '../../../hooks/useUndoRedo.js';
 import { CardGlyph } from '../../tasks/card-glyphs.js';
+import { openRepeatTaskMenu } from '../../tasks/RepeatTaskMenu.js';
 import { Checkbox } from '../../../components/Checkbox/Checkbox.js';
 import styles from './SchedulerPanel.module.css';
 
@@ -341,6 +342,9 @@ function TimeBlockComponent({
       }}
       onClick={handleClick}
       onDoubleClick={handleDoubleClick}
+      onContextMenu={(e) => {
+        if (!isLeaving) openRepeatTaskMenu(e, task);
+      }}
       onKeyDown={handleKeyDown}
       onMouseEnter={() => !isLeaving && setHoveredBlockId(task.id)}
       onMouseLeave={() => !isLeaving && setHoveredBlockId(null)}

@@ -63,11 +63,20 @@ export function skipChanges(task: Task, now = new Date()): UpdateTaskPayload | n
   return changes;
 }
 
+/** Only an open repeating task with a next day has a time that can be left out */
+export function canSkipOccurrence(task: Task): boolean {
+  return task.is_completed !== 1 && skipChanges(task) !== null;
+}
+
 /** Skips this one time, and says when the task comes next */
 export async function skipOccurrence(task: Task): Promise<void> {
   const now = new Date();
   const changes = skipChanges(task, now);
   if (!changes?.due_date) return;
+  // The store changes only what it holds, and a view can have read the task by itself
+  if (!useTaskStore.getState().tasksById[task.id]) {
+    useTaskStore.setState((state) => ({ tasksById: { ...state.tasksById, [task.id]: task } }));
+  }
   const before: UpdateTaskPayload = {
     id: task.id,
     due_date: task.due_date ?? null,

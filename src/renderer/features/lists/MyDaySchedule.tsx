@@ -2,6 +2,7 @@ import React from 'react';
 import { useScheduledTasks, useTaskStore } from '../../stores/taskStore.js';
 import { useSchedulerUiStore } from '../../stores/schedulerUiStore.js';
 import { formatClock, formatTimeRange } from './scheduler/useSchedulerLayout.js';
+import { openRepeatTaskMenu } from '../tasks/RepeatTaskMenu.js';
 import styles from './MyDaySchedule.module.css';
 
 /** Opens the scheduler, picks the task's block and brings it into view. */
@@ -33,6 +34,7 @@ export function MyDaySchedule(): React.ReactElement | null {
             type="button"
             className={styles.line}
             onClick={() => showInScheduler(task.id)}
+            onContextMenu={(event) => openRepeatTaskMenu(event, task)}
             title={`${formatTimeRange(task.scheduled_start_min!, task.scheduled_duration_min!)} · ${task.title}`}
           >
             <span className={styles.time}>{formatClock(task.scheduled_start_min!)}</span>

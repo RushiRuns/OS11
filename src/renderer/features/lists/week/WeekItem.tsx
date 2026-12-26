@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import type { Task } from '@shared/types/task.js';
 import { Checkbox } from '../../../components/Checkbox/Checkbox.js';
 import { CardGlyph } from '../../tasks/card-glyphs.js';
+import { openRepeatTaskMenu } from '../../tasks/RepeatTaskMenu.js';
 import { timeRange } from './weekLayout.js';
 import styles from './PlannedWeek.module.css';
 
@@ -37,6 +38,7 @@ function itemProps(
     'data-priority': task.priority,
     onPointerDown: (event: React.PointerEvent<HTMLElement>) => onPointerDown(event, task),
     onClick: () => onOpen(task),
+    onContextMenu: (event: React.MouseEvent) => openRepeatTaskMenu(event, task),
     onKeyDown: (event: React.KeyboardEvent) => {
       // Keys pressed on the checkbox inside stay its own
       if (event.target !== event.currentTarget) return;

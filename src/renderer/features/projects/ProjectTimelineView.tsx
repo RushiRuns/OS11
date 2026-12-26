@@ -8,6 +8,7 @@ import { useProjectStore } from '../../stores/projectStore.js';
 import { pickOnClick, useSelectionStore } from '../../stores/selectionStore.js';
 import { useToday } from '../../hooks/useToday.js';
 import { milestoneWhen } from './MilestonesBox.js';
+import { openRepeatTaskMenu } from '../tasks/RepeatTaskMenu.js';
 import styles from './ProjectTimelineView.module.css';
 
 type ZoomLevel = 'day' | 'week' | 'month' | 'quarter';
@@ -234,6 +235,8 @@ export function ProjectTimelineView({
 
   // Drag to reschedule handlers
   const handleBarMouseDown = (e: React.MouseEvent, task: Task) => {
+    // The right button opens the menu; it does not carry the bar
+    if (e.button === 2) return;
     e.stopPropagation();
     dragStartXRef.current = e.clientX;
     dragOrigDateRef.current = task.due_date || today;
@@ -365,6 +368,7 @@ export function ProjectTimelineView({
                 onClick={(e) => {
                   if (!pickOnClick(e, task.id, tasks.map((t) => t.id))) onSelectTask(task);
                 }}
+                onContextMenu={(e) => openRepeatTaskMenu(e, task)}
                 title={capitalizeFirstLetter(task.title)}
               >
                 {capitalizeFirstLetter(task.title)}
@@ -409,6 +413,7 @@ export function ProjectTimelineView({
                     onClick={(e) => {
                       if (!pickOnClick(e, task.id, tasks.map((t) => t.id))) onSelectTask(task);
                     }}
+                    onContextMenu={(e) => openRepeatTaskMenu(e, task)}
                     title={`${capitalizeFirstLetter(task.title)} (Due: ${task.due_date || 'None'})`}
                   />
                   {isHeld && (

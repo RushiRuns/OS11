@@ -12,6 +12,7 @@ import { useViewGroupStore } from '../../stores/viewGroupStore.js';
 import { resolveContainerBadge } from '../tasks/task-badges.js';
 import { formatDueLabel } from '../tasks/due-label.js';
 import { CardGlyph } from '../tasks/card-glyphs.js';
+import { openRepeatTaskMenu } from '../tasks/RepeatTaskMenu.js';
 import { shownTasks } from '@shared/utils/repeat-time.js';
 
 export interface SuggestionsSidebarProps {
@@ -398,6 +399,7 @@ export function SuggestionsSidebar({ onClose }: SuggestionsSidebarProps): React.
                           className={styles.suggestionRow}
                           style={{ '--row-index': globalIndex } as React.CSSProperties}
                           onAnimationEnd={() => handleRowAnimationEnd(globalIndex)}
+                          onContextMenu={(e) => openRepeatTaskMenu(e, task)}
                         >
                           <div className={styles.suggestionInfo}>
                             <span className={styles.suggestionTitleLine}>
