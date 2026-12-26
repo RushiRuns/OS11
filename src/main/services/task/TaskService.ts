@@ -336,24 +336,28 @@ export class TaskService {
   }
 
 
-  public complete(id: string, options?: { skipRecurrence?: boolean }): Task {
+  /** Finishes a task, and with it every open subtask below it. Those come back in `cascadedTasks`. */
+  public complete(id: string, options?: { skipRecurrence?: boolean }): Task & { cascadedTasks?: Task[] } {
     const existing = this.getById(id);
     const now = new Date().toISOString();
 
     this.taskRepo.complete(id, now);
 
     // Auto-clear waiting fields if setting enabled (default: true)
-    const autoClearWaiting = this.settingsRepo.get<boolean>('gtd_auto_clear_waiting_on_complete');
-    if (autoClearWaiting !== false && (existing.waiting_since || existing.waiting_on)) {
-      this.taskRepo.updateSchedulingFields(id, {
-        waiting_on: null,
-        waiting_since: null,
-        follow_up_date: null,
-        follow_up_notified_on: null,
-      });
-    }
+    const autoClearWaiting = this.settingsRepo.get<boolean>('gtd_auto_clear_waiting_on_complete') !== false;
+    if (autoClearWaiting) this.clearWaitingOnComplete(existing);
 
     const completedTask = this.getById(id);
+
+    // Open subtasks go with their parent. A repeating one gets no next copy: its parent is done.
+    const closed = this.taskRepo
+      .getAllSubtasksRecursive(id)
+      .filter((sub) => sub.is_completed !== 1)
+      .map((sub) => {
+        this.taskRepo.complete(sub.id, now);
+        if (autoClearWaiting) this.clearWaitingOnComplete(sub);
+        return this.getById(sub.id);
+      });
 
     // If task has recurrence rule and skipRecurrence is not requested, create next instance automatically
     if (existing.recurrence_rule && !options?.skipRecurrence) {
@@ -392,7 +396,17 @@ export class TaskService {
       }
     }
 
-    return completedTask;
+    return closed.length > 0 ? { ...completedTask, cascadedTasks: closed } : completedTask;
+  }
+
+  private clearWaitingOnComplete(task: Task): void {
+    if (!task.waiting_since && !task.waiting_on) return;
+    this.taskRepo.updateSchedulingFields(task.id, {
+      waiting_on: null,
+      waiting_since: null,
+      follow_up_date: null,
+      follow_up_notified_on: null,
+    });
   }
 
   public uncomplete(id: string): Task {

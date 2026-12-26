@@ -7,8 +7,6 @@ export interface UndoAction {
   undoFn: () => Promise<void> | void;
   redoFn?: () => Promise<void> | void;
   showToast?: boolean;
-  /** A further step the message offers, as "Complete all" does after finishing a task with subtasks */
-  offer?: { label: string; run: () => Promise<void> | void };
 }
 
 interface UndoRedoState {
@@ -88,6 +86,33 @@ export const useUndoRedoStore = create<UndoRedoState>((set, get) => ({
   },
 }));
 
+/** How many parts want the keys: one listener serves them all, so one press is one step */
+let listening = 0;
+
+function handleUndoKeys(e: KeyboardEvent): void {
+  // Ignore if inside an active editable input or textarea (native undo handles text)
+  const target = e.target as HTMLElement;
+  if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) {
+    return;
+  }
+
+  const isMac = navigator.platform.includes('Mac');
+  const isCmdOrCtrl = isMac ? e.metaKey : e.ctrlKey;
+  const { undo, redo } = useUndoRedoStore.getState();
+
+  if (isCmdOrCtrl && e.key.toLowerCase() === 'z') {
+    e.preventDefault();
+    if (e.shiftKey) {
+      void redo();
+    } else {
+      void undo();
+    }
+  } else if (isCmdOrCtrl && e.key.toLowerCase() === 'y' && !isMac) {
+    e.preventDefault();
+    void redo();
+  }
+}
+
 export function useUndoRedo(): {
   pushAction: (action: Omit<UndoAction, 'id'>) => void;
   undo: () => Promise<void>;
@@ -100,36 +125,11 @@ export function useUndoRedo(): {
   const { pushAction, undo, redo, undoStack, redoStack, lastToastAction, clearToast } = useUndoRedoStore();
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Ignore if inside an active editable input or textarea (native undo handles text)
-      const target = e.target as HTMLElement;
-      if (
-        target.tagName === 'INPUT' ||
-        target.tagName === 'TEXTAREA' ||
-        target.isContentEditable
-      ) {
-        return;
-      }
-
-      const isMac = navigator.platform.includes('Mac');
-      const isCmdOrCtrl = isMac ? e.metaKey : e.ctrlKey;
-
-      if (isCmdOrCtrl && e.key.toLowerCase() === 'z') {
-        e.preventDefault();
-        if (e.shiftKey) {
-          redo();
-        } else {
-          undo();
-        }
-      } else if (isCmdOrCtrl && e.key.toLowerCase() === 'y' && !isMac) {
-        e.preventDefault();
-        redo();
-      }
+    if (listening++ === 0) window.addEventListener('keydown', handleUndoKeys);
+    return () => {
+      if (--listening === 0) window.removeEventListener('keydown', handleUndoKeys);
     };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [undo, redo]);
+  }, []);
 
   return {
     pushAction,

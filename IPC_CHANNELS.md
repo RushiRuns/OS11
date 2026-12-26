@@ -38,8 +38,8 @@ Task entity CRUD, completion toggling, filtering, and reordering.
 - `tasks:update` — Update specified attributes of an existing task.
 - `tasks:delete` — Move task to trash.
 - `tasks:restore` — Restore task from trash.
-- `tasks:toggle-complete` — Toggle task completion status and update timestamps.
-- `tasks:complete` — Mark task complete with optional { skipRecurrence: boolean } and recurrence generation.
+- `tasks:toggle-complete` — Toggle task completion status and update timestamps. Finishing also finishes the open subtasks, returned in `cascadedTasks`; reopening leaves them.
+- `tasks:complete` — Mark task complete with optional { skipRecurrence: boolean } and recurrence generation. Open subtasks are completed too (no next copy for a repeating one) and returned in `cascadedTasks`.
 - `tasks:star` — Mark task as starred/important.
 - `tasks:unstar` — Remove starred mark from task.
 - `tasks:duplicate` — Duplicate task and append " (Copy)".

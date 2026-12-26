@@ -95,35 +95,41 @@ export interface TaskStoreState {
 let pendingMoves = 0;
 let reloadAfterMoves = false;
 
-/** Every open subtask below a task, however deep */
-function openSubtaskIds(tasksById: Record<string, Task>, parentId: string): string[] {
-  return Object.values(tasksById)
-    .filter((t) => t.parent_task_id === parentId && !t.is_trashed)
-    .flatMap((t) => [...(t.is_completed === 1 ? [] : [t.id]), ...openSubtaskIds(tasksById, t.id)]);
+/**
+ * Puts a finished or reopened task in the store, with any subtasks that were finished along with it.
+ * Returns the ids of those subtasks.
+ */
+function storeCompletion(id: string, updated: Task & { cascadedTasks?: Task[] }): string[] {
+  const { cascadedTasks = [], ...task } = updated;
+  useTaskStore.setState((state) => ({
+    tasksById: {
+      ...state.tasksById,
+      [id]: task,
+      ...Object.fromEntries(cascadedTasks.map((t) => [t.id, t])),
+    },
+  }));
+  return cascadedTasks.map((t) => t.id);
 }
 
-/** Finishes or reopens these tasks, leaving the ones that are already so */
-async function setTasksDone(ids: string[], done: 0 | 1): Promise<void> {
+/**
+ * Finishes or reopens these tasks, leaving the ones that are already so.
+ * Returns the ids of the subtasks that finishing them took along.
+ */
+async function setTasksDone(ids: string[], done: 0 | 1): Promise<string[]> {
+  const alongWith: string[] = [];
   for (const id of ids) {
     const task = useTaskStore.getState().tasksById[id];
     if (!task || task.is_completed === done) continue;
-    const updated = await taskServiceAdapter.toggleComplete(id);
-    useTaskStore.setState((state) => ({ tasksById: { ...state.tasksById, [id]: updated } }));
-    if (done === 1) maybeCheckInLinkedHabit(id);
+    const closed = storeCompletion(id, await taskServiceAdapter.toggleComplete(id));
+    if (done === 1) {
+      alongWith.push(...closed);
+      [id, ...closed].forEach(maybeCheckInLinkedHabit);
+    }
   }
   if (ids.some((id) => useTaskStore.getState().tasksById[id]?.recurrence_rule)) {
     useTaskStore.getState().loadTasks().catch(() => {});
   }
-}
-
-async function completeSubtasks(ids: string[]): Promise<void> {
-  await setTasksDone(ids, 1);
-  useUndoRedoStore.getState().pushAction({
-    description: ids.length === 1 ? 'Completed 1 subtask' : `Completed ${ids.length} subtasks`,
-    showToast: true,
-    undoFn: () => setTasksDone(ids, 0),
-    redoFn: () => setTasksDone(ids, 1),
-  });
+  return alongWith;
 }
 
 /** Finishes the picked tasks as their own circles would, so a repeating one gets its next date */
@@ -131,39 +137,54 @@ export async function completeTasks(ids: string[]): Promise<void> {
   const open = ids.filter((id) => useTaskStore.getState().tasksById[id]?.is_completed === 0);
   if (open.length === 0) return;
   playTaskCompleteSound();
-  await setTasksDone(open, 1);
+  const all = [...new Set([...open, ...(await setTasksDone(open, 1))])];
   useUndoRedoStore.getState().pushAction({
     description: open.length === 1 ? 'Completed 1 task' : `Completed ${open.length} tasks`,
     showToast: true,
-    undoFn: () => setTasksDone(open, 0),
-    redoFn: () => setTasksDone(open, 1),
+    undoFn: async () => {
+      await setTasksDone(all, 0);
+    },
+    redoFn: async () => {
+      await setTasksDone(all, 1);
+    },
   });
 }
 
-/** The message after a task is finished, which also asks about subtasks that are still open */
-function announceCompletion(task: Task): void {
+/**
+ * Keeps a finished task for Undo. A task on its own says so in a message. One with subtasks takes
+ * them along without a word; Ctrl+Z reopens it and just the ones that went with it.
+ */
+function announceCompletion(task: Task, closedIds: string[]): void {
   const titleStr = task.title || 'Untitled task';
   const title = titleStr.length > 36 ? titleStr.slice(0, 33) + '...' : titleStr;
-  const open = openSubtaskIds(useTaskStore.getState().tasksById, task.id);
+  const description = `Completed: ${title}`;
+  const hasSubtasks =
+    closedIds.length > 0 ||
+    Object.values(useTaskStore.getState().tasksById).some(
+      (t) => t.parent_task_id === task.id && !t.is_trashed
+    );
+
+  if (hasSubtasks) {
+    const ids = [task.id, ...closedIds];
+    useUndoRedoStore.getState().pushAction({
+      description,
+      showToast: false,
+      undoFn: async () => {
+        await setTasksDone(ids, 0);
+      },
+      redoFn: async () => {
+        await setTasksDone(ids, 1);
+      },
+    });
+    // A message still up belongs to an earlier step, and its Undo would now reopen this task instead
+    useUndoRedoStore.getState().clearToast();
+    return;
+  }
+
   const flip = async () => {
     await useTaskStore.getState().toggleComplete(task.id);
   };
-
-  useUndoRedoStore.getState().pushAction({
-    description:
-      open.length === 0
-        ? `Completed: ${title}`
-        : open.length === 1
-          ? `${title} done. Complete its subtask too?`
-          : `${title} done. Complete all ${open.length} subtasks too?`,
-    showToast: true,
-    undoFn: flip,
-    redoFn: flip,
-    offer:
-      open.length === 0
-        ? undefined
-        : { label: open.length === 1 ? 'Complete it' : 'Complete all', run: () => completeSubtasks(open) },
-  });
+  useUndoRedoStore.getState().pushAction({ description, showToast: true, undoFn: flip, redoFn: flip });
 }
 
 export const useTaskStore = create<TaskStoreState>((set, get) => ({
@@ -533,15 +554,13 @@ export const useTaskStore = create<TaskStoreState>((set, get) => ({
 
     try {
       const updated = await taskServiceAdapter.toggleComplete(id);
-      set((state) => ({
-        tasksById: { ...state.tasksById, [id]: updated },
-      }));
+      const closed = storeCompletion(id, updated);
       if (existing.recurrence_rule && nextCompleted === 1) {
         get().loadTasks().catch(() => {});
       }
       if (nextCompleted === 1) {
-        maybeCheckInLinkedHabit(id);
-        announceCompletion(existing);
+        [id, ...closed].forEach(maybeCheckInLinkedHabit);
+        announceCompletion(existing, closed);
       }
       return updated;
     } catch (err) {
@@ -571,14 +590,12 @@ export const useTaskStore = create<TaskStoreState>((set, get) => ({
 
     try {
       const updated = await taskServiceAdapter.complete(id, options);
-      set((state) => ({
-        tasksById: { ...state.tasksById, [id]: updated },
-      }));
+      const closed = storeCompletion(id, updated);
       if (existing.recurrence_rule && !options?.skipRecurrence) {
         get().loadTasks().catch(() => {});
       }
-      maybeCheckInLinkedHabit(id);
-      announceCompletion(existing);
+      [id, ...closed].forEach(maybeCheckInLinkedHabit);
+      announceCompletion(existing, closed);
       return updated;
     } catch (err) {
       get().rollbackUpdate(id, previousSnapshot);
@@ -1398,3 +1415,20 @@ export function useUnplacedCount(): number {
   });
 }
 
+
+/**
+ * A task moved to another day passes the day down to its subtasks. Call this before the move; the call it
+ * returns, made once the task itself is put back, gives the subtasks their own days and times again.
+ */
+export function keepSubtaskDates(taskId: string): () => Promise<void> {
+  const { tasksById } = useTaskStore.getState();
+  const before = getDescendantTaskIds(taskId, tasksById).map((id) => tasksById[id]);
+  return async () => {
+    for (const { id, due_date, due_time, all_day } of before) {
+      const { tasksById: now, updateTask } = useTaskStore.getState();
+      const sub = now[id];
+      if (!sub || (sub.due_date === due_date && sub.due_time === due_time && sub.all_day === all_day)) continue;
+      await updateTask({ id, due_date, due_time, all_day });
+    }
+  };
+}

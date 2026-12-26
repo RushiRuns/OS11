@@ -20,6 +20,21 @@
   position: relative;
 }
 
+/* Completed stays just above the New task bar while the list is short, and follows the list when long */
+.dockCompleted {
+  display: flex;
+  flex-direction: column;
+}
+
+.dockCompleted > * {
+  flex-shrink: 0;
+}
+
+.dockCompleted > .completedSection {
+  margin-top: auto;
+  padding-top: var(--space-3);
+}
+
 .virtualInner {
   width: 100%;
   position: relative;

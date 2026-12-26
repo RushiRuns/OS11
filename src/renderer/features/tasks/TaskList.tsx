@@ -16,6 +16,7 @@ import { toISODateOnly } from '@shared/utils/date.js';
 import { isInMyDay } from '../lists/my-day.js';
 import {
   useTaskStore,
+  keepSubtaskDates,
   useCompletedTasks,
   getDescendantTaskIds,
 } from '../../stores/taskStore.js';
@@ -29,7 +30,7 @@ import { useCustomGroupStore } from '../../stores/customGroupStore.js';
 import { useCollapsedTasksStore } from '../../stores/collapsedTasksStore.js';
 import { useSortFilterStore } from '../../stores/sortFilterStore.js';
 import { useTaggedTaskIds } from '../../hooks/useTaggedTaskIds.js';
-import { useGroupedTasks, resolveGroupDropMutation, emptyTimeText } from '../../hooks/useGroupedTasks.js';
+import { useGroupedTasks, resolveGroupDropMutation, emptyTimeText, headRow } from '../../hooks/useGroupedTasks.js';
 import { TaskCard } from './TaskCard.js';
 import { TaskListHeader } from './TaskListHeader.js';
 import { CustomGroupPickerModal } from '../projects/CustomGroupPickerModal.js';
@@ -305,6 +306,51 @@ export function planDrop({
     parentId === currentParent && prevId === current.prevId && nextId === current.nextId;
 
   return { parentId, prevSiblingId: prevId, nextSiblingId: nextId, depth, lineTop, isNoop };
+}
+
+/**
+ * Drop planning in a list with groups. `items` are the rows of the group under the pointer. A move to another
+ * group, and a task that has subtasks, stay top tasks: they are placed among the top rows and get no parent from
+ * the drop. Anything else drops as in a plain list.
+ */
+export function planGroupedDrop({
+  active,
+  leavesGroup,
+  ...args
+}: PlanDropArgs & {
+  active: Pick<FlattenedTaskItem, 'task' | 'depth' | 'hasSubtasks'>;
+  leavesGroup: boolean;
+}): DropPlan | null {
+  if (!leavesGroup && !(active.hasSubtasks && active.depth === 0)) return planDrop(args);
+
+  const { items, activeId, overId, activeRect, overRect, rowGapPx } = args;
+  const head = headRow(items, overId);
+  // Over the dragged task's own rows there is nowhere to go
+  if (!head || head.task.id === activeId) return null;
+
+  const tops = items.filter((item) => item.depth === 0);
+  const others = tops.filter((item) => item.task.id !== activeId);
+  const at = others.findIndex((item) => item.task.id === head.task.id);
+  const middle = overRect.top + overRect.height / 2;
+  const pointer = activeRect ? activeRect.top + activeRect.height / 2 : middle;
+  // A subtask row counts as the end of its task's block
+  const below = head.task.id !== overId || pointer >= middle;
+  const prevSiblingId = others[below ? at : at - 1]?.task.id ?? null;
+  const nextSiblingId = others[below ? at + 1 : at]?.task.id ?? null;
+  const from = tops.findIndex((item) => item.task.id === activeId);
+  const isNoop =
+    !leavesGroup &&
+    prevSiblingId === (tops[from - 1]?.task.id ?? null) &&
+    nextSiblingId === (tops[from + 1]?.task.id ?? null);
+
+  return {
+    parentId: null,
+    prevSiblingId,
+    nextSiblingId,
+    depth: 0,
+    lineTop: below ? overRect.top + overRect.height + rowGapPx / 2 : overRect.top - rowGapPx / 2,
+    isNoop,
+  };
 }
 
 export function computeTaskItemEstimate(item?: {
@@ -918,6 +964,12 @@ export function TaskList({
     search.isRowVisible,
   ]);
 
+  // Inbox keeps Completed at the bottom, also when nothing is left to do
+  const docksCompleted = activeListId === 'list_inbox';
+  const showEmptyList =
+    flattenedIncomplete.length === 0 &&
+    (completedTasks.length === 0 || (docksCompleted && !search.isFiltering));
+
   const allTaskIds = useMemo(
     () => flattenedIncomplete.map((item) => item.task.id),
     [flattenedIncomplete]
@@ -1075,8 +1127,8 @@ export function TaskList({
       deltaX: number,
       activeRect: { top: number; height: number } | null,
       overRect: { top: number; height: number }
-    ): DropPlan | null =>
-      planDrop({
+    ): DropPlan | null => {
+      const args = {
         items: displayedItems,
         activeId,
         overId,
@@ -1086,8 +1138,16 @@ export function TaskList({
         indentPx: INDENT_PX,
         rowGapPx: ROW_GAP_PX,
         hiddenIds: removedIds,
-      }),
-    [displayedItems, removedIds]
+      };
+      if (groupBy === 'none') return planDrop(args);
+
+      const from = groupedTasks.find((g) => g.items.some((i) => i.task.id === activeId));
+      const to = groupedTasks.find((g) => g.items.some((i) => i.task.id === overId));
+      const active = from?.items.find((i) => i.task.id === activeId);
+      if (!to || !active) return null;
+      return planGroupedDrop({ ...args, items: withoutRemoved(to.items), active, leavesGroup: from !== to });
+    },
+    [displayedItems, removedIds, groupBy, groupedTasks, withoutRemoved]
   );
 
   const clearDragState = () => {
@@ -1194,6 +1254,10 @@ export function TaskList({
     if (overIdStr.startsWith('group-header:')) {
       const targetGroupKey = overIdStr.replace('group-header:', '');
       const targetGroup = groupedTasks.find((g) => g.key === targetGroupKey);
+      const activeRow = groupedTasks.flatMap((g) => g.items).find((i) => i.task.id === activeId);
+      const isSubRow = (activeRow?.depth ?? 0) > 0;
+      // A subtask leaves its task only by going to another group
+      if (isSubRow && targetGroup?.items.some((i) => i.task.id === activeId)) return;
 
       let newSortOrder: number;
       if (targetGroup && targetGroup.items.length > 0) {
@@ -1220,7 +1284,9 @@ export function TaskList({
         taskCustomValues: isMyDay && groupBy === 'custom' ? taskCustomValues : undefined,
       });
 
-      const nextParentId = undefined; // unnest to root of group
+      // A subtask taken to another group becomes a task of its own there
+      const nextParentId = isSubRow ? null : undefined;
+      const restoreSubtaskDates = keepSubtaskDates(activeId);
       await moveTask(activeId, { parentId: nextParentId, sortOrder: newSortOrder });
 
       if (mutation) {
@@ -1245,14 +1311,14 @@ export function TaskList({
         description: mutation?.description ?? `Moved "${activeTask.title}"`,
         showToast: false,
         undoFn: async () => {
-          await moveTask(activeId, {
-            parentId: prevParentId,
-            sortOrder: prevSortOrder,
-          });
           if (mutation) {
+            if (mutation.customSectionChange) {
+              await moveTasks([activeId], mutation.customSectionChange.previousSectionId);
+            }
             if (Object.keys(mutation.previousValues).length > 0) {
               await updateTask({ id: activeId, ...mutation.previousValues });
             }
+            await restoreSubtaskDates();
             if (mutation.tagChanges) {
               if (mutation.tagChanges.addTagId) {
                 await useTagStore.getState().removeTagFromTask(activeId, mutation.tagChanges.addTagId);
@@ -1262,6 +1328,11 @@ export function TaskList({
               }
             }
           }
+          // Back under its task last, so the old values cannot take it out again
+          await moveTask(activeId, {
+            parentId: prevParentId,
+            sortOrder: prevSortOrder,
+          });
         },
         redoFn: async () => {
           await moveTask(activeId, {
@@ -1291,14 +1362,27 @@ export function TaskList({
     }
 
     // 2. Dropped onto another task row
-    const targetTask = tasksById[overIdStr] ?? null;
     const targetGroup =
       groupBy !== 'none'
         ? groupedTasks.find((g) => g.items.some((i) => i.task.id === overIdStr))
         : null;
+    // A drop on a subtask is a drop on the task above it, which picks the group
+    const targetTask = (targetGroup && headRow(targetGroup.items, overIdStr)?.task) || null;
+
+    const plan = computeDropPlan(
+      activeId,
+      overIdStr,
+      delta.x,
+      active.rect.current.translated ?? active.rect.current.initial ?? null,
+      over.rect
+    );
+    // One that ends up under a task goes to that task's group, so nothing is written on it for the group
+    const endsAsSubtask = plan
+      ? plan.parentId !== null
+      : (displayedItems.find((i) => i.task.id === activeId)?.depth ?? 0) > 0;
 
     const mutation =
-      groupBy !== 'none' && targetGroup
+      groupBy !== 'none' && targetGroup && !endsAsSubtask
         ? resolveGroupDropMutation({
             task: activeTask,
             groupBy,
@@ -1313,13 +1397,6 @@ export function TaskList({
           })
         : null;
 
-    const plan = computeDropPlan(
-      activeId,
-      overIdStr,
-      delta.x,
-      active.rect.current.translated ?? active.rect.current.initial ?? null,
-      over.rect
-    );
     if ((!plan || plan.isNoop) && !mutation) return;
 
     const parentChanged = plan ? plan.parentId !== displayedParentId : false;
@@ -1330,6 +1407,7 @@ export function TaskList({
       : activeTask.sort_order;
     const nextParentId = parentChanged ? plan?.parentId : undefined;
 
+    const restoreSubtaskDates = keepSubtaskDates(activeId);
     const moving = moveTask(activeId, { parentId: nextParentId, sortOrder: newSortOrder });
     // The move is written to the screen's data at once, so the subtasks open again under the task's
     // new place in the same update
@@ -1358,14 +1436,14 @@ export function TaskList({
       description: mutation?.description ?? `Moved "${activeTask.title}"`,
       showToast: false,
       undoFn: async () => {
-        await moveTask(activeId, {
-          parentId: parentChanged ? prevParentId : undefined,
-          sortOrder: prevSortOrder,
-        });
         if (mutation) {
+          if (mutation.customSectionChange) {
+            await moveTasks([activeId], mutation.customSectionChange.previousSectionId);
+          }
           if (Object.keys(mutation.previousValues).length > 0) {
             await updateTask({ id: activeId, ...mutation.previousValues });
           }
+          await restoreSubtaskDates();
           if (mutation.tagChanges) {
             if (mutation.tagChanges.addTagId) {
               await useTagStore.getState().removeTagFromTask(activeId, mutation.tagChanges.addTagId);
@@ -1375,6 +1453,10 @@ export function TaskList({
             }
           }
         }
+        await moveTask(activeId, {
+          parentId: parentChanged ? prevParentId : undefined,
+          sortOrder: prevSortOrder,
+        });
       },
       redoFn: async () => {
         await moveTask(activeId, {
@@ -1382,6 +1464,9 @@ export function TaskList({
           sortOrder: newSortOrder,
         });
         if (mutation) {
+          if (mutation.customSectionChange) {
+            await moveTasks([activeId], mutation.customSectionChange.targetSectionId);
+          }
           if (Object.keys(mutation.updates).length > 0) {
             await updateTask({ id: activeId, ...mutation.updates });
           }
@@ -1476,7 +1561,7 @@ export function TaskList({
         >
           <div
             ref={setCombinedListRef}
-            className={`${styles.virtualScrollArea} ${isMyDay && isTimeBlockDragging && isOverMyDayList ? styles.unscheduleTarget : ''}`}
+            className={`${styles.virtualScrollArea} ${docksCompleted ? styles.dockCompleted : ''} ${isMyDay && isTimeBlockDragging && isOverMyDayList ? styles.unscheduleTarget : ''}`}
           >
             {isMyDay && isTimeBlockDragging && isOverMyDayList && (
               <div className={styles.unscheduleBadge} aria-hidden="true">
@@ -1512,7 +1597,7 @@ export function TaskList({
                 <div className={styles.emptySearchTitle}>No tasks match this filter</div>
                 <div className={styles.emptySearchSubtitle}>in {headerTitle}</div>
               </div>
-            ) : flattenedIncomplete.length === 0 && completedTasks.length === 0 ? (
+            ) : showEmptyList ? (
             <EmptyState
               title="All clear"
               description="No tasks in this list. Press Ctrl+N to add one."

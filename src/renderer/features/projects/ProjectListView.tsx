@@ -18,14 +18,16 @@ import { TaskCard } from '../tasks/TaskCard.js';
 import { TaskContextMenu, type TaskContextMenuPosition } from '../tasks/TaskContextMenu.js';
 import { EmptyState } from '../../components/EmptyState/EmptyState.js';
 import { InlineTaskCreator } from '../tasks/InlineTaskCreator.js';
-import { useTaskStore } from '../../stores/taskStore.js';
+import { useTaskStore, keepSubtaskDates } from '../../stores/taskStore.js';
 import { useViewGroupStore } from '../../stores/viewGroupStore.js';
 import { useCustomGroupStore } from '../../stores/customGroupStore.js';
 import { useCollapsedTasksStore } from '../../stores/collapsedTasksStore.js';
 import { useTagStore } from '../../stores/tagStore.js';
-import { useGroupedTasks, resolveGroupDropMutation, emptyTimeText } from '../../hooks/useGroupedTasks.js';
+import { useGroupedTasks, resolveGroupDropMutation, emptyTimeText, headRow } from '../../hooks/useGroupedTasks.js';
+import { useUndoRedoStore } from '../../hooks/useUndoRedo.js';
 import { useCompletionLinger } from '../../hooks/useCompletionLinger.js';
-import { pinnedFirst } from '../../hooks/useFilteredTasks.js';
+import { hasFilter, hasSort, pinnedFirst, sortAndFilterTree } from '../../hooks/useFilteredTasks.js';
+import { useViewSortFilter } from '../../hooks/useViewSortFilter.js';
 import {
   type FlattenedTaskItem,
   planDrop,
@@ -203,6 +205,9 @@ function DroppableGroupHeader({
   );
 }
 
+/** While a sort is on, rows do not step aside for a carried task: it cannot change their order */
+const stayPut = () => null;
+
 /** Shows while a task is dragged. The group's whole row is what takes it. */
 function EmptySectionDropTarget(): React.ReactElement {
   return <div className={groups.emptyDrop}>Drop here</div>;
@@ -266,6 +271,8 @@ export function ProjectListView({
   const [contextMenuPos, setContextMenuPos] = useState<TaskContextMenuPosition | null>(null);
 
   const viewId = `project:${project.id}`;
+  const { config: sortFilter, lookups } = useViewSortFilter(viewId);
+  const isSorted = hasSort(sortFilter);
   const groupBy = useViewGroupStore((state) => state.getGroupBy(viewId));
   const collapsedGroupsMap = useViewGroupStore((state) => state.collapsedGroupsMap);
   const { toggleGroupCollapsed } = useViewGroupStore.getState();
@@ -354,18 +361,20 @@ export function ProjectListView({
       }
     }
 
-    const rootTasks = activeTasks.filter(
-      (t) =>
-        (!t.parent_task_id || !activeTasksMap.has(t.parent_task_id)) &&
-        (!search?.isFiltering || search.isRowVisible(t.id))
+    const tree = sortAndFilterTree(
+      activeTasks.filter((t) => !t.parent_task_id || !activeTasksMap.has(t.parent_task_id)),
+      (id) => childrenByParentId.get(id) ?? [],
+      sortFilter,
+      lookups
     );
+    const rootTasks = tree.roots.filter((t) => !search?.isFiltering || search.isRowVisible(t.id));
 
     const result: FlattenedTaskItem[] = [];
 
     const appendTree = (task: Task, depth: number) => {
       const stats = subtaskStats.get(task.id) || { completed: 0, total: 0 };
       const hasSubtasks = stats.total > 0;
-      let isExpanded = !collapsedParentIds.has(task.id);
+      let isExpanded = tree.holders.has(task.id) || !collapsedParentIds.has(task.id);
 
       if (search?.isFiltering) {
         const res = search.results.get(task.id);
@@ -383,7 +392,7 @@ export function ProjectListView({
       });
 
       if (hasSubtasks && isExpanded) {
-        let children = childrenByParentId.get(task.id) || [];
+        let children = (childrenByParentId.get(task.id) || []).filter((c) => tree.shown?.has(c.id) ?? true);
         if (search?.isFiltering) {
           const parentRes = search.results.get(task.id);
           if (parentRes && !parentRes.isTitleMatch) {
@@ -401,7 +410,7 @@ export function ProjectListView({
     }
 
     return result;
-  }, [activeTasks, tasksById, collapsedParentIds, search?.isFiltering, search?.query, search?.results]);
+  }, [activeTasks, tasksById, collapsedParentIds, sortFilter, lookups, search?.isFiltering, search?.query, search?.results]);
 
   const groupedTasks = useGroupedTasks({
     items: flattenedActiveItems,
@@ -495,6 +504,7 @@ export function ProjectListView({
     const { active, over, delta } = event;
     if (
       !over ||
+      isSorted ||
       groupBy !== 'none' ||
       isExternalDropTarget(String(over.id)) ||
       String(over.id).startsWith('group-header:')
@@ -570,126 +580,106 @@ export function ProjectListView({
       if (active.id === over.id) return;
       const { addTagToTask, removeTagFromTask } = useTagStore.getState();
 
-      // 1. Dropped directly onto a group header
-      if (overIdStr.startsWith('group-header:')) {
-        const targetGroupKey = overIdStr.replace('group-header:', '');
-        const targetGroup = groupedTasks.find((g) => g.key === targetGroupKey);
+      const onHeading = overIdStr.startsWith('group-header:');
+      const targetGroup = onHeading
+        ? groupedTasks.find((g) => g.key === overIdStr.replace('group-header:', ''))
+        : groupedTasks.find((g) => g.items.some((i) => i.task.id === overIdStr));
+      const fromGroup = groupedTasks.find((g) => g.items.some((i) => i.task.id === activeIdStr));
+      if (!targetGroup || !fromGroup) return;
+      const isSubRow = (fromGroup.items.find((i) => i.task.id === activeIdStr)?.depth ?? 0) > 0;
 
-        let newSortOrder: number;
-        if (targetGroup && targetGroup.items.length > 0) {
-          const firstItem = targetGroup.items[0];
-          if (firstItem.task.id === activeIdStr) {
-            newSortOrder = activeTask.sort_order;
-          } else {
-            newSortOrder = between(null, firstItem.task.sort_order);
-          }
-        } else {
-          newSortOrder = Date.now();
-        }
-
-        const mutation = resolveGroupDropMutation({
-          task: activeTask,
-          groupBy,
-          targetGroupKey,
-          targetTask: null,
-          taskTagsByTaskId,
-          todayStr,
-          taskCustomValues: taskValues,
-          customSections: activeGroup?.sections,
-        });
-
-        if (mutation) {
-          if (mutation.customSectionChange) {
-            await moveTasks(
-              [activeTask.id],
-              mutation.customSectionChange.targetSectionId,
-              newSortOrder
-            );
-            return;
-          }
-          if (Object.keys(mutation.updates).length > 0) {
-            await updateTask({
-              id: activeTask.id,
-              sort_order: newSortOrder,
-              ...mutation.updates,
-            });
-          } else {
-            await reorderTask(activeTask.id, newSortOrder);
-          }
-          if (mutation.tagChanges) {
-            if (mutation.tagChanges.addTagId) {
-              await addTagToTask(activeTask.id, mutation.tagChanges.addTagId);
-            }
-            if (mutation.tagChanges.removeTagId) {
-              await removeTagFromTask(activeTask.id, mutation.tagChanges.removeTagId);
-            }
-          }
-        } else {
-          await reorderTask(activeTask.id, newSortOrder);
-        }
+      // A subtask leaves its task only by going to another group. In its own it changes places with its sisters.
+      if (isSubRow && fromGroup.key === targetGroup.key) {
+        if (onHeading || isSorted) return;
+        const sisters = targetGroup.items
+          .map((i) => i.task)
+          .filter((t) => t.parent_task_id === activeTask.parent_task_id);
+        const at = sisters.findIndex((t) => t.id === overIdStr);
+        if (at === -1) return;
+        const after = sisters.findIndex((t) => t.id === activeIdStr) < at;
+        const prev = after ? sisters[at] : sisters[at - 1];
+        const next = after ? sisters[at + 1] : sisters[at];
+        await reorderTask(activeIdStr, between(prev?.sort_order ?? null, next?.sort_order ?? null));
         return;
       }
 
-      // 2. Dropped over another task in a group
-      const targetGroup = groupedTasks.find((g) => g.items.some((i) => i.task.id === overIdStr));
-      const targetTask = tasks.find((t) => t.id === overIdStr) ?? null;
+      // The task is placed among the top rows of the group. A drop on a subtask is a drop on the task above it.
+      const tops = targetGroup.items.filter((i) => i.depth === 0).map((i) => i.task);
+      const head = onHeading ? null : headRow(targetGroup.items, overIdStr)?.task ?? null;
+      if (head?.id === activeIdStr) return;
 
-      if (targetGroup) {
-        const mutation = resolveGroupDropMutation({
-          task: activeTask,
-          groupBy,
-          targetGroupKey: targetGroup.key,
-          targetTask,
-          taskTagsByTaskId,
-          todayStr,
-          taskCustomValues: taskValues,
-          customSections: activeGroup?.sections,
-        });
-
-        const groupItems = targetGroup.items.map((i) => i.task);
-        const overIndex = groupItems.findIndex((t) => t.id === overIdStr);
-        const activeIndexInGroup = groupItems.findIndex((t) => t.id === activeIdStr);
-
-        let newSortOrder = activeTask.sort_order;
-        if (overIndex !== -1) {
-          const isMovingDown = activeIndexInGroup !== -1 && activeIndexInGroup < overIndex;
-          const prev = isMovingDown ? groupItems[overIndex] : groupItems[overIndex - 1] ?? null;
-          const next = isMovingDown ? groupItems[overIndex + 1] ?? null : groupItems[overIndex];
-          newSortOrder = between(prev?.sort_order ?? null, next?.sort_order ?? null);
-        }
-
-        if (mutation) {
-          if (mutation.customSectionChange) {
-            await moveTasks(
-              [activeTask.id],
-              mutation.customSectionChange.targetSectionId,
-              newSortOrder
-            );
-            return;
-          }
-          if (Object.keys(mutation.updates).length > 0) {
-            await updateTask({
-              id: activeTask.id,
-              sort_order: newSortOrder,
-              ...mutation.updates,
-            });
-          } else {
-            await reorderTask(activeTask.id, newSortOrder);
-          }
-          if (mutation.tagChanges) {
-            if (mutation.tagChanges.addTagId) {
-              await addTagToTask(activeTask.id, mutation.tagChanges.addTagId);
-            }
-            if (mutation.tagChanges.removeTagId) {
-              await removeTagFromTask(activeTask.id, mutation.tagChanges.removeTagId);
-            }
-          }
-        } else {
-          await reorderTask(activeTask.id, newSortOrder);
-        }
-        return;
+      // While sorted a drop changes the group only: the order belongs to the sort
+      let newSortOrder = activeTask.sort_order;
+      if (!isSorted && onHeading) {
+        if (tops.length === 0) newSortOrder = Date.now();
+        else if (tops[0].id !== activeIdStr) newSortOrder = between(null, tops[0].sort_order);
+      } else if (!isSorted && head) {
+        const at = tops.findIndex((t) => t.id === head.id);
+        const from = tops.findIndex((t) => t.id === activeIdStr);
+        // Going down a group lands after the task under the pointer, as does a drop on one of its subtasks
+        const after = from !== -1 ? from < at : head.id !== overIdStr;
+        const prev = after ? tops[at] : tops[at - 1];
+        const next = after ? tops[at + 1] : tops[at];
+        newSortOrder = between(prev?.sort_order ?? null, next?.sort_order ?? null);
       }
+
+      const mutation = resolveGroupDropMutation({
+        task: activeTask,
+        groupBy,
+        targetGroupKey: targetGroup.key,
+        targetTask: head,
+        taskTagsByTaskId,
+        todayStr,
+        taskCustomValues: taskValues,
+        customSections: activeGroup?.sections,
+      });
+
+      const prevParentId = activeTask.parent_task_id ?? null;
+      const prevSortOrder = activeTask.sort_order;
+      if (!mutation && !isSubRow && newSortOrder === prevSortOrder) return;
+      const hasUpdates = Boolean(mutation && Object.keys(mutation.updates).length > 0);
+
+      const restoreSubtaskDates = keepSubtaskDates(activeIdStr);
+      const apply = async () => {
+        // A subtask taken to another group becomes a task of its own there
+        if (isSubRow) await moveTask(activeIdStr, { parentId: null, sortOrder: newSortOrder });
+        if (mutation?.customSectionChange) {
+          await moveTasks([activeIdStr], mutation.customSectionChange.targetSectionId, newSortOrder);
+          return;
+        }
+        if (mutation && hasUpdates) {
+          await updateTask({ id: activeIdStr, sort_order: newSortOrder, ...mutation.updates });
+        } else if (newSortOrder !== prevSortOrder) {
+          await reorderTask(activeIdStr, newSortOrder);
+        }
+        if (mutation?.tagChanges?.addTagId) await addTagToTask(activeIdStr, mutation.tagChanges.addTagId);
+        if (mutation?.tagChanges?.removeTagId) await removeTagFromTask(activeIdStr, mutation.tagChanges.removeTagId);
+      };
+
+      const revert = async () => {
+        if (mutation?.customSectionChange) {
+          await moveTasks([activeIdStr], mutation.customSectionChange.previousSectionId, prevSortOrder);
+        }
+        if (mutation && hasUpdates) await updateTask({ id: activeIdStr, ...mutation.previousValues });
+        await restoreSubtaskDates();
+        if (mutation?.tagChanges?.addTagId) await removeTagFromTask(activeIdStr, mutation.tagChanges.addTagId);
+        if (mutation?.tagChanges?.removeTagId) await addTagToTask(activeIdStr, mutation.tagChanges.removeTagId);
+        // Back under its task last, so the old values cannot take it out again
+        if (isSubRow) await moveTask(activeIdStr, { parentId: prevParentId, sortOrder: prevSortOrder });
+        else if (newSortOrder !== prevSortOrder) await reorderTask(activeIdStr, prevSortOrder);
+      };
+
+      await apply();
+      useUndoRedoStore.getState().pushAction({
+        description: mutation?.description ?? `Moved "${activeTask.title}"`,
+        showToast: false,
+        undoFn: revert,
+        redoFn: apply,
+      });
+      return;
     }
+
+    if (isSorted) return;
 
     // Flat view tree-aware drop
     const activeId = activeIdStr;
@@ -771,9 +761,13 @@ export function ProjectListView({
             in {project.name}
           </div>
         </div>
+      ) : hasFilter(sortFilter) && flattenedActiveItems.length === 0 && activeTasks.length > 0 ? (
+        <div className={styles.emptyContainer}>
+          <EmptyState title="No tasks match this filter" description={`in ${project.name}`} />
+        </div>
       ) : activeTasks.length > 0 ? (
         groupBy === 'none' ? (
-          <SortableContext items={allActiveTaskIds} strategy={verticalListSortingStrategy}>
+          <SortableContext items={allActiveTaskIds} strategy={isSorted ? stayPut : verticalListSortingStrategy}>
             <div className={styles.tasksList} role="list" aria-label="Active tasks">
               {activeRows.map((item) => (
                 <TaskCard
@@ -808,7 +802,7 @@ export function ProjectListView({
             </div>
           </SortableContext>
         ) : (
-          <SortableContext items={sortableTaskIds} strategy={verticalListSortingStrategy}>
+          <SortableContext items={sortableTaskIds} strategy={isSorted ? stayPut : verticalListSortingStrategy}>
             <div className={groups.groupedContainer} role="list" aria-label="Grouped tasks">
               {groupedTasks.map((group) => {
                 if (search?.isFiltering && group.items.length === 0) return null;

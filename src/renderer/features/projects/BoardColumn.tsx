@@ -30,7 +30,13 @@ export interface BoardColumnProps {
   foldedIds?: ReadonlySet<string>;
   /** The cards that have left the column's list for the rest of the drag, so it is measured again */
   hiddenIds?: ReadonlySet<string>;
+  /** While a sort is on the cards do not step aside for a carried card */
+  isSorted?: boolean;
+  /** While a filter is on, what an empty column says */
+  emptyText?: string;
 }
+
+const stayPut = () => null;
 
 export function BoardColumn({
   section,
@@ -46,6 +52,8 @@ export function BoardColumn({
   dragLook,
   foldedIds,
   hiddenIds,
+  isSorted,
+  emptyText,
 }: BoardColumnProps): React.ReactElement {
   const search = useOptionalViewSearchContext();
   const isSearchFiltering = Boolean(search?.isFiltering);
@@ -290,7 +298,7 @@ export function BoardColumn({
 
       {/* Droppable Column Body with Sortable cards */}
       <div ref={setDroppableRef} className={styles.columnBody}>
-        <SortableContext items={taskIds} strategy={verticalListSortingStrategy}>
+        <SortableContext items={taskIds} strategy={isSorted ? stayPut : verticalListSortingStrategy}>
           {shownTasks.map((task) => {
             const folded = foldedIds?.has(task.id) ?? false;
             return (
@@ -315,7 +323,7 @@ export function BoardColumn({
 
         {shownTasks.length === 0 ? (
           <div className={styles.emptyColumn}>
-            <span>Drop cards here</span>
+            <span>{emptyText ?? 'Drop cards here'}</span>
           </div>
         ) : isSearchFiltering && matchingCount === 0 ? (
           <div className={styles.emptyColumn}>

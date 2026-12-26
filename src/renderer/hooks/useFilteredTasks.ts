@@ -147,6 +147,46 @@ export function sortTasks(tasks: Task[], sortBy: SortOption, direction: SortDire
   );
 }
 
+export interface TaskTree {
+  /** The top tasks to show, in the picked order */
+  roots: Task[];
+  /** Under a filter, the ids of the tasks to show; null when there is no filter */
+  shown: ReadonlySet<string> | null;
+  /** Tasks on show only for a subtask below them, which must be open */
+  holders: ReadonlySet<string>;
+}
+
+/**
+ * Sorts and filters tasks that have subtasks under them. A task that passes brings all its subtasks; a subtask
+ * that passes brings the tasks above it. Sorting orders the top tasks only.
+ */
+export function sortAndFilterTree(
+  roots: Task[],
+  childrenOf: (id: string) => Task[],
+  config: TaskFilterConfig,
+  lookups: FilterLookups = {}
+): TaskTree {
+  const holders = new Set<string>();
+  let shown: Set<string> | null = null;
+
+  if (hasFilter(config)) {
+    const kept = new Set<string>();
+    const visit = (task: Task, under: boolean): boolean => {
+      const passes = under || filterTasks([task], config, lookups).length > 0;
+      let below = false;
+      for (const child of childrenOf(task.id)) below = visit(child, passes) || below;
+      if (passes || below) kept.add(task.id);
+      if (!passes && below) holders.add(task.id);
+      return passes || below;
+    };
+    for (const root of roots) visit(root, false);
+    shown = kept;
+  }
+
+  const left = shown ? roots.filter((task) => shown.has(task.id)) : roots;
+  return { roots: hasSort(config) ? sortTasks(left, config.sortBy, config.sortDirection) : left, shown, holders };
+}
+
 export function useFilteredTasks(tasks: Task[], config: TaskFilterConfig, lookups: FilterLookups = {}): Task[] {
   const { projectsById, taskTagsByTaskId, taggedIds } = lookups;
 

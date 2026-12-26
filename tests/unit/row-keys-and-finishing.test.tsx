@@ -1,17 +1,23 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { renderToStaticMarkup } from 'react-dom/server';
 
 const toggled: string[] = [];
 /** Stands in for the saved tasks */
-let saved: Record<string, { is_completed: number }> = {};
+let saved: Record<string, { is_completed: number; parent_task_id?: unknown }> = {};
 vi.mock('../../src/renderer/services/task-service-adapter.js', () => ({
   taskServiceAdapter: {
     toggleComplete: vi.fn(async (id: string) => {
       toggled.push(id);
-      saved[id] = { ...saved[id], is_completed: saved[id].is_completed === 1 ? 0 : 1 };
-      return saved[id];
+      const nowDone = saved[id].is_completed === 1 ? 0 : 1;
+      saved[id] = { ...saved[id], is_completed: nowDone };
+      const below = (parent: string): string[] =>
+        Object.keys(saved)
+          .filter((key) => saved[key].parent_task_id === parent)
+          .flatMap((key) => [key, ...below(key)]);
+      const closed = nowDone === 1 ? below(id).filter((key) => saved[key].is_completed !== 1) : [];
+      for (const key of closed) saved[key] = { ...saved[key], is_completed: 1 };
+      return { ...saved[id], cascadedTasks: closed.map((key) => saved[key]) };
     }),
   },
 }));
@@ -19,7 +25,6 @@ vi.mock('../../src/renderer/services/task-service-adapter.js', () => ({
 import { useTaskStore } from '../../src/renderer/stores/taskStore.js';
 import { useUndoRedoStore } from '../../src/renderer/hooks/useUndoRedo.js';
 import { groupTasks, emptyTimeText } from '../../src/renderer/hooks/useGroupedTasks.js';
-import { Toast } from '../../src/renderer/components/Toast/Toast.js';
 
 const read = (path: string) => readFileSync(resolve(__dirname, '../../src/renderer', path), 'utf-8');
 const task = (id: string, extra: Record<string, unknown> = {}) => ({
@@ -46,33 +51,43 @@ beforeEach(() => {
 });
 
 describe('Finishing a task with open subtasks', () => {
-  it('asks about every open subtask below it, and leaves them open', async () => {
-    await useTaskStore.getState().toggleComplete('Groceries');
-    const toast = useUndoRedoStore.getState().lastToastAction;
+  const done = () => {
+    const now = useTaskStore.getState().tasksById;
+    return [now.Groceries, now.Milk, now.Beans, now.Bread].map((t) => t.is_completed);
+  };
 
-    expect(toast?.description).toBe('Groceries done. Complete all 2 subtasks too?');
-    expect(toast?.offer?.label).toBe('Complete all');
+  it('finishes every subtask below it along with it, and says nothing', async () => {
+    await useTaskStore.getState().toggleComplete('Groceries');
+
+    expect(done()).toEqual([1, 1, 1, 1]);
     expect(toggled).toEqual(['Groceries']);
+    expect(useUndoRedoStore.getState().lastToastAction).toBeNull();
+    expect(useUndoRedoStore.getState().undoStack).toHaveLength(1);
   });
 
-  it('finishes them on "Complete all", and Undo reopens just those', async () => {
+  it('reopens just those on Undo, and finishes them again on Redo, still without a word', async () => {
     await useTaskStore.getState().toggleComplete('Groceries');
-    await useUndoRedoStore.getState().lastToastAction?.offer?.run();
-
-    expect(toggled).toEqual(['Groceries', 'Milk', 'Beans']);
-    expect(useUndoRedoStore.getState().lastToastAction?.description).toBe('Completed 2 subtasks');
 
     await useUndoRedoStore.getState().undo();
-    const now = useTaskStore.getState().tasksById;
-    expect([now.Milk.is_completed, now.Beans.is_completed, now.Bread.is_completed, now.Groceries.is_completed]).toEqual([0, 0, 1, 1]);
+    expect(done()).toEqual([0, 0, 0, 1]);
+
+    await useUndoRedoStore.getState().redo();
+    expect(done()).toEqual([1, 1, 1, 1]);
+    expect(useUndoRedoStore.getState().lastToastAction).toBeNull();
   });
 
-  it('shows both buttons', () => {
-    const html = renderToStaticMarkup(
-      <Toast id="t" message="Done?" variant="undo" offerLabel="Complete all" onOffer={() => {}} onDismiss={() => {}} />
-    );
-    expect(html).toContain('>Complete all<');
-    expect(html).toContain('>Undo<');
+  it('takes down an older message, whose Undo would now reopen the wrong task', async () => {
+    useUndoRedoStore.getState().pushAction({ description: 'Earlier step', undoFn: () => {} });
+    await useTaskStore.getState().toggleComplete('Groceries');
+
+    expect(useUndoRedoStore.getState().lastToastAction).toBeNull();
+  });
+
+  it('does not finish the parent when the last subtask is finished', async () => {
+    await useTaskStore.getState().toggleComplete('Beans');
+    await useTaskStore.getState().toggleComplete('Milk');
+
+    expect(done()).toEqual([0, 1, 1, 1]);
   });
 });
 

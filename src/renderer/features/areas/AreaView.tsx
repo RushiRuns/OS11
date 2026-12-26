@@ -14,7 +14,9 @@ import { useTaskStore, useTasksByArea } from '../../stores/taskStore.js';
 import { useAppStore } from '../../stores/app-store.js';
 import { useCollapsedTasksStore } from '../../stores/collapsedTasksStore.js';
 import { TaskCard } from '../tasks/TaskCard.js';
-import { pinnedFirst } from '../../hooks/useFilteredTasks.js';
+import { hasFilter, hasSort, pinnedFirst, sortAndFilterTree } from '../../hooks/useFilteredTasks.js';
+import { useViewSortFilter } from '../../hooks/useViewSortFilter.js';
+import { SortFilterMenu, type SortFilterPanel } from '../tasks/SortFilterMenu.js';
 import { TaskContextMenu, type TaskContextMenuPosition } from '../tasks/TaskContextMenu.js';
 import { InlineTaskCreator } from '../tasks/InlineTaskCreator.js';
 import { CreateProjectModal } from '../projects/CreateProjectModal.js';
@@ -138,6 +140,9 @@ function ProjectTile({
   );
 }
 
+/** While a sort is on, rows do not step aside for a carried task: it cannot change their order */
+const stayPut = () => null;
+
 export function AreaView({
   areaId,
   onSelectTask,
@@ -243,6 +248,30 @@ export function AreaView({
 
   const isCompletedExpanded = isSearchFiltering ? hasMatchingCompleted : isCompletedOpen;
 
+  // Sort and filter, for the area's own open tasks only
+  const { config: sortFilter, setConfig: setSortFilter, lookups } = useViewSortFilter(`area:${areaId}`);
+  const isSorted = hasSort(sortFilter);
+  const [panel, setPanel] = useState<SortFilterPanel | null>(null);
+  // Set by the three dots; the panel opens once their menu has closed and let go of the focus
+  const askedFor = useRef<SortFilterPanel | null>(null);
+  const openAskedPanel = (event: Event) => {
+    if (!askedFor.current) return;
+    event.preventDefault();
+    setPanel(askedFor.current);
+    askedFor.current = null;
+  };
+
+  const tree = useMemo(
+    () =>
+      sortAndFilterTree(
+        activeLooseTasks,
+        (id) => (childrenByParentId.get(id) || []).filter((c) => c.is_completed === 0),
+        sortFilter,
+        lookups
+      ),
+    [activeLooseTasks, childrenByParentId, sortFilter, lookups]
+  );
+
   // Flattened hierarchical active task tree
   const flattenedActiveItems: FlattenedTaskItem[] = useMemo(() => {
     const result: FlattenedTaskItem[] = [];
@@ -250,7 +279,7 @@ export function AreaView({
     const appendTree = (task: Task, depth: number) => {
       const stats = subtaskStats.get(task.id) || { completed: 0, total: 0 };
       const hasSubtasks = stats.total > 0;
-      let isExpanded = !collapsedParentIds.has(task.id);
+      let isExpanded = tree.holders.has(task.id) || !collapsedParentIds.has(task.id);
 
       if (search?.isFiltering) {
         const res = search.results.get(task.id);
@@ -270,7 +299,7 @@ export function AreaView({
       if (hasSubtasks && isExpanded) {
         let children = childrenByParentId.get(task.id) || [];
         children = children.filter(
-          (c) => (c.is_completed === 0 || isLingering(c.id)) && c.is_trashed === 0
+          (c) => (c.is_completed === 0 || isLingering(c.id)) && c.is_trashed === 0 && (tree.shown?.has(c.id) ?? true)
         );
         if (search?.isFiltering) {
           const parentRes = search.results.get(task.id);
@@ -284,12 +313,12 @@ export function AreaView({
       }
     };
 
-    for (const root of activeLooseTasks) {
+    for (const root of tree.roots) {
       appendTree(root, 0);
     }
 
     return result;
-  }, [activeLooseTasks, subtaskStats, collapsedParentIds, childrenByParentId, isLingering, search]);
+  }, [tree, subtaskStats, collapsedParentIds, childrenByParentId, isLingering, search]);
 
   // The subtasks of a carried task fold away: first they shrink in place, then they leave the list
   // altogether, so that dnd-kit measures every drop target again
@@ -347,7 +376,8 @@ export function AreaView({
 
   const handleDragMove = (event: DragMoveEvent) => {
     const { active, over, delta } = event;
-    if (isSearchFiltering || !over || !isOwnRow(String(active.id)) || !isOwnRow(String(over.id))) {
+    // While sorted the order belongs to the sort: a drop in the list changes nothing
+    if (isSorted || isSearchFiltering || !over || !isOwnRow(String(active.id)) || !isOwnRow(String(over.id))) {
       setDropIndicator(null);
       return;
     }
@@ -388,7 +418,7 @@ export function AreaView({
   const finishDrop = async (event: DragEndEvent): Promise<void> => {
     const { active, over, delta } = event;
     setDropIndicator(null);
-    if (isSearchFiltering || !over) return;
+    if (isSorted || isSearchFiltering || !over) return;
 
     const activeId = String(active.id);
     const overId = String(over.id);
@@ -481,6 +511,23 @@ export function AreaView({
 
   const areaMenuItems: (DropdownMenuItemConfig | 'separator')[] = [
     {
+      id: 'sort_by',
+      label: 'Sort by',
+      icon: <ProjectMenuIcon name="sort" />,
+      onClick: () => {
+        askedFor.current = { sort: true, filter: false };
+      },
+    },
+    {
+      id: 'filter',
+      label: 'Filter',
+      icon: <ProjectMenuIcon name="filter" />,
+      onClick: () => {
+        askedFor.current = { sort: false, filter: true };
+      },
+    },
+    'separator',
+    {
       id: 'new-project',
       label: 'New project',
       icon: <ProjectMenuIcon name="plus" />,
@@ -524,6 +571,13 @@ export function AreaView({
             </span>
           </div>
           <div className={styles.headerControls}>
+            <SortFilterMenu
+              config={sortFilter}
+              onChange={setSortFilter}
+              panel={panel}
+              onPanelChange={setPanel}
+              hidden={['project', 'area']}
+            />
             <ViewSearch
               searchState={search}
               onOpenDetail={(taskId) => {
@@ -553,6 +607,7 @@ export function AreaView({
               }
               items={areaMenuItems}
               align="end"
+              onCloseAutoFocus={openAskedPanel}
               className={styles.areaMenu}
             />
           </div>
@@ -610,8 +665,14 @@ export function AreaView({
             </div>
           ) : (
             <>
+              {tree.roots.length === 0 && activeLooseTasks.length > 0 && hasFilter(sortFilter) && (
+                <div className={styles.emptyWrapper}>
+                  <EmptyState title="No tasks match this filter" description={`in ${area.name}`} />
+                </div>
+              )}
+
               {flattenedActiveItems.length > 0 && (
-                <SortableContext items={allRenderedActiveIds} strategy={verticalListSortingStrategy}>
+                <SortableContext items={allRenderedActiveIds} strategy={isSorted ? stayPut : verticalListSortingStrategy}>
                 <div className={styles.taskList} role="list" data-drag-area={areaOf('list')}>
                   {activeRows.map((item) => (
                     <SearchCollapse

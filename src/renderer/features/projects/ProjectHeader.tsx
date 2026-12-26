@@ -12,6 +12,8 @@ import { CustomGroupPickerModal } from './CustomGroupPickerModal.js';
 import { CustomGroupEditorModal } from './CustomGroupEditorModal.js';
 import { isStalled } from '@shared/utils/project-health.js';
 import { ViewSearch } from '../search/ViewSearch.js';
+import { SortFilterMenu, type SortFilterPanel } from '../tasks/SortFilterMenu.js';
+import { useViewSortFilter } from '../../hooks/useViewSortFilter.js';
 import type { ViewSearchState } from '../search/ViewSearchContext.js';
 import styles from './ProjectHeader.module.css';
 import menuStyles from '../lists/ListContextMenu.module.css';
@@ -66,6 +68,11 @@ export function ProjectHeader({
 
   const customGroups = useCustomGroupStore((state) => state.groups);
   const activeCustomGroup = customGroups.find((g) => g.id === activeCustomGroupId);
+
+  // The list and the board can be sorted and filtered; they share one choice per project
+  const sortable = currentView === 'list' || currentView === 'board';
+  const { config: sortFilter, setConfig: setSortFilter } = useViewSortFilter(viewId);
+  const [panel, setPanel] = useState<SortFilterPanel | null>(null);
 
   const [isCustomPickerOpen, setIsCustomPickerOpen] = useState(false);
   const [isCustomEditorOpen, setIsCustomEditorOpen] = useState(false);
@@ -162,6 +169,11 @@ export function ProjectHeader({
     e.stopPropagation();
   };
 
+  const openPanel = (next: SortFilterPanel) => {
+    closeMenu();
+    setPanel(next);
+  };
+
   const chooseGroup = (option: GroupByOption) => {
     closeMenu();
     menuTriggerRef.current?.focus();
@@ -189,8 +201,9 @@ export function ProjectHeader({
   const groupSubmenuWidth = 206;
   const groupSubmenuHeight = groupBy === 'custom' ? 240 : 200;
   const groupSubmenuPosY = Math.max(8, Math.min(posY, window.innerHeight - groupSubmenuHeight - 8));
-  // How far down the menu the "Export" row is: "Group by" comes before it in the list view
-  const exportRowTop = currentView === 'list' ? 101 : 60;
+  // How far down the menu the "Export" row is: the list has "Group by" above it, the list and the
+  // board have "Sort by" and "Filter"
+  const exportRowTop = currentView === 'list' ? 161 : currentView === 'board' ? 131 : 60;
   const exportSubmenuPosY = Math.max(8, Math.min(posY + exportRowTop, window.innerHeight - 150));
 
   const subline =
@@ -237,6 +250,15 @@ export function ProjectHeader({
 
         {/* Header Controls: View Cycle Button to the left of the Three-Dot Menu */}
         <div className={styles.headerControls}>
+          {sortable && (
+            <SortFilterMenu
+              config={sortFilter}
+              onChange={setSortFilter}
+              panel={panel}
+              onPanelChange={setPanel}
+              hidden={['project', 'area']}
+            />
+          )}
           <ViewSearch searchState={searchState} />
 
           <ViewSwitcher
@@ -300,25 +322,51 @@ export function ProjectHeader({
               style={{ left: posX, top: posY, minWidth: menuWidth }}
               onClick={(e) => e.stopPropagation()}
             >
-              {currentView === 'list' && (
+              {sortable && (
                 <>
+                  {currentView === 'list' && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className={`${menuStyles.menuItem} ${menuStyles.submenuTrigger}`}
+                      data-submenu="group"
+                      aria-haspopup="menu"
+                      aria-expanded={submenu === 'group'}
+                      onMouseEnter={() => setSubmenu('group')}
+                      onClick={(e) => openSubmenu('group', e.detail === 0)}
+                    >
+                      <span className={menuStyles.itemIcon}>
+                        <ProjectMenuIcon name="group" />
+                      </span>
+                      <span>Group by</span>
+                      <span className={menuStyles.submenuArrow}>
+                        <ProjectMenuIcon name="chevron" />
+                      </span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     role="menuitem"
-                    className={`${menuStyles.menuItem} ${menuStyles.submenuTrigger}`}
-                    data-submenu="group"
-                    aria-haspopup="menu"
-                    aria-expanded={submenu === 'group'}
-                    onMouseEnter={() => setSubmenu('group')}
-                    onClick={(e) => openSubmenu('group', e.detail === 0)}
+                    className={menuStyles.menuItem}
+                    onMouseEnter={() => setSubmenu(null)}
+                    onClick={() => openPanel({ sort: true, filter: false })}
                   >
                     <span className={menuStyles.itemIcon}>
-                      <ProjectMenuIcon name="group" />
+                      <ProjectMenuIcon name="sort" />
                     </span>
-                    <span>Group by</span>
-                    <span className={menuStyles.submenuArrow}>
-                      <ProjectMenuIcon name="chevron" />
+                    <span>Sort by</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={menuStyles.menuItem}
+                    onMouseEnter={() => setSubmenu(null)}
+                    onClick={() => openPanel({ sort: false, filter: true })}
+                  >
+                    <span className={menuStyles.itemIcon}>
+                      <ProjectMenuIcon name="filter" />
                     </span>
+                    <span>Filter</span>
                   </button>
                   <div className={menuStyles.separator} />
                 </>

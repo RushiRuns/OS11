@@ -24,11 +24,20 @@ describe.each(['AnytimeView', 'SomedayView', 'WaitingForView'])('The top of %s',
   });
 });
 
-// Waiting For and Anytime have a line under their titles, and Someday its two tabs: no number
+// Every one of these has a line under its title: no number beside it
 describe('The top of SomedayView, under its title', () => {
-  it('has the tabs and no count', () => {
-    const view = read('SomedayView.tsx');
-    expect(view).toContain('role="tablist"');
+  const view = read('SomedayView.tsx');
+
+  it('says which view this is, and has no count', () => {
+    expect(view).toContain("'Parked tasks'");
+    expect(view).toContain("'Parked projects'");
     expect(view).not.toContain('styles.badge');
+  });
+
+  it('switches with one icon button instead of two text tabs', () => {
+    expect(view).not.toContain('role="tablist"');
+    expect(view).toContain('className={styles.viewBtn}');
+    expect(view).toContain('<ListIcon size={16} />');
+    expect(view).toContain('<ProjectMenuIcon name="folder" />');
   });
 });

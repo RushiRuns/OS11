@@ -15,6 +15,14 @@ import { areaLook, type AreaLook, type DragZone } from '../tasks/dragRules.js';
 import { BoardColumn } from './BoardColumn.js';
 import { TaskContextMenu, type TaskContextMenuPosition } from '../tasks/TaskContextMenu.js';
 import { useOptionalViewSearchContext } from '../search/ViewSearchContext.js';
+import {
+  hasFilter,
+  hasSort,
+  sortAndFilterTree,
+  type FilterLookups,
+  type TaskFilterConfig,
+} from '../../hooks/useFilteredTasks.js';
+import { useViewSortFilter } from '../../hooks/useViewSortFilter.js';
 import styles from './ProjectBoardView.module.css';
 
 interface ProjectBoardViewProps {
@@ -98,6 +106,46 @@ export function boardFollowerIds(
   return followers.sort((a, b) => a.sort_order - b.sort_order).map((t) => t.id);
 }
 
+/**
+ * The cards as sort and filter leave them. Done cards are neither sorted nor filtered. Under a sort
+ * each subtask comes after the card it belongs to, in its own order.
+ */
+export function boardCards(
+  tasks: Task[],
+  config: TaskFilterConfig,
+  lookups: FilterLookups = {}
+): Task[] {
+  if (!hasSort(config) && !hasFilter(config)) return tasks;
+
+  const open = tasks.filter((t) => t.is_completed !== 1);
+  const openIds = new Set(open.map((t) => t.id));
+  const childrenByParentId = new Map<string, Task[]>();
+  for (const t of open) {
+    if (!t.parent_task_id || !openIds.has(t.parent_task_id)) continue;
+    const list = childrenByParentId.get(t.parent_task_id) ?? [];
+    list.push(t);
+    childrenByParentId.set(t.parent_task_id, list);
+  }
+  const childrenOf = (id: string) => childrenByParentId.get(id) ?? [];
+  const tree = sortAndFilterTree(
+    open.filter((t) => !t.parent_task_id || !openIds.has(t.parent_task_id)),
+    childrenOf,
+    config,
+    lookups
+  );
+  const isShown = (t: Task) => tree.shown?.has(t.id) ?? true;
+  if (!hasSort(config)) return tasks.filter((t) => t.is_completed === 1 || isShown(t));
+
+  const ordered: Task[] = [];
+  const add = (task: Task) => {
+    if (!isShown(task)) return;
+    ordered.push(task);
+    childrenOf(task.id).forEach(add);
+  };
+  tree.roots.forEach(add);
+  return [...ordered, ...tasks.filter((t) => t.is_completed === 1)];
+}
+
 export function ProjectBoardView({
   project,
   sections,
@@ -158,11 +206,19 @@ export function ProjectBoardView({
       .sort((a, b) => a.sort_order - b.sort_order);
   }, [localTasks]);
 
+  const { config: sortFilter, lookups } = useViewSortFilter(`project:${project.id}`);
+  const isSorted = hasSort(sortFilter);
+  const emptyText = hasFilter(sortFilter) ? 'No matches' : undefined;
+  const cards = useMemo(
+    () => boardCards(activeTasks, sortFilter, lookups),
+    [activeTasks, sortFilter, lookups]
+  );
+
   // Tasks without a valid section
   const unassignedTasks = useMemo(() => {
     const sectionIds = new Set(sections.map((s) => s.id));
-    return activeTasks.filter((t) => !t.section_id || !sectionIds.has(t.section_id));
-  }, [activeTasks, sections]);
+    return cards.filter((t) => !t.section_id || !sectionIds.has(t.section_id));
+  }, [cards, sections]);
 
   // While a card is carried: which column is clear, and which cards are folded into it
   const columnSectionIds = useMemo(() => new Set(sections.map((s) => s.id)), [sections]);
@@ -288,6 +344,19 @@ export function ProjectBoardView({
       }
 
       const finalSectionId = currentTask.section_id ?? null;
+      // While sorted a drop changes the column only: the order belongs to the sort
+      if (isSorted) {
+        const sectionId = finalSectionId === '__unassigned__' ? null : finalSectionId;
+        if (sectionId === (tasks.find((t) => t.id === activeId)?.section_id ?? null)) {
+          setLocalTasks(tasks);
+          return;
+        }
+        const moves = [activeId, ...followerIds].map((id) => updateTask({ id, section_id: sectionId }));
+        release();
+        await Promise.all(moves);
+        return;
+      }
+
       // The card is placed among the cards that stay, not against its own subtasks
       const columnTasks = localTasks.filter(
         (t) =>
@@ -413,12 +482,14 @@ export function ProjectBoardView({
             dragLook={boardAreaLook(areaZone, clearColumnKey, UNASSIGNED_COLUMN)}
             foldedIds={foldedIds}
             hiddenIds={hiddenIds}
+            isSorted={isSorted}
+            emptyText={emptyText}
           />
         )}
 
         {/* Regular Sections */}
         {sections.map((section) => {
-          const colTasks = activeTasks.filter((t) => t.section_id === section.id);
+          const colTasks = cards.filter((t) => t.section_id === section.id);
 
           return (
             <BoardColumn
@@ -439,6 +510,8 @@ export function ProjectBoardView({
               dragLook={boardAreaLook(areaZone, clearColumnKey, section.id)}
               foldedIds={foldedIds}
               hiddenIds={hiddenIds}
+              isSorted={isSorted}
+              emptyText={emptyText}
             />
           );
         })}

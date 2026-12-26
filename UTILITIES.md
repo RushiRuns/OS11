@@ -19,7 +19,8 @@
 | `useTask` | `src/renderer/stores/taskStore.ts` | Single task selector by ID for fine-grained subscription and zero-re-render cards | Component scope |
 | `useTasksByList` | `src/renderer/stores/taskStore.ts` | Filtered, sorted task selector by list ID | Component scope |
 | `useUndoRedo` | `src/renderer/hooks/useUndoRedo.ts` | Global undo/redo action stack (100 entries) with `Ctrl+Z` / `Ctrl+Y` and toast triggers | Renderer global |
-| `useFilteredTasks` | `src/renderer/hooks/useFilteredTasks.ts` | Memoized task filtering (tags, priority, dates) and sorting (due date, priority, alphabetical, manual) | Component scope |
+| `useFilteredTasks` | `src/renderer/hooks/useFilteredTasks.ts` | Memoized task filtering (tags, priority, dates) and sorting (due date, priority, alphabetical, manual). `sortAndFilterTree` does both for tasks with subtasks under them | Component scope |
+| `useViewSortFilter` | `src/renderer/hooks/useViewSortFilter.ts` | The sort and filter of one screen (kept until the app closes) with what its tag filter looks up | Project list and board, Area |
 | `useKeyboardShortcuts` | `src/renderer/hooks/useKeyboardShortcuts.ts` | Global keydown listener wiring Feature Spec §5.2 hotkeys, Focus Mode, and Command Palette | Renderer global |
 | `useVimMode` | `src/renderer/hooks/useVimMode.ts` | Modal navigation (`j/k`, `gg/G`, `dd`, `cc`, `ss`, `o`) gated by `vim_keybindings` module | Component scope |
 | `useSearchStore` | `src/renderer/stores/searchStore.ts` | Zustand store for full-text search state, debounced queries, and results | Renderer global |

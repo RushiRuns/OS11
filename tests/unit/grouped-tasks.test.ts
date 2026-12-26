@@ -285,11 +285,11 @@ describe('groupTasks (Phase B — Grouped View Rendering)', () => {
     ]);
   });
 
-  // 8. Subtask Depth Sanitization
-  it('clamps orphaned subtask depth to 0 if parent is not in the same group', () => {
+  // 8. A subtask stays with its task
+  it('puts a subtask in its parent group, whatever its own priority', () => {
     const items = [
       makeItem({ id: 'parent', priority: 4 }, 0),
-      makeItem({ id: 'child', parent_task_id: 'parent', priority: 1 }, 1), // in Low, parent in Urgent
+      makeItem({ id: 'child', parent_task_id: 'parent', priority: 1 }, 1),
     ];
 
     const groups = groupTasks({
@@ -298,13 +298,10 @@ describe('groupTasks (Phase B — Grouped View Rendering)', () => {
       todayStr: today,
     });
 
-    const urgentGroup = groups.find((g) => g.title === 'Urgent');
-    const lowGroup = groups.find((g) => g.title === 'Low');
-
-    expect(urgentGroup?.items[0].task.id).toBe('parent');
-    expect(urgentGroup?.items[0].depth).toBe(0);
-
-    expect(lowGroup?.items[0].task.id).toBe('child');
-    expect(lowGroup?.items[0].depth).toBe(0); // clamped from 1 to 0 because parent is in Urgent
+    expect(groups.map((g) => g.title)).toEqual(['Urgent']);
+    expect(groups[0].items.map((i) => [i.task.id, i.depth])).toEqual([
+      ['parent', 0],
+      ['child', 1],
+    ]);
   });
 });

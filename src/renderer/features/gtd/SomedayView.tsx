@@ -18,8 +18,13 @@ import { ViewSearch } from '../search/ViewSearch.js';
 import { ViewSearchContext } from '../search/ViewSearchContext.js';
 import { SearchCollapse } from '../search/SearchCollapse.js';
 import styles from './SomedayView.module.css';
+import { ListIcon } from '../projects/ProjectViewIcons.js';
+import { ProjectMenuIcon } from '../projects/ProjectMenuIcons.js';
 import { RollingCount } from '../tasks/RollingCount.js';
 import { pinnedFirst } from '../../hooks/useFilteredTasks.js';
+import { nestedList, subtasksByParent, type NestedRow } from '../tasks/nestedList.js';
+import { useCollapsedTasksStore } from '../../stores/collapsedTasksStore.js';
+import { shownTasks } from '@shared/utils/repeat-time.js';
 
 /** The box that Someday has in the sidebar */
 const BOX_ICON = (
@@ -65,9 +70,30 @@ export function SomedayView({
   const [contextMenuPos, setContextMenuPos] = useState<TaskContextMenuPosition | null>(null);
   const [contextMenuTask, setContextMenuTask] = useState<Task | null>(null);
 
+
+  // Each listed task with its open subtasks under it
+  const tasksById = useTaskStore((s) => s.tasksById);
+  const collapsedIds = useCollapsedTasksStore((s) => s.collapsedIds);
+  const toggleExpand = useCollapsedTasksStore((s) => s.toggle);
+  const childrenByParentId = useMemo(() => subtasksByParent(shownTasks(tasksById ?? {})), [tasksById]);
+  const tree = useMemo(
+    () =>
+      nestedList(
+        tasks,
+        childrenByParentId,
+        // A subtask moved to Anytime on its own has left this list
+        (sub) => sub.bucket !== 'anytime' && (sub.is_completed === 0 || isLingering(sub.id))
+      ),
+    [tasks, childrenByParentId, isLingering]
+  );
+  const unlisted = useMemo(() => {
+    const listedIds = new Set(tasks.map((t) => t.id));
+    return tree.below.filter((t) => !listedIds.has(t.id));
+  }, [tree, tasks]);
+
   const searchTasks = useMemo(
-    () => [...tasks, ...visibleCompletedTasks],
-    [tasks, visibleCompletedTasks]
+    () => [...tasks, ...unlisted, ...visibleCompletedTasks],
+    [tasks, unlisted, visibleCompletedTasks]
   );
 
   const handleOpenTaskDetail = (taskId: string) => {
@@ -85,6 +111,27 @@ export function SomedayView({
     onOpenTaskDetail: handleOpenTaskDetail,
   });
 
+  // A task found by its own name brings all its subtasks, one found by a subtask opens
+  const isFound = (row: NestedRow) =>
+    search.isRowVisible(row.task.id) ||
+    Boolean(row.depth > 0 && search.results.get(row.task.parent_task_id!)?.isTitleMatch);
+  const isExpanded = (task: Task) => {
+    const found = search.isFiltering ? search.results.get(task.id) : undefined;
+    return Boolean(found && !found.isTitleMatch && found.isMatch) || !collapsedIds.has(task.id);
+  };
+  const treeProps = (row: NestedRow) => ({
+    depth: row.depth,
+    hasSubtasks: row.hasSubtasks,
+    isExpanded: row.isExpanded,
+    subtaskCount: row.subtaskCount,
+    onToggleExpand: toggleExpand,
+    // Under its task the name is already in sight
+    parentTitle:
+      row.depth === 0 && row.task.parent_task_id ? tasksById?.[row.task.parent_task_id]?.title : undefined,
+  });
+  const rows = tree.tops.flatMap((top) => tree.block(top, isExpanded).rows);
+  const foundIds = rows.filter(isFound).map((row) => row.task.id);
+
   const somedayProjects = useMemo(() => {
     return (Object.values(projectsById) as Project[]).filter(
       (p) => (p.is_someday === 1 || p.status === 'parked') && p.status !== 'archived'
@@ -98,6 +145,14 @@ export function SomedayView({
   const handleOpenProject = (project: Project) => {
     useProjectStore.getState().setSelectedProjectId(project.id);
     useAppStore.getState().setActiveListId(`project:${project.id}`);
+  };
+
+  const viewName = activeTab === 'tasks' ? 'Tasks' : 'Projects';
+
+  const switchView = () => {
+    if (activeTab === 'tasks') search.close();
+    useSelectionStore.getState().clearSelection();
+    setActiveTab(activeTab === 'tasks' ? 'projects' : 'tasks');
   };
 
   const handleContextMenu = (e: React.MouseEvent, task: Task) => {
@@ -118,39 +173,25 @@ export function SomedayView({
         <header className={styles.header}>
           <div className={styles.titleArea}>
             <h1 className={styles.title}>Someday / Maybe</h1>
-            <div className={styles.tabs} role="tablist" aria-label="Someday views">
-              <button
-                type="button"
-                role="tab"
-                className={styles.tab}
-                aria-selected={activeTab === 'tasks'}
-                onClick={() => {
-                  useSelectionStore.getState().clearSelection();
-                  setActiveTab('tasks');
-                }}
-              >
-                Tasks
-              </button>
-              <button
-                type="button"
-                role="tab"
-                className={styles.tab}
-                aria-selected={activeTab === 'projects'}
-                onClick={() => {
-                  search.close();
-                  useSelectionStore.getState().clearSelection();
-                  setActiveTab('projects');
-                }}
-              >
-                Projects
-              </button>
-            </div>
+            <span className={styles.subtitle}>{activeTab === 'tasks' ? 'Parked tasks' : 'Parked projects'}</span>
           </div>
 
           <div className={styles.headerControls}>
             {activeTab === 'tasks' && (
               <ViewSearch searchState={search} onOpenDetail={handleOpenTaskDetail} />
             )}
+            {/* One icon, as on a project. Last, so it does not move when search goes away */}
+            <button
+              type="button"
+              className={styles.viewBtn}
+              aria-label={`View switcher: currently ${viewName}`}
+              title={`Current view: ${viewName}. Click to switch view`}
+              onClick={switchView}
+            >
+              <span key={activeTab} className={styles.viewIcon}>
+                {activeTab === 'tasks' ? <ListIcon size={16} /> : <ProjectMenuIcon name="folder" />}
+              </span>
+            </button>
           </div>
         </header>
 
@@ -192,17 +233,20 @@ export function SomedayView({
               <>
                 {tasks.length > 0 && (
                   <SortableContext
-                    items={tasks.map((t) => t.id)}
+                    items={rows.map((row) => row.task.id)}
                     strategy={verticalListSortingStrategy}
                   >
                     <div className={styles.taskList}>
-                      {tasks.map((task) => (
-                        <SearchCollapse key={task.id} collapsed={!search.isRowVisible(task.id)}>
+                      {rows.map((row) => {
+                        const { task } = row;
+                        return (
+                        <SearchCollapse key={task.id} collapsed={!isFound(row)}>
                           <TaskCard
                             key={task.id}
                             task={task}
+                            {...treeProps(row)}
                             isSelected={task.id === selectedTaskId || task.id === focusedTaskId}
-                            allTaskIds={tasks.filter((t) => search.isRowVisible(t.id)).map((t) => t.id)}
+                            allTaskIds={foundIds}
                             onSelect={() => setFocusedTaskId(task.id)}
                             onOpenDetail={() => onSelectTask?.(task)}
                             onToggleComplete={() => {
@@ -217,7 +261,8 @@ export function SomedayView({
                             exiting={isExiting(task.id)}
                           />
                         </SearchCollapse>
-                      ))}
+                        );
+                      })}
                     </div>
                   </SortableContext>
                 )}
@@ -339,7 +384,7 @@ export function SomedayView({
             position={contextMenuPos}
             onClose={handleCloseContextMenu}
             onToggleComplete={(id) => {
-              const t = tasks.find((x) => x.id === id);
+              const t = tasks.find((x) => x.id === id) ?? unlisted.find((x) => x.id === id);
               if (t && t.is_completed === 0) markCompleted(id, t);
               toggleComplete(id);
             }}

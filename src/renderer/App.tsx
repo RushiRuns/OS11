@@ -12,9 +12,10 @@ import { BulkActionBar } from './features/tasks/BulkActionBar.js';
 import { useSelectionStore } from './stores/selectionStore.js';
 import { MyDayView } from './features/lists/MyDayView.js';
 import { PlannedView } from './features/lists/PlannedView.js';
-import { useUndoRedoStore } from './hooks/useUndoRedo.js';
+import { useUndoRedo, useUndoRedoStore } from './hooks/useUndoRedo.js';
 import { formatForDisplay, toISODateOnly } from '@shared/utils/date.js';
 import { resolvePlannedDrop, type PlannedDropData } from './hooks/usePlannedGroups.js';
+import { shownPlannedDay } from './features/lists/plannedRows.js';
 import { useActiveScrollbars } from './hooks/useActiveScrollbars.js';
 import { SuggestionsSidebar } from './features/lists/SuggestionsSidebar.js';
 import { RolloverPrompt } from './features/lists/RolloverPrompt.js';
@@ -25,7 +26,7 @@ import { PeekHost } from './features/tasks/PeekHost.js';
 import { RepeatTaskMenuHost } from './features/tasks/RepeatTaskMenu.js';
 import { ReviewManager } from './features/review/ReviewManager.js';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useTaskStore, getDescendantTaskIds, maybeCheckInLinkedHabit } from './stores/taskStore.js';
+import { useTaskStore, getDescendantTaskIds, keepSubtaskDates, maybeCheckInLinkedHabit } from './stores/taskStore.js';
 import { useNotificationStore } from './stores/notificationStore.js';
 import { useSchedulerUiStore } from './stores/schedulerUiStore.js';
 import { SchedulerSkeleton } from './features/lists/scheduler/SchedulerSkeleton.js';
@@ -292,6 +293,8 @@ export function App(): React.ReactElement {
   const isPomodoroFocus = usePomodoroStore(state => state.isFocusMode);
   const togglePomodoroFocus = usePomodoroStore(state => state.toggleFocusMode);
   const effectiveFocusMode = isFocusMode || isPomodoroFocus;
+  // Ctrl+Z works on every screen, the ones without a task list too
+  useUndoRedo();
   const lastToastAction = useUndoRedoStore(state => state.lastToastAction);
   const undo = useUndoRedoStore(state => state.undo);
   const clearToast = useUndoRedoStore(state => state.clearToast);
@@ -1193,12 +1196,15 @@ export function App(): React.ReactElement {
       if (!target) return;
 
       const todayStr = toISODateOnly(new Date());
-      const resolvedTargetDate = resolvePlannedDrop(target, overData, todayStr);
+      // A subtask without a day is on its task's: dropped back there it must not be given one
+      const onDay = shownPlannedDay(target, useTaskStore.getState().tasksById);
+      const resolvedTargetDate = resolvePlannedDrop({ ...target, due_date: onDay }, overData, todayStr);
       if (!resolvedTargetDate) {
         return;
       }
 
       const prevDueDate = target.due_date;
+      const restoreSubtaskDates = keepSubtaskDates(activeTaskId);
       await useTaskStore.getState().updateTask({ id: activeTaskId, due_date: resolvedTargetDate });
 
       const displayDate = formatForDisplay(resolvedTargetDate);
@@ -1207,6 +1213,7 @@ export function App(): React.ReactElement {
         showToast: false,
         undoFn: async () => {
           await useTaskStore.getState().updateTask({ id: activeTaskId, due_date: prevDueDate });
+          await restoreSubtaskDates();
         },
         redoFn: async () => {
           await useTaskStore.getState().updateTask({ id: activeTaskId, due_date: resolvedTargetDate });
@@ -1444,8 +1451,6 @@ export function App(): React.ReactElement {
             key={lastToastAction.id}
             id={lastToastAction.id}
             message={lastToastAction.description}
-            offerLabel={lastToastAction.offer?.label}
-            onOffer={lastToastAction.offer?.run}
             variant="undo"
             actionLabel="Undo"
             onAction={async () => {
@@ -1456,7 +1461,7 @@ export function App(): React.ReactElement {
             onDismiss={(id) => {
               if (useUndoRedoStore.getState().lastToastAction?.id === id) clearToast();
             }}
-            duration={lastToastAction.offer ? 8000 : 3500}
+            duration={3500}
           />
         </div>
       )}

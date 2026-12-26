@@ -32,6 +32,8 @@ interface SortFilterMenuProps {
   /** null while the panel is closed */
   panel: SortFilterPanel | null;
   onPanelChange: (panel: SortFilterPanel | null) => void;
+  /** Filter rows that could not change this list: an area's own tasks have no project or other area */
+  hidden?: ReadonlyArray<'project' | 'area'>;
 }
 
 const NOTHING_ASKED: SortFilterPanel = { sort: false, filter: false };
@@ -295,10 +297,12 @@ function FilterColumn({
   config,
   onPick,
   onClear,
+  hidden,
 }: {
   config: TaskFilterConfig;
   onPick: (config: TaskFilterConfig) => void;
   onClear: () => void;
+  hidden: ReadonlyArray<'project' | 'area'>;
 }) {
   const projectsById = useProjectStore((s) => s.projectsById);
   const areasById = useAreaStore((s) => s.areasById);
@@ -340,20 +344,24 @@ function FilterColumn({
         {tick}
       </Menu.CheckboxItem>
       <Menu.Separator className={menu.separator} />
-      <FlyRow icon="project" label="Project" chosen={projectIds} names={(id) => projectsById[id]?.name}>
-        <ProjectChoices chosen={projectIds} onChange={(ids) => onPick({ ...config, projectIds: ids })} />
-      </FlyRow>
-      <FlyRow icon="area" label="Area" chosen={areaIds} names={(id) => areasById[id]?.name}>
-        {areas.length === 0 ? (
-          nothing('No areas')
-        ) : (
-          <TickRows
-            choices={areas.map((area) => ({ id: area.id, label: area.name, lead: <Icon name="area" /> }))}
-            chosen={areaIds}
-            onChange={(ids) => onPick({ ...config, areaIds: ids })}
-          />
-        )}
-      </FlyRow>
+      {!hidden.includes('project') && (
+        <FlyRow icon="project" label="Project" chosen={projectIds} names={(id) => projectsById[id]?.name}>
+          <ProjectChoices chosen={projectIds} onChange={(ids) => onPick({ ...config, projectIds: ids })} />
+        </FlyRow>
+      )}
+      {!hidden.includes('area') && (
+        <FlyRow icon="area" label="Area" chosen={areaIds} names={(id) => areasById[id]?.name}>
+          {areas.length === 0 ? (
+            nothing('No areas')
+          ) : (
+            <TickRows
+              choices={areas.map((area) => ({ id: area.id, label: area.name, lead: <Icon name="area" /> }))}
+              chosen={areaIds}
+              onChange={(ids) => onPick({ ...config, areaIds: ids })}
+            />
+          )}
+        </FlyRow>
+      )}
       <FlyRow icon="tag" label="Tag" chosen={tagIds} names={(id) => tagsById[id]?.name}>
         {tags.length === 0 ? (
           nothing('No tags')
@@ -401,6 +409,7 @@ export function SortFilterMenu({
   onChange,
   panel,
   onPanelChange,
+  hidden = [],
 }: SortFilterMenuProps): React.ReactElement | null {
   const asked = panel ?? NOTHING_ASKED;
   const showSort = hasSort(config) || asked.sort;
@@ -444,6 +453,7 @@ export function SortFilterMenu({
           {showFilter && (
             <FilterColumn
               config={config}
+              hidden={hidden}
               onPick={pick('filter')}
               onClear={() => clear('filter', clearFilter(config))}
             />

@@ -4,6 +4,7 @@ import type { Task } from '@shared/types/task.js';
 import { useTaskStore, usePlanned } from '../../stores/taskStore.js';
 import { useToday } from '../../hooks/useToday.js';
 import { usePlannedGroups } from '../../hooks/usePlannedGroups.js';
+import { undatedSubtasks } from './plannedRows.js';
 import { withEmptyDays } from './withEmptyDays.js';
 import { useViewGroupStore } from '../../stores/viewGroupStore.js';
 import { useCalendarDots } from '../../hooks/useCalendarDots.js';
@@ -144,8 +145,13 @@ export function PlannedView({
     [tasksById, plannedTasks, onSelectTask]
   );
 
+  const searchTasks = useMemo(
+    () => [...plannedTasks, ...undatedSubtasks(tasksById)],
+    [plannedTasks, tasksById]
+  );
+
   const search = useViewSearch({
-    tasks: plannedTasks,
+    tasks: searchTasks,
     viewKey: 'smart_planned',
     viewName: 'Planned',
     onOpenTaskDetail: handleOpenTaskDetail,

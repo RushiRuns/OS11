@@ -23,12 +23,12 @@ export const taskServiceAdapter = {
     return invoke<Task & { cascadedTasks?: Task[] }>(IPC.TASKS.UPDATE, payload);
   },
 
-  toggleComplete(id: string): Promise<Task> {
-    return invoke<Task>(IPC.TASKS.TOGGLE_COMPLETE, id);
+  toggleComplete(id: string): Promise<Task & { cascadedTasks?: Task[] }> {
+    return invoke<Task & { cascadedTasks?: Task[] }>(IPC.TASKS.TOGGLE_COMPLETE, id);
   },
 
-  complete(id: string, options?: { skipRecurrence?: boolean }): Promise<Task> {
-    return invoke<Task>(IPC.TASKS.COMPLETE, { id, skipRecurrence: options?.skipRecurrence });
+  complete(id: string, options?: { skipRecurrence?: boolean }): Promise<Task & { cascadedTasks?: Task[] }> {
+    return invoke<Task & { cascadedTasks?: Task[] }>(IPC.TASKS.COMPLETE, { id, skipRecurrence: options?.skipRecurrence });
   },
 
   star(id: string): Promise<Task> {

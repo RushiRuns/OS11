@@ -38,6 +38,19 @@ const PRIORITY_CONFIG: { priority: number; key: string; title: string }[] = [
   { priority: 0, key: 'priority-0', title: 'No Priority' },
 ];
 
+/** The top row of the tree that holds this row. A drop on a subtask counts as a drop on this one. */
+export function headRow<T extends Pick<FlattenedTaskItem, 'task' | 'depth'>>(
+  items: ReadonlyArray<T>,
+  id: string
+): T | undefined {
+  let head: T | undefined;
+  for (const item of items) {
+    if (item.depth === 0 || !head) head = item;
+    if (item.task.id === id) return head;
+  }
+  return undefined;
+}
+
 /** What an empty part of the day says under its heading */
 export function emptyTimeText(groupKey: string): string | null {
   const parts: Record<string, string> = { 'time-morning': 'morning', 'time-afternoon': 'afternoon', 'time-evening': 'evening' };
@@ -69,16 +82,14 @@ export function groupTasks({
 
   const today = todayStr || toISODateOnly(new Date());
 
-  // Helper to ensure subtask depth doesn't look orphaned if parent is in a different group
-  const sanitizeGroupItems = (groupItems: FlattenedTaskItem[]): FlattenedTaskItem[] => {
-    const idsInGroup = new Set(groupItems.map((i) => i.task.id));
-    return groupItems.map((item) => {
-      if (item.depth > 0 && item.task.parent_task_id && !idsInGroup.has(item.task.parent_task_id)) {
-        return { ...item, depth: 0 };
-      }
-      return item;
-    });
-  };
+  // A task's subtasks go where it goes: the top row of each tree picks the group for all of it
+  const heads = new Map<FlattenedTaskItem, Task>();
+  let head: Task | null = null;
+  for (const item of items) {
+    if (item.depth === 0 || !head) head = item.task;
+    heads.set(item, head);
+  }
+  const headOf = (item: FlattenedTaskItem): Task => heads.get(item) ?? item.task;
 
   // 1. Group by Priority
   if (groupBy === 'priority') {
@@ -91,7 +102,8 @@ export function groupTasks({
     };
 
     for (const item of items) {
-      const p = item.task.priority ?? 0;
+      const task = headOf(item);
+      const p = task.priority ?? 0;
       const validPriority = p in buckets ? p : 0;
       buckets[validPriority].push(item);
     }
@@ -103,7 +115,7 @@ export function groupTasks({
         result.push({
           key: cfg.key,
           title: cfg.title,
-          items: sanitizeGroupItems(list),
+          items: list,
         });
       }
     }
@@ -132,8 +144,9 @@ export function groupTasks({
     };
 
     for (const item of items) {
-      const dueDate = item.task.due_date ? toISODateOnly(item.task.due_date) : null;
-      const myDayDate = item.task.my_day_date ? toISODateOnly(item.task.my_day_date) : null;
+      const task = headOf(item);
+      const dueDate = task.due_date ? toISODateOnly(task.due_date) : null;
+      const myDayDate = task.my_day_date ? toISODateOnly(task.my_day_date) : null;
 
       if (!dueDate) {
         if (myDayDate === today) {
@@ -170,7 +183,7 @@ export function groupTasks({
         result.push({
           key: cfg.key,
           title: cfg.title,
-          items: sanitizeGroupItems(cfg.list),
+          items: cfg.list,
         });
       }
     }
@@ -183,7 +196,8 @@ export function groupTasks({
     const noTagItems: FlattenedTaskItem[] = [];
 
     for (const item of items) {
-      const taskTags = taskTagsByTaskId[item.task.id] || item.task.tags?.map((t) => t.id) || [];
+      const task = headOf(item);
+      const taskTags = taskTagsByTaskId[task.id] || task.tags?.map((t) => t.id) || [];
       if (taskTags.length > 0) {
         const primaryTagId = taskTags[0];
         if (!tagBuckets[primaryTagId]) {
@@ -207,7 +221,7 @@ export function groupTasks({
       result.push({
         key: `tag-${tId}`,
         title: tagObj ? `#${tagObj.name}` : '#Tag',
-        items: sanitizeGroupItems(tagBuckets[tId]),
+        items: tagBuckets[tId],
       });
     }
 
@@ -215,7 +229,7 @@ export function groupTasks({
       result.push({
         key: 'tag-none',
         title: 'No Tag',
-        items: sanitizeGroupItems(noTagItems),
+        items: noTagItems,
       });
     }
 
@@ -228,7 +242,8 @@ export function groupTasks({
     const noProjectItems: FlattenedTaskItem[] = [];
 
     for (const item of items) {
-      const pId = item.task.project_id;
+      const task = headOf(item);
+      const pId = task.project_id;
       if (pId && projectsById[pId]) {
         if (!projectBuckets[pId]) {
           projectBuckets[pId] = [];
@@ -254,7 +269,7 @@ export function groupTasks({
       result.push({
         key: `project-${pId}`,
         title: proj ? `${proj.icon ? proj.icon + ' ' : '📁 '}${proj.name}` : 'Project',
-        items: sanitizeGroupItems(projectBuckets[pId]),
+        items: projectBuckets[pId],
       });
     }
 
@@ -262,7 +277,7 @@ export function groupTasks({
       result.push({
         key: 'project-none',
         title: 'No Project',
-        items: sanitizeGroupItems(noProjectItems),
+        items: noProjectItems,
       });
     }
 
@@ -275,9 +290,10 @@ export function groupTasks({
     const noAreaItems: FlattenedTaskItem[] = [];
 
     for (const item of items) {
+      const task = headOf(item);
       const aId =
-        item.task.area_id ||
-        (item.task.project_id && projectsById[item.task.project_id]?.area_id) ||
+        task.area_id ||
+        (task.project_id && projectsById[task.project_id]?.area_id) ||
         null;
 
       if (aId && areasById[aId]) {
@@ -305,7 +321,7 @@ export function groupTasks({
       result.push({
         key: `area-${aId}`,
         title: area ? `${area.icon ? area.icon + ' ' : '🧭 '}${area.name}` : 'Area',
-        items: sanitizeGroupItems(areaBuckets[aId]),
+        items: areaBuckets[aId],
       });
     }
 
@@ -313,7 +329,7 @@ export function groupTasks({
       result.push({
         key: 'area-none',
         title: 'No Area',
-        items: sanitizeGroupItems(noAreaItems),
+        items: noAreaItems,
       });
     }
 
@@ -337,11 +353,12 @@ export function groupTasks({
     };
 
     for (const item of items) {
+      const task = headOf(item);
       let minutes: number | null = null;
-      if (item.task.scheduled_start_min !== null && item.task.scheduled_start_min !== undefined) {
-        minutes = item.task.scheduled_start_min;
-      } else if (item.task.due_time) {
-        const parts = item.task.due_time.split(':');
+      if (task.scheduled_start_min !== null && task.scheduled_start_min !== undefined) {
+        minutes = task.scheduled_start_min;
+      } else if (task.due_time) {
+        const parts = task.due_time.split(':');
         const h = parseInt(parts[0], 10);
         const m = parseInt(parts[1] || '0', 10);
         if (!Number.isNaN(h)) {
@@ -382,7 +399,7 @@ export function groupTasks({
         result.push({
           key: cfg.key,
           title: cfg.title,
-          items: sanitizeGroupItems(cfg.list),
+          items: cfg.list,
         });
       }
     }

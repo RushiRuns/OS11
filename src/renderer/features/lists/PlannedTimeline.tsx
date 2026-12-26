@@ -1,17 +1,21 @@
 import React, { useRef, useMemo, useEffect, useCallback, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useDraggable, useDroppable } from '@dnd-kit/core';
+import { useDraggable, useDroppable, useDndMonitor } from '@dnd-kit/core';
 import type { Task } from '@shared/types/task.js';
 import { useTaskStore } from '../../stores/taskStore.js';
 import { useUndoRedo } from '../../hooks/useUndoRedo.js';
 import { useCompletionLinger } from '../../hooks/useCompletionLinger.js';
 import { TaskCard } from '../tasks/TaskCard.js';
-import { computeTaskItemEstimate } from '../tasks/TaskList.js';
+import { computeTaskItemEstimate, foldRowIds } from '../tasks/TaskList.js';
+import { useCollapsedTasksStore } from '../../stores/collapsedTasksStore.js';
+import { useDragUiStore, useFoldedIds } from '../../stores/dragUiStore.js';
 import { PlannedDateGroup, usePlannedGroupLook } from './PlannedDateGroup.js';
 import { EmptyState } from '../../components/EmptyState/EmptyState.js';
 import { TaskContextMenu, type TaskContextMenuPosition } from '../tasks/TaskContextMenu.js';
 import { useOptionalViewSearchContext } from '../search/ViewSearchContext.js';
 import type { PlannedGroup } from '../../hooks/usePlannedGroups.js';
+import { plannedRows, type PlannedRow } from './plannedRows.js';
+import { subtasksByParent } from '../tasks/nestedList.js';
 import styles from './PlannedTimeline.module.css';
 
 export interface PlannedTimelineProps {
@@ -25,7 +29,7 @@ export interface PlannedTimelineProps {
 
 type TimelineItem =
   | { type: 'header'; group: PlannedGroup; key: string; count: number }
-  | { type: 'task'; task: Task; group: PlannedGroup; key: string; isAlone: boolean };
+  | ({ type: 'task'; group: PlannedGroup; key: string; isAlone: boolean } & PlannedRow);
 
 interface TaskRowDroppableProps {
   task: Task;
@@ -44,6 +48,13 @@ interface TaskRowDroppableProps {
   onDuplicate: (id: string) => void;
   onContextMenu: (e: React.MouseEvent, task: Task) => void;
   exiting?: boolean;
+  depth: number;
+  hasSubtasks: boolean;
+  isExpanded: boolean;
+  subtaskCount: { completed: number; total: number };
+  onToggleExpand: (id: string) => void;
+  /** Shrinking away under the carried task */
+  folded: boolean;
 }
 
 const PlannedTaskRow = React.memo(function PlannedTaskRow({
@@ -62,6 +73,12 @@ const PlannedTaskRow = React.memo(function PlannedTaskRow({
   onDuplicate,
   onContextMenu,
   exiting,
+  depth,
+  hasSubtasks,
+  isExpanded,
+  subtaskCount,
+  onToggleExpand,
+  folded,
 }: TaskRowDroppableProps) {
   const isOverdue = group.kind === 'overdue';
   const search = useOptionalViewSearchContext();
@@ -109,6 +126,12 @@ const PlannedTaskRow = React.memo(function PlannedTaskRow({
       <TaskCard
         task={task}
         parentTitle={parentTitle}
+        depth={depth}
+        hasSubtasks={hasSubtasks}
+        isExpanded={isExpanded}
+        subtaskCount={subtaskCount}
+        onToggleExpand={onToggleExpand}
+        folded={folded}
         disableDrag={true}
         // The day beside the group already says it
         hideDueDay={group.kind === 'today' || group.kind === 'tomorrow' || group.kind === 'this-week'}
@@ -180,6 +203,12 @@ export function PlannedTimeline({
   const allTasksArray = useMemo(() => Object.values(tasksById), [tasksById]);
   const { isLingering, isExiting, lingerVersion } = useCompletionLinger(allTasksArray);
 
+  const collapsedIds = useCollapsedTasksStore((state) => state.collapsedIds);
+  const toggleExpand = useCollapsedTasksStore((state) => state.toggle);
+  const { folded: foldedIds, removed: removedIds } = useFoldedIds();
+
+  const childrenByParentId = useMemo(() => subtasksByParent(allTasksArray), [allTasksArray]);
+
   // Flatten groups into a single list of headers + tasks
   const { flattenedItems, dateIndexMap, allTaskIds } = useMemo(() => {
     const items: TimelineItem[] = [];
@@ -187,17 +216,24 @@ export function PlannedTimeline({
     const taskIds: string[] = [];
 
     for (const group of groups) {
-      const groupTasks: Task[] = [];
-      for (const taskId of group.taskIds) {
-        const task = tasksById[taskId];
-        if (task && task.is_trashed === 0 && (task.is_completed === 0 || isLingering(task.id))) {
-          if (!search?.isFiltering || search.isRowVisible(task.id)) {
-            groupTasks.push(task);
-          }
-        }
-      }
+      const { rows, count } = plannedRows({
+        taskIds: group.taskIds,
+        tasksById,
+        childrenByParentId,
+        isShown: (task, parent) =>
+          task.is_trashed === 0 &&
+          (task.is_completed === 0 || isLingering(task.id)) &&
+          // A task found by its own name brings all its subtasks
+          (!search?.isFiltering ||
+            search.isRowVisible(task.id) ||
+            Boolean(parent && search.results.get(parent.id)?.isTitleMatch)),
+        isExpanded: (task) => {
+          const found = search?.isFiltering ? search.results.get(task.id) : undefined;
+          return Boolean(found && !found.isTitleMatch && found.isMatch) || !collapsedIds.has(task.id);
+        },
+      });
 
-      if (search?.isFiltering && groupTasks.length === 0) {
+      if (search?.isFiltering && rows.length === 0) {
         continue;
       }
 
@@ -206,7 +242,7 @@ export function PlannedTimeline({
         type: 'header',
         group,
         key: `header_${group.kind}_${group.dateISO ?? group.label}`,
-        count: search?.isFiltering ? groupTasks.length : group.taskIds.length,
+        count: search?.isFiltering ? rows.length : count,
       });
 
       if (group.dateISO) {
@@ -216,20 +252,44 @@ export function PlannedTimeline({
         indexMap[group.targetDropDateISO] = headerIndex;
       }
 
-      for (const task of groupTasks) {
-        taskIds.push(task.id);
+      for (const row of rows) {
+        // Subtasks of the carried task have left the list for the drag
+        if (removedIds.has(row.task.id)) continue;
+        taskIds.push(row.task.id);
         items.push({
           type: 'task',
-          task,
+          ...row,
           group,
-          key: `task_${task.id}`,
-          isAlone: groupTasks.length === 1,
+          key: `task_${row.task.id}`,
+          isAlone: rows.length === 1,
         });
       }
     }
 
     return { flattenedItems: items, dateIndexMap: indexMap, allTaskIds: taskIds };
-  }, [groups, tasksById, isLingering, lingerVersion, search?.isFiltering, search?.query, search?.results]);
+  }, [
+    groups,
+    tasksById,
+    childrenByParentId,
+    collapsedIds,
+    removedIds,
+    isLingering,
+    lingerVersion,
+    search?.isFiltering,
+    search?.query,
+    search?.results,
+  ]);
+
+  // The subtasks close up while their task is carried, and come back however the drag ends
+  useDndMonitor({
+    onDragStart: (event) => {
+      const activeId = String(event.active.id);
+      const rows = flattenedItems.filter((item) => item.type === 'task');
+      useDragUiStore.getState().beginFold(activeId, foldRowIds(rows, activeId));
+    },
+    onDragEnd: () => useDragUiStore.getState().releaseFold(),
+    onDragCancel: () => useDragUiStore.getState().releaseFold(),
+  });
 
   // Virtualizer for the flat timeline
   const virtualizer = useVirtualizer({
@@ -242,7 +302,7 @@ export function PlannedTimeline({
       if (item.type === 'header') return item.group.taskIds.length === 0 ? 48 : 13;
       return computeTaskItemEstimate({
         task: item.task,
-        hasSubtasks: false,
+        hasSubtasks: item.hasSubtasks,
       });
     },
     overscan: 10,
@@ -393,10 +453,17 @@ export function PlannedTimeline({
                   group={item.group}
                   isAlone={item.isAlone}
                   parentTitle={
-                    item.task.parent_task_id
+                    // Under its task the name is already in sight
+                    item.depth === 0 && item.task.parent_task_id
                       ? tasksById[item.task.parent_task_id]?.title
                       : undefined
                   }
+                  depth={item.depth}
+                  hasSubtasks={item.hasSubtasks}
+                  isExpanded={item.isExpanded}
+                  subtaskCount={item.subtaskCount}
+                  onToggleExpand={toggleExpand}
+                  folded={foldedIds.has(item.task.id)}
                   isSelected={selectedTaskId === item.task.id || focusedTaskId === item.task.id}
                   allTaskIds={allTaskIds}
                   onSelect={t => setFocusedTaskId(t.id)}

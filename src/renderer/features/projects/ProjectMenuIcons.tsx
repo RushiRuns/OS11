@@ -3,6 +3,8 @@ import React from 'react';
 /** Line icons for a project's menus */
 const PATHS = {
   group: <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />,
+  sort: <path d="m21 16-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16" />,
+  filter: <path d="M22 3H2l8 9.46V19l4 2v-8.54z" />,
   milestone: <path d="M12 3l9 9-9 9-9-9z" />,
   template: (
     <>

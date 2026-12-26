@@ -19,6 +19,9 @@ import styles from './AnytimeView.module.css';
 import groups from '../tasks/Groups.module.css';
 import { RollingCount } from '../tasks/RollingCount.js';
 import { pinnedFirst } from '../../hooks/useFilteredTasks.js';
+import { nestedList, subtasksByParent, type NestedRow } from '../tasks/nestedList.js';
+import { useCollapsedTasksStore } from '../../stores/collapsedTasksStore.js';
+import { shownTasks } from '@shared/utils/repeat-time.js';
 
 interface AnytimeViewProps {
   onSelectTask?: (task: Task | null) => void;
@@ -65,9 +68,30 @@ export function AnytimeView({
   const areasById = useAreaStore((s) => s.areasById);
   const { toggleComplete, toggleStar, deleteTask, duplicateTask, updateTask } = useTaskStore();
 
+
+  // Each listed task with its open subtasks under it
+  const tasksById = useTaskStore((s) => s.tasksById);
+  const collapsedIds = useCollapsedTasksStore((s) => s.collapsedIds);
+  const toggleExpand = useCollapsedTasksStore((s) => s.toggle);
+  const childrenByParentId = useMemo(() => subtasksByParent(shownTasks(tasksById ?? {})), [tasksById]);
+  const tree = useMemo(
+    () =>
+      nestedList(
+        tasks,
+        childrenByParentId,
+        // A subtask moved to Someday on its own has left this list
+        (sub) => sub.bucket !== 'someday' && (sub.is_completed === 0 || isLingering(sub.id))
+      ),
+    [tasks, childrenByParentId, isLingering]
+  );
+  const unlisted = useMemo(() => {
+    const listedIds = new Set(tasks.map((t) => t.id));
+    return tree.below.filter((t) => !listedIds.has(t.id));
+  }, [tree, tasks]);
+
   const searchTasks = useMemo(
-    () => [...tasks, ...visibleCompletedTasks],
-    [tasks, visibleCompletedTasks]
+    () => [...tasks, ...unlisted, ...visibleCompletedTasks],
+    [tasks, unlisted, visibleCompletedTasks]
   );
 
   const handleOpenTaskDetail = (taskId: string) => {
@@ -107,6 +131,25 @@ export function AnytimeView({
     setContextMenuTask(null);
   };
 
+  // A task found by its own name brings all its subtasks, one found by a subtask opens
+  const isFound = (row: NestedRow) =>
+    search.isRowVisible(row.task.id) ||
+    Boolean(row.depth > 0 && search.results.get(row.task.parent_task_id!)?.isTitleMatch);
+  const isExpanded = (task: Task) => {
+    const found = search.isFiltering ? search.results.get(task.id) : undefined;
+    return Boolean(found && !found.isTitleMatch && found.isMatch) || !collapsedIds.has(task.id);
+  };
+  const treeProps = (row: NestedRow) => ({
+    depth: row.depth,
+    hasSubtasks: row.hasSubtasks,
+    isExpanded: row.isExpanded,
+    subtaskCount: row.subtaskCount,
+    onToggleExpand: toggleExpand,
+    // Under its task the name is already in sight
+    parentTitle:
+      row.depth === 0 && row.task.parent_task_id ? tasksById?.[row.task.parent_task_id]?.title : undefined,
+  });
+
   const groupByMenuItems: (DropdownMenuItemConfig | 'separator')[] = [
     { id: 'group-heading', label: 'Group by', heading: true },
     ...(['area', 'project', 'none'] as const).map((option) => ({
@@ -133,14 +176,14 @@ export function AnytimeView({
 
   const groupedTasks: AnytimeTaskGroup[] = useMemo(() => {
     if (groupBy === 'none') {
-      return [{ key: 'all', title: 'All Anytime Tasks', tasks, areaId: null, projectId: null }];
+      return [{ key: 'all', title: 'All Anytime Tasks', tasks: tree.tops, areaId: null, projectId: null }];
     }
 
     if (groupBy === 'project') {
       const groups: Record<string, Task[]> = {};
       const noProject: Task[] = [];
 
-      for (const t of tasks) {
+      for (const t of tree.tops) {
         if (t.project_id && projectsById[t.project_id]) {
           const pId = t.project_id;
           if (!groups[pId]) groups[pId] = [];
@@ -175,7 +218,7 @@ export function AnytimeView({
     const groups: Record<string, Task[]> = {};
     const noArea: Task[] = [];
 
-    for (const t of tasks) {
+    for (const t of tree.tops) {
       if (t.area_id && areasById[t.area_id]) {
         const aId = t.area_id;
         if (!groups[aId]) groups[aId] = [];
@@ -204,7 +247,7 @@ export function AnytimeView({
     }
 
     return result;
-  }, [tasks, groupBy, projectsById, areasById]);
+  }, [tree.tops, groupBy, projectsById, areasById]);
 
   return (
     <ViewSearchContext.Provider value={search}>
@@ -289,9 +332,12 @@ export function AnytimeView({
               const isOpen = search.groupOpen(group.key, !userCollapsed, hasMatches);
               const isCollapsed = !isOpen;
 
+              const blocks = group.tasks.map((top) => tree.block(top, isExpanded));
+              const rows = blocks.flatMap((block) => block.rows);
+              const foundRows = rows.filter(isFound);
               const matchingCount = search.isFiltering
-                ? group.tasks.filter((t) => search.isRowVisible(t.id)).length
-                : group.tasks.length;
+                ? foundRows.length
+                : blocks.reduce((sum, block) => sum + block.size, 0);
 
               return (
                 <section key={group.key} className={groupBy === 'none' ? styles.groupSection : groups.groupSection}>
@@ -338,16 +384,19 @@ export function AnytimeView({
                   >
                     <div className={styles.collapsibleInner}>
                       <SortableContext
-                        items={group.tasks.map((t) => t.id)}
+                        items={rows.map((row) => row.task.id)}
                         strategy={verticalListSortingStrategy}
                       >
                         <div className={styles.taskList}>
-                          {group.tasks.map((task) => (
-                            <SearchCollapse key={task.id} collapsed={!search.isRowVisible(task.id)}>
+                          {rows.map((row) => {
+                            const { task } = row;
+                            return (
+                            <SearchCollapse key={task.id} collapsed={!isFound(row)}>
                               <TaskCard
                                 task={task}
+                                {...treeProps(row)}
                                 isSelected={task.id === selectedTaskId || task.id === focusedTaskId}
-                                allTaskIds={group.tasks.filter((t) => search.isRowVisible(t.id)).map((t) => t.id)}
+                                allTaskIds={foundRows.map((r) => r.task.id)}
                                 onSelect={() => setFocusedTaskId(task.id)}
                                 onOpenDetail={() => onSelectTask?.(task)}
                                 onToggleComplete={() => {
@@ -362,7 +411,8 @@ export function AnytimeView({
                                 exiting={isExiting(task.id)}
                               />
                             </SearchCollapse>
-                          ))}
+                            );
+                          })}
                         </div>
                       </SortableContext>
                     </div>
@@ -463,7 +513,7 @@ export function AnytimeView({
             position={contextMenuPos}
             onClose={handleCloseContextMenu}
             onToggleComplete={(id) => {
-              const t = tasks.find((x) => x.id === id);
+              const t = tasks.find((x) => x.id === id) ?? unlisted.find((x) => x.id === id);
               if (t && t.is_completed === 0) markCompleted(id, t);
               toggleComplete(id);
             }}
