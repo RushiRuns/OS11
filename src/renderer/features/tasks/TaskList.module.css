@@ -50,6 +50,11 @@
   animation: subtaskFadeIn 0.18s ease-out;
 }
 
+/* The row has faded in once. It must not do so again when it is moved. */
+.virtualItem[data-shown] {
+  animation: none;
+}
+
 @keyframes subtaskFadeIn {
   from {
     opacity: 0;
@@ -61,7 +66,6 @@
 
 .taskListContainer[data-dragging="true"] .virtualItem {
   transition: none !important;
-  animation: none !important;
 }
 
 /* Title and tools of a list with groups: a drop area of their own, so that it can dim. It must be positioned. */

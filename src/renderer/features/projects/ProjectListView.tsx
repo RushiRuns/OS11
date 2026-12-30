@@ -31,6 +31,8 @@ import { useViewSortFilter } from '../../hooks/useViewSortFilter.js';
 import {
   type FlattenedTaskItem,
   planDrop,
+  pinnedSlot,
+  rowRectIn,
   isExternalDropTarget,
   INDENT_PX,
   INDENT_LINE_BASE_PADDING,
@@ -474,6 +476,7 @@ export function ProjectListView({
         indentPx: INDENT_PX,
         rowGapPx: ROW_GAP_PX,
         hiddenIds: removedIds,
+        rectOf: rowRectIn(containerRef.current),
       }),
     [activeRows, removedIds]
   );
@@ -521,7 +524,7 @@ export function ProjectListView({
       over.rect
     );
     const containerRect = containerRef.current?.getBoundingClientRect();
-    if (!plan || plan.isNoop || !containerRect) {
+    if (!plan || plan.isNoop || plan.lineTop === null || !containerRect) {
       setDropIndicator(null);
       return;
     }
@@ -610,17 +613,23 @@ export function ProjectListView({
 
       // While sorted a drop changes the group only: the order belongs to the sort
       let newSortOrder = activeTask.sort_order;
-      if (!isSorted && onHeading) {
-        if (tops.length === 0) newSortOrder = Date.now();
-        else if (tops[0].id !== activeIdStr) newSortOrder = between(null, tops[0].sort_order);
-      } else if (!isSorted && head) {
-        const at = tops.findIndex((t) => t.id === head.id);
+      if (!isSorted && tops.length === 0) {
+        newSortOrder = Date.now();
+      } else if (!isSorted && (onHeading || head)) {
+        const others = tops.filter((t) => t.id !== activeIdStr);
         const from = tops.findIndex((t) => t.id === activeIdStr);
-        // Going down a group lands after the task under the pointer, as does a drop on one of its subtasks
-        const after = from !== -1 ? from < at : head.id !== overIdStr;
-        const prev = after ? tops[at] : tops[at - 1];
-        const next = after ? tops[at + 1] : tops[at];
-        newSortOrder = between(prev?.sort_order ?? null, next?.sort_order ?? null);
+        // A drop on the heading is the top of the group
+        let gap = 0;
+        if (head) {
+          const at = others.findIndex((t) => t.id === head.id);
+          // Going down a group lands after the task under the pointer, as does a drop on one of its subtasks
+          const after = from !== -1 ? from < tops.findIndex((t) => t.id === head.id) : head.id !== overIdStr;
+          gap = after ? at + 1 : at;
+        }
+        const slot = pinnedSlot(others, gap, activeTask);
+        if (slot.gap !== from && (slot.prev || slot.next)) {
+          newSortOrder = between(slot.prev?.sort_order ?? null, slot.next?.sort_order ?? null);
+        }
       }
 
       const mutation = resolveGroupDropMutation({

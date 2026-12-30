@@ -868,6 +868,7 @@ export const TaskCard = memo(function TaskCard({
         isSearchCursor ? styles.searchCursorRow : ''
       } ${columns ? styles.columnRow : ''}`}
       aria-current={isSearchCursor ? 'true' : undefined}
+      data-task-row={task.id}
       data-multiselect={isMultiSelectActive || isMultiSelected ? 'active' : 'inactive'}
       data-dragging={isDragging ? 'true' : 'false'}
       data-folded={folded ? 'true' : undefined}

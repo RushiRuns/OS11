@@ -34,6 +34,7 @@ import type { Project, Task } from '@shared/types/index.js';
 import {
   type FlattenedTaskItem,
   planDrop,
+  rowRectIn,
   isExternalDropTarget,
   INDENT_PX,
   INDENT_LINE_BASE_PADDING,
@@ -368,6 +369,7 @@ export function AreaView({
         indentPx: INDENT_PX,
         rowGapPx: ROW_GAP_PX,
         hiddenIds: removedIds,
+        rectOf: rowRectIn(tasksSectionRef.current),
       }),
     [activeRows, removedIds]
   );
@@ -389,7 +391,7 @@ export function AreaView({
       over.rect
     );
     const sectionRect = tasksSectionRef.current?.getBoundingClientRect();
-    if (!plan || plan.isNoop || !sectionRect) {
+    if (!plan || plan.isNoop || plan.lineTop === null || !sectionRect) {
       setDropIndicator(null);
       return;
     }

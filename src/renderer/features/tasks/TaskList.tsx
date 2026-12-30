@@ -105,7 +105,7 @@ export interface DropPlan {
   prevSiblingId: string | null;
   nextSiblingId: string | null;
   depth: number;
-  lineTop: number; // viewport-relative Y of the insertion point
+  lineTop: number | null; // viewport-relative Y of the insertion point; null when its row is not on screen
   isNoop: boolean; // dropping here would leave the task exactly where it already is
 }
 
@@ -193,6 +193,49 @@ interface PlanDropArgs {
   rowGapPx: number;
   /** Rows that are folded out of `items` during a drag: a row whose parent is one of them still has a parent */
   hiddenIds?: ReadonlySet<string>;
+  /** Where a row is on screen, to draw the line by a row that is not the one under the pointer */
+  rectOf?: RowRect;
+}
+
+type RowRect = (id: string) => { top: number; height: number } | null;
+
+/** Looks up where a row of this list is on screen */
+export function rowRectIn(list: Element | null): RowRect {
+  return (id) => list?.querySelector(`[data-task-row="${id}"]`)?.getBoundingClientRect() ?? null;
+}
+
+/**
+ * Starred tasks are drawn above the others, so a top task only changes places with its own kind.
+ * `others` are the top tasks as drawn, without the carried one, and `gap` is the place between them that
+ * the pointer asks for. Returns the place the task really gets, with the neighbours whose numbers give its
+ * own. A neighbour of the other kind is left out: its number says nothing about this side.
+ */
+export function pinnedSlot<T extends { is_starred?: number }>(
+  others: readonly T[],
+  gap: number,
+  carried: T
+): { gap: number; prev: T | null; next: T | null } {
+  const starred = carried.is_starred === 1;
+  const sameKind = (task: T | undefined): T | null =>
+    task && (task.is_starred === 1) === starred ? task : null;
+  const firstPlain = others.findIndex((task) => task.is_starred !== 1);
+  const border = firstPlain === -1 ? others.length : firstPlain;
+  const at = starred ? Math.min(gap, border) : Math.max(gap, border);
+  return { gap: at, prev: sameKind(others[at - 1]), next: sameKind(others[at]) };
+}
+
+/** Where the line goes for a gap between `rows` that is not the one under the pointer */
+function lineAt(
+  rows: PlanDropArgs['items'],
+  gap: number,
+  rowGapPx: number,
+  rectOf: RowRect | undefined
+): number | null {
+  const below = rows[gap];
+  const row = below ?? rows[gap - 1];
+  const rect = row && rectOf?.(row.task.id);
+  if (!rect) return null;
+  return below ? rect.top - rowGapPx / 2 : rect.top + rect.height + rowGapPx / 2;
 }
 
 /**
@@ -223,6 +266,7 @@ export function planDrop({
   indentPx,
   rowGapPx,
   hiddenIds,
+  rectOf,
 }: PlanDropArgs): DropPlan | null {
   const activeIndex = items.findIndex((i) => i.task.id === activeId);
   const overIndex = items.findIndex((i) => i.task.id === overId);
@@ -243,7 +287,7 @@ export function planDrop({
       : null;
 
   let gapIndex: number;
-  let lineTop: number;
+  let lineTop: number | null;
   if (overId === activeId) {
     // Pointer still over the dragged row's own slot: the gap is where it already sits.
     gapIndex = activeIndex;
@@ -268,6 +312,18 @@ export function planDrop({
   const projected = activeItem.depth + Math.round(deltaX / indentPx);
   const depth = Math.min(maxDepth, Math.max(minDepth, projected));
 
+  // A top task stays on its side of the starred ones, and the line shows where that is
+  if (depth === 0) {
+    const isTop = (i: (typeof items)[number]) => displayParentId(i.task) === null;
+    const tops = visible.filter(isTop);
+    const asked = visible.slice(0, gapIndex).filter(isTop).length;
+    const slot = pinnedSlot(tops.map((i) => i.task), asked, activeItem.task);
+    if (slot.gap !== asked) {
+      gapIndex = slot.gap < tops.length ? visible.indexOf(tops[slot.gap]) : visible.length;
+      lineTop = lineAt(visible, gapIndex, rowGapPx, rectOf);
+    }
+  }
+
   // New parent = the ancestor of the row above the gap that sits at (depth - 1).
   let parentId: string | null = null;
   if (depth > 0 && prev) {
@@ -281,17 +337,20 @@ export function planDrop({
 
   // Nearest siblings under that parent, scanning outward from the gap. A sibling's own
   // nested rows are skipped automatically because their parent differs.
+  const starred = activeItem.task.is_starred === 1;
+  const isSibling = (task: (typeof items)[number]['task'], parent: string | null) =>
+    displayParentId(task) === parent && (parent !== null || (task.is_starred === 1) === starred);
   const findSiblings = (gap: number, parent: string | null) => {
     let prevId: string | null = null;
     for (let i = gap - 1; i >= 0; i--) {
-      if (displayParentId(visible[i].task) === parent) {
+      if (isSibling(visible[i].task, parent)) {
         prevId = visible[i].task.id;
         break;
       }
     }
     let nextId: string | null = null;
     for (let i = gap; i < visible.length; i++) {
-      if (displayParentId(visible[i].task) === parent) {
+      if (isSibling(visible[i].task, parent)) {
         nextId = visible[i].task.id;
         break;
       }
@@ -323,7 +382,7 @@ export function planGroupedDrop({
 }): DropPlan | null {
   if (!leavesGroup && !(active.hasSubtasks && active.depth === 0)) return planDrop(args);
 
-  const { items, activeId, overId, activeRect, overRect, rowGapPx } = args;
+  const { items, activeId, overId, activeRect, overRect, rowGapPx, rectOf } = args;
   const head = headRow(items, overId);
   // Over the dragged task's own rows there is nowhere to go
   if (!head || head.task.id === activeId) return null;
@@ -335,20 +394,31 @@ export function planGroupedDrop({
   const pointer = activeRect ? activeRect.top + activeRect.height / 2 : middle;
   // A subtask row counts as the end of its task's block
   const below = head.task.id !== overId || pointer >= middle;
-  const prevSiblingId = others[below ? at : at - 1]?.task.id ?? null;
-  const nextSiblingId = others[below ? at + 1 : at]?.task.id ?? null;
+  const tasks = others.map((item) => item.task);
+  const asked = below ? at + 1 : at;
+  const slot = pinnedSlot(tasks, asked, active.task);
   const from = tops.findIndex((item) => item.task.id === activeId);
-  const isNoop =
-    !leavesGroup &&
-    prevSiblingId === (tops[from - 1]?.task.id ?? null) &&
-    nextSiblingId === (tops[from + 1]?.task.id ?? null);
+  const isNoop = !leavesGroup && from !== -1 && slot.gap === from;
+
+  let lineTop: number | null = below
+    ? overRect.top + overRect.height + rowGapPx / 2
+    : overRect.top - rowGapPx / 2;
+  if (slot.gap !== asked) {
+    // The rows without the carried task and its own, so that the line is not drawn by one of them
+    const start = items.findIndex((item) => item.task.id === activeId);
+    let end = start + 1;
+    while (start !== -1 && end < items.length && items[end].depth > items[start].depth) end++;
+    const rest = start === -1 ? items : [...items.slice(0, start), ...items.slice(end)];
+    const gapInRest = slot.gap < others.length ? rest.indexOf(others[slot.gap]) : rest.length;
+    lineTop = lineAt(rest, gapInRest, rowGapPx, rectOf);
+  }
 
   return {
     parentId: null,
-    prevSiblingId,
-    nextSiblingId,
+    prevSiblingId: slot.prev?.id ?? null,
+    nextSiblingId: slot.next?.id ?? null,
     depth: 0,
-    lineTop: below ? overRect.top + overRect.height + rowGapPx / 2 : overRect.top - rowGapPx / 2,
+    lineTop,
     isNoop,
   };
 }
@@ -1138,6 +1208,7 @@ export function TaskList({
         indentPx: INDENT_PX,
         rowGapPx: ROW_GAP_PX,
         hiddenIds: removedIds,
+        rectOf: rowRectIn(parentRef.current),
       };
       if (groupBy === 'none') return planDrop(args);
 
@@ -1193,7 +1264,7 @@ export function TaskList({
     const container = parentRef.current;
     const containerRect = container?.getBoundingClientRect();
     // No line when the drop would change nothing: nothing flashes at the start of a drag.
-    if (!plan || plan.isNoop || !container || !containerRect) {
+    if (!plan || plan.isNoop || plan.lineTop === null || !container || !containerRect) {
       setDropIndicator(null);
       return;
     }
@@ -1261,12 +1332,12 @@ export function TaskList({
 
       let newSortOrder: number;
       if (targetGroup && targetGroup.items.length > 0) {
-        const firstItem = targetGroup.items[0];
-        if (firstItem.task.id === activeId) {
-          newSortOrder = activeTask.sort_order;
-        } else {
-          newSortOrder = between(null, firstItem.task.sort_order);
-        }
+        // The top of the group: for a task without a star, right below the starred ones
+        const tops = targetGroup.items.filter((i) => i.depth === 0).map((i) => i.task);
+        const slot = pinnedSlot(tops.filter((t) => t.id !== activeId), 0, activeTask);
+        const stays = tops.findIndex((t) => t.id === activeId) === slot.gap;
+        newSortOrder =
+          !stays && slot.next ? between(null, slot.next.sort_order) : activeTask.sort_order;
       } else {
         newSortOrder = Date.now();
       }
@@ -1402,9 +1473,11 @@ export function TaskList({
     const parentChanged = plan ? plan.parentId !== displayedParentId : false;
     const prevSibling = plan?.prevSiblingId ? tasksById[plan.prevSiblingId] : null;
     const nextSibling = plan?.nextSiblingId ? tasksById[plan.nextSiblingId] : null;
-    const newSortOrder = plan
-      ? between(prevSibling?.sort_order ?? null, nextSibling?.sort_order ?? null)
-      : activeTask.sort_order;
+    // With no neighbour of its own kind to go by, the task keeps its number
+    const newSortOrder =
+      prevSibling || nextSibling
+        ? between(prevSibling?.sort_order ?? null, nextSibling?.sort_order ?? null)
+        : activeTask.sort_order;
     const nextParentId = parentChanged ? plan?.parentId : undefined;
 
     const restoreSubtaskDates = keepSubtaskDates(activeId);
@@ -1624,6 +1697,11 @@ export function TaskList({
                       transform: `translateY(${virtualItem.start}px)`,
                     }}
                     role="listitem"
+                    // Marked once it has faded in: React moves a row by taking it out and putting it
+                    // back, which would otherwise play the fade again after every drop
+                    onAnimationEnd={(event) => {
+                      if (event.target === event.currentTarget) event.currentTarget.dataset.shown = '';
+                    }}
                   >
                     <TaskCard
                       task={task}
