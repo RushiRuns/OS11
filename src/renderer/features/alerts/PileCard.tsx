@@ -1,6 +1,7 @@
 import React from 'react';
 import type { AlertAction, OutsideAlert } from '../../../shared/types/OutsideAlert.js';
 import { AlertIcon, KIND_MARK, Tag } from './AlertIcons.js';
+import { CardTop } from './CardTop.js';
 import { DONE_TEXT, heading, isTickable, isTimer, openWord, rowDetail } from './alertText.js';
 import styles from './AlertsView.module.css';
 
@@ -10,16 +11,11 @@ export function PileCard({ alerts, act }: { alerts: OutsideAlert[]; act: (a: Ale
   const tasks = alerts.filter(isTickable);
   const allSnoozed = tasks.length > 0 && tasks.every((a) => a.done === 'snoozed_1h');
   const startable = alerts.find((a) => a.canStart);
+  const choice = `${styles.button} ${styles.fill}`;
 
   return (
     <>
-      <div className={styles.top}>
-        <img src="./icon.png" alt="" />
-        OS11
-        <button type="button" className={styles.close} aria-label="Close" onClick={() => act({ type: 'close_all' })}>
-          <AlertIcon name="close" />
-        </button>
-      </div>
+      <CardTop onClose={() => act({ type: 'close_all' })} />
       <h4 className={styles.heading}>{heading(alerts)}</h4>
 
       <ul className={styles.list}>
@@ -79,16 +75,16 @@ export function PileCard({ alerts, act }: { alerts: OutsideAlert[]; act: (a: Ale
         ) : (
           <>
             {tasks.length > 0 && (
-              <button type="button" className={styles.button} onClick={() => act({ type: 'snooze_all' })}>
+              <button type="button" className={choice} onClick={() => act({ type: 'snooze_all' })}>
                 Snooze all 1 hour
               </button>
             )}
             {startable && (
-              <button type="button" className={styles.button} onClick={() => act({ type: 'start', id: startable.id })}>
+              <button type="button" className={choice} onClick={() => act({ type: 'start', id: startable.id })}>
                 {startable.kind === 'break' ? 'Start focus' : 'Start break'}
               </button>
             )}
-            <button type="button" className={styles.link} onClick={() => act({ type: 'open_all' })}>
+            <button type="button" className={choice} onClick={() => act({ type: 'open_all' })}>
               {openWord(alerts)}
             </button>
           </>

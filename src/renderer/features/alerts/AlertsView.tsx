@@ -4,7 +4,7 @@ import { invoke, on } from '../../services/ipc.js';
 import { playPomodoroSound } from '../../utils/audio.js';
 import type { AlertAction, AlertsState } from '../../../shared/types/OutsideAlert.js';
 import type { PomodoroSound } from '../../../shared/types/index.js';
-import { SlimCard } from './SlimCard.js';
+import { SingleCard } from './SingleCard.js';
 import { PileCard } from './PileCard.js';
 import styles from './AlertsView.module.css';
 
@@ -15,7 +15,6 @@ const LEAVE_MS = 160;
 /** The window of the card OS11 shows over other windows. */
 export function AlertsView() {
   const [state, setState] = useState<AlertsState | null>(null);
-  const [pointed, setPointed] = useState(false);
   // The card is drawn from the main process saying it is on the screen, until it has left
   const [entered, setEntered] = useState(false);
   const [gone, setGone] = useState(true);
@@ -50,7 +49,6 @@ export function AlertsView() {
     }
     const timer = setTimeout(() => {
       last.current = null;
-      setPointed(false);
       setEntered(false);
       setGone(true);
     }, LEAVE_MS);
@@ -59,20 +57,14 @@ export function AlertsView() {
 
   const shown = state ?? (gone ? null : last.current);
   const leaving = state === null && shown !== null;
-  const slim = shown?.alerts.length === 1;
+  const single = shown?.alerts.length === 1;
 
   // Tell the main process how big the card is, so that it can fit the window to it and show it
   useLayoutEffect(() => {
     const box = card.current;
     if (!state || !box) return;
     const report = () => {
-      const more = box.querySelector<HTMLElement>(`.${styles.more}`);
-      const inner = box.querySelector<HTMLElement>(`.${styles.inner}`);
-      const now = box.offsetHeight;
-      // The closed part has no height yet: take it from what is inside it
-      const rest = now - (more?.offsetHeight ?? 0);
-      const height = inner ? rest + inner.offsetHeight : now;
-      invoke(IPC.ALERTS.LAYOUT, { width: box.offsetWidth, height, rest: inner ? rest : now }).then(
+      invoke(IPC.ALERTS.LAYOUT, { width: box.offsetWidth, height: box.offsetHeight }).then(
         () => setEntered(true),
         () => {}
       );
@@ -82,10 +74,9 @@ export function AlertsView() {
     void document.fonts?.ready.then(report);
   }, [state]);
 
-  // The window grows before the card opens, and shrinks after it has closed
+  // The main process counts the card's time on the screen, and holds it while the pointer is on the card
   const point = useCallback((over: boolean) => {
-    setPointed(over);
-    invoke(IPC.ALERTS.OPEN, over).catch(() => {});
+    invoke(IPC.ALERTS.POINT, over).catch(() => {});
   }, []);
 
   const act = useCallback((action: AlertAction) => {
@@ -98,16 +89,14 @@ export function AlertsView() {
     <div className={styles.window}>
       <div
         ref={card}
-        className={`${styles.card} ${slim ? styles.slim : styles.pile} ${entered && !leaving ? styles.in : ''} ${
-          leaving ? styles.leaving : ''
-        }`}
+        className={`${styles.card} ${entered && !leaving ? styles.in : ''} ${leaving ? styles.leaving : ''}`}
         role="alertdialog"
         aria-label="OS11 alerts"
         onMouseEnter={() => point(true)}
         onMouseLeave={() => point(false)}
       >
-        {slim ? (
-          <SlimCard key={shown.alerts[0].id} alert={shown.alerts[0]} open={pointed} act={act} />
+        {single ? (
+          <SingleCard key={shown.alerts[0].id} alert={shown.alerts[0]} act={act} />
         ) : (
           <PileCard alerts={shown.alerts} act={act} />
         )}

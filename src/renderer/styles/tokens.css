@@ -702,16 +702,12 @@
      shadow, which is also the gap between the card and the corner of the screen */
   --alert-rim: 12px;
   --alert-shadow: 0 2px 8px -1px rgba(0, 0, 0, 0.28);
-  --alert-slim-width: 440px;
-  --alert-slim-row: 48px;
-  --alert-pile-width: 360px;
+  --alert-width: 360px;
   --alert-list-height: 308px; /* Five rows and a half, so that it is seen to scroll */
-  --alert-indent: 31px; /* A checkbox and the space after it */
   --alert-gap: 11px;
   --alert-button-height: 30px;
   --alert-app-icon: 15px;
   --alert-mark: 13px; /* The bell, arrows or hourglass before a time */
-  --alert-open: 160ms; /* The one-alert card opening when pointed at: OPEN_MS in alert-window.ts */
   --alert-in: 200ms; /* A card coming in */
   --alert-out: 160ms; /* A card leaving: LEAVE_MS in alert-window.ts and AlertsView.tsx */
   --alert-travel: 14px; /* How far a card slides as it comes in and leaves */

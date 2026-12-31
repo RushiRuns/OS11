@@ -1,10 +1,11 @@
-/* The cards OS11 shows over other windows (designs 39: C for one alert, D for several) */
+/* The cards OS11 shows over other windows, laid out as Windows lays out its notifications: one alert, or several in
+   one list. Nothing in them opens or closes when pointed at */
 
 .window {
   display: flex;
   flex-direction: column;
-  /* The window is as tall as the card and its clear edge. Opening the card grows the window upwards, so the card
-     stays at the bottom and what you are pointing at does not move */
+  /* The window is as tall as the card and its clear edge. While it is being fitted to a new card, the card stays at
+     the bottom */
   justify-content: flex-end;
   box-sizing: border-box;
   height: 100vh;
@@ -14,6 +15,8 @@
 
 .card {
   box-sizing: border-box;
+  width: var(--alert-width);
+  padding: var(--space-2) var(--space-3) var(--space-3);
   background: var(--surface-overlay);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
@@ -55,18 +58,48 @@
   height: var(--alert-app-icon);
 }
 
-/* One alert */
-
-.slim {
-  width: var(--alert-slim-width);
-  padding: 0 var(--space-2) 0 var(--space-3);
-}
-
-.row {
+.top {
   display: flex;
   align-items: center;
+  gap: var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.top img {
+  width: var(--alert-app-icon);
+  height: var(--alert-app-icon);
+}
+
+.card .close {
+  display: flex;
+  margin-left: auto;
+  padding: var(--space-1-5);
+  border-radius: var(--radius-md);
+  color: var(--text-tertiary);
+}
+
+.card .close:hover,
+.card .button:hover {
+  background: var(--surface-hover);
+}
+
+/* One alert: its title may take two lines, as there is nothing to open for the rest of it */
+
+.body {
+  display: flex;
+  align-items: flex-start;
   gap: var(--alert-gap);
-  height: var(--alert-slim-row);
+  padding: var(--space-1-5) 0 var(--space-3);
+}
+
+.card .body .name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-weight: var(--weight-semibold);
 }
 
 .card .tick {
@@ -87,6 +120,12 @@
   color: var(--text-tertiary);
 }
 
+.card .tick[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
 .card .tick svg {
   width: var(--space-3);
   height: var(--space-3);
@@ -98,78 +137,9 @@
   height: var(--checkbox-size);
 }
 
-.card .title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  padding: 0;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: var(--weight-medium);
-}
-
-.time {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--text-secondary);
-  font-size: var(--text-sm);
-  white-space: nowrap;
-}
-
 .card .mark {
   width: var(--alert-mark);
   height: var(--alert-mark);
-}
-
-.card .icon,
-.card .close {
-  display: flex;
-  padding: var(--space-1-5);
-  border-radius: var(--radius-md);
-  color: var(--text-secondary);
-}
-
-.card .close {
-  color: var(--text-tertiary);
-}
-
-.card .icon:hover,
-.card .close:hover,
-.card .button:hover {
-  background: var(--surface-hover);
-}
-
-/* The rest of a one-alert card: closed to nothing, opening above the row when pointed at */
-.more {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    grid-template-rows var(--alert-open) var(--ease-out),
-    opacity var(--motion-fast) var(--ease-out),
-    visibility 0s var(--alert-open);
-}
-
-.more > div {
-  min-height: 0;
-  overflow: hidden;
-}
-
-.more[data-open='true'] {
-  grid-template-rows: 1fr;
-  opacity: 1;
-  visibility: visible;
-  transition-delay: 0s;
-}
-
-.inner {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3) 0 var(--space-1) var(--alert-indent);
 }
 
 .detail {
@@ -177,32 +147,30 @@
   font-size: var(--text-sm);
 }
 
-.fullTitle {
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
-}
-
 .hash {
   font-weight: var(--weight-medium);
-}
-
-.choices {
-  display: flex;
-  gap: var(--space-1-5);
 }
 
 .card .button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   height: var(--alert-button-height);
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-2);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
   white-space: nowrap;
 }
 
+/* The buttons of a card share its width */
+.card .fill {
+  flex: 1;
+}
+
+/* As tall as a button, so that "Done, Undo" takes the room the buttons had */
 .card .link {
+  height: var(--alert-button-height);
   margin-left: auto;
   padding: 0 var(--space-2);
   color: var(--text-link);
@@ -210,35 +178,7 @@
   white-space: nowrap;
 }
 
-.doneRow {
-  display: flex;
-  align-items: center;
-  height: var(--alert-slim-row);
-}
-
 /* Several alerts */
-
-.pile {
-  width: var(--alert-pile-width);
-  padding: var(--space-2) var(--space-3) var(--space-3);
-}
-
-.top {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
-}
-
-.top img {
-  width: var(--alert-app-icon);
-  height: var(--alert-app-icon);
-}
-
-.top .close {
-  margin-left: auto;
-}
 
 .heading {
   margin: 0;
@@ -286,12 +226,6 @@
   gap: var(--space-1);
 }
 
-.item[data-done='completed'] .tick {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--text-on-accent);
-}
-
 .item[data-done] .name {
   color: var(--text-secondary);
 }
@@ -310,10 +244,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .more {
-    transition: none;
-  }
-
   .card,
   .card.in {
     transform: none;

@@ -16,12 +16,10 @@ const KEPT_KEY = 'outside_alerts_waiting';
 const KEPT_FOR_MS = 24 * 60 * 60 * 1000;
 /** Alerts that arrive together make one card */
 const GATHER_MS = 250;
-/** How long a choice on a card can be undone */
-export const UNDO_MS = 5000;
+/** How long a card stays on the screen: as long as Windows keeps its own notifications up, unless told otherwise */
+export const SHOWN_MS = 5000;
 /** How often Windows and the quiet hours are asked again while something waits */
 export const LOOK_AGAIN_MS = 30 * 1000;
-/** A card with nothing to do leaves on its own */
-const INFO_MS = 6000;
 
 const TASK_KINDS: AlertKind[] = ['reminder', 'repeat', 'followup'];
 
@@ -49,8 +47,8 @@ interface Entry {
   reminderId?: string;
   at: number;
   until?: Date;
-  timer?: ReturnType<typeof setTimeout>;
-  rung: boolean;
+  /** It has been on a card */
+  seen: boolean;
 }
 
 /** "5:30 PM", as the app writes times */
@@ -80,7 +78,8 @@ const isOpenTask = (task: Task | null): task is Task =>
 
 /**
  * Keeps the alerts that are waiting for you and decides when their card is on the screen: never during Do not disturb
- * or the quiet hours. What is held back then is shown when they end.
+ * or the quiet hours. What is held back then is shown when they end. A card that is shown leaves by itself after a few
+ * seconds, and what was chosen on it is carried out then.
  */
 export class AlertCenter {
   private entries: Entry[] = [];
@@ -92,6 +91,12 @@ export class AlertCenter {
   private gather?: ReturnType<typeof setTimeout>;
   private watch?: ReturnType<typeof setInterval>;
   private working: Promise<void> = Promise.resolve();
+  /** The card's time on the screen: what is left of it, since when that has been running, and the timer that ends it */
+  private left = SHOWN_MS;
+  private since = 0;
+  private leaving?: ReturnType<typeof setTimeout>;
+  /** The pointer is on the card: its time does not run */
+  private pointed = false;
 
   constructor(private deps: AlertCenterDeps) {}
 
@@ -149,7 +154,7 @@ export class AlertCenter {
       alert.note = input.body;
     }
 
-    this.entries.push({ alert, reminderId: input.reminderId, at, rung: false });
+    this.entries.push({ alert, reminderId: input.reminderId, at, seen: false });
     this.keep();
     this.soon();
   }
@@ -201,6 +206,20 @@ export class AlertCenter {
     this.update();
   }
 
+  /** The card says it is drawn: its time starts, if it is not already running */
+  public drawn(): void {
+    if (this.visible && !this.leaving) this.count();
+  }
+
+  /** The pointer came onto the card, or left it */
+  public point(over: boolean): void {
+    if (!this.visible || over === this.pointed) return;
+    this.pointed = over;
+    if (!over) return this.count();
+    if (this.leaving) this.left = Math.max(0, this.left - (this.now() - this.since));
+    this.stopCounting();
+  }
+
   /** Looks again: what is still to be shown, and whether this is a time to show it */
   public refresh(): Promise<void> {
     this.working = this.working.then(() => this.look()).catch((err) => {
@@ -211,14 +230,14 @@ export class AlertCenter {
 
   /** Carries out every choice that could still be undone: the app is closing */
   public flush(): void {
-    for (const entry of [...this.entries]) if (entry.alert.done) this.settle(entry);
+    this.settleChosen();
     this.keep();
   }
 
   public dispose(): void {
     clearTimeout(this.gather);
     this.stopWatching();
-    for (const entry of this.entries) clearTimeout(entry.timer);
+    this.stopCounting();
     this.entries = [];
     this.started = false;
   }
@@ -239,20 +258,23 @@ export class AlertCenter {
 
     this.watch ??= setInterval(() => void this.refresh(), LOOK_AGAIN_MS);
     if (await this.isQuiet()) {
-      // A confirmation is no use later
+      // What was chosen is carried out now, and a confirmation is no use later
+      this.settleChosen();
       this.entries = this.entries.filter((e) => e.alert.kind !== 'info');
       this.keep();
-      this.visible = false;
-      this.deps.view.hide();
-      if (this.entries.length === 0) this.clear();
+      this.hide();
+      if (this.entries.length === 0) this.stopWatching();
       return;
     }
 
+    const news = this.entries.some((e) => !e.seen);
     // The timer plays its own sound, so only tasks ring
-    if (this.entries.some((e) => !e.rung && TASK_KINDS.includes(e.alert.kind))) this.ring++;
-    for (const entry of this.entries) {
-      entry.rung = true;
-      if (entry.alert.kind === 'info') entry.timer ??= setTimeout(() => this.act({ type: 'close', id: entry.alert.id }), INFO_MS);
+    if (this.entries.some((e) => !e.seen && TASK_KINDS.includes(e.alert.kind))) this.ring++;
+    for (const entry of this.entries) entry.seen = true;
+    // Something new gets the whole time, from when the card says it is drawn. Looking again gives no more.
+    if (news || !this.visible) {
+      this.stopCounting();
+      this.left = SHOWN_MS;
     }
     this.visible = true;
     this.update();
@@ -276,7 +298,13 @@ export class AlertCenter {
 
   private clear(): void {
     this.stopWatching();
+    this.hide();
+  }
+
+  private hide(): void {
+    this.stopCounting();
     this.visible = false;
+    this.pointed = false;
     this.deps.view.hide();
   }
 
@@ -285,27 +313,43 @@ export class AlertCenter {
     this.watch = undefined;
   }
 
+  private count(): void {
+    this.stopCounting();
+    if (this.pointed) return;
+    this.since = this.now();
+    this.leaving = setTimeout(() => this.leave(), this.left);
+  }
+
+  private stopCounting(): void {
+    clearTimeout(this.leaving);
+    this.leaving = undefined;
+  }
+
+  /** The card's time is up: it leaves, and what was chosen on it is carried out */
+  private leave(): void {
+    // Only what was on it: something that has just arrived is still to come
+    for (const entry of this.entries.filter((e) => e.seen)) this.settle(entry);
+    this.keep();
+    this.hide();
+    if (this.entries.length === 0) this.stopWatching();
+  }
+
   private choose(entry: Entry, done: AlertDone, until?: Date): void {
-    clearTimeout(entry.timer);
     entry.alert.done = done;
     entry.until = until;
-    entry.timer = setTimeout(() => {
-      this.settle(entry);
-      this.keep();
-      this.update();
-    }, UNDO_MS);
   }
 
   private unchoose(entry: Entry): void {
-    clearTimeout(entry.timer);
-    entry.timer = undefined;
     entry.until = undefined;
     delete entry.alert.done;
   }
 
+  private settleChosen(): void {
+    for (const entry of this.entries.filter((e) => e.alert.done)) this.settle(entry);
+  }
+
   /** Takes the alert off the card, carrying out what was chosen for it */
   private settle(entry: Entry): void {
-    clearTimeout(entry.timer);
     this.entries = this.entries.filter((e) => e !== entry);
     const { done, taskId } = entry.alert;
     if (!done || !taskId) return;
@@ -348,7 +392,7 @@ export class AlertCenter {
     if (!Array.isArray(kept)) return;
     for (const item of kept) {
       if (!item?.alert?.id || this.now() - item.at > KEPT_FOR_MS) continue;
-      this.entries.push({ ...item, alert: { ...item.alert, canStart: false }, rung: false });
+      this.entries.push({ ...item, alert: { ...item.alert, canStart: false }, seen: false });
     }
   }
 }

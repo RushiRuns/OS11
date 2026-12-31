@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { SlimCard } from '../../src/renderer/features/alerts/SlimCard.js';
+import { SingleCard } from '../../src/renderer/features/alerts/SingleCard.js';
 import { PileCard } from '../../src/renderer/features/alerts/PileCard.js';
 import { heading, openWord, rowDetail } from '../../src/renderer/features/alerts/alertText.js';
 import type { AlertKind, OutsideAlert } from '../../src/shared/types/OutsideAlert.js';
@@ -18,28 +18,42 @@ const alert = (kind: AlertKind, more: Partial<OutsideAlert> = {}): OutsideAlert 
 const none = () => {};
 
 describe('Design C: one alert', () => {
-  it('has the tick, the three snooze choices and no priority edge', () => {
+  it('shows everything from the start: whose it is, Close, the task and the three snooze choices', () => {
     const html = renderToStaticMarkup(
-      <SlimCard alert={alert('reminder', { place: 'Personal', tags: [{ name: 'health' }] })} open={false} act={none} />
+      <SingleCard alert={alert('reminder', { place: 'Personal', tags: [{ name: 'health' }] })} act={none} />
     );
-    for (const words of ['aria-label="Complete"', '15 min', '1 hour', 'Tomorrow', '5:30 PM', 'Personal', 'health']) {
+    for (const words of [
+      'OS11 · Reminder',
+      'aria-label="Close"',
+      'aria-label="Complete"',
+      'Go for a 30 minute walk',
+      '15 min',
+      '1 hour',
+      'Tomorrow',
+      '5:30 PM',
+      'Personal',
+      'health',
+    ]) {
       expect(html).toContain(words);
     }
   });
 
   it('offers a break, not a tick, after a focus interval', () => {
     const html = renderToStaticMarkup(
-      <SlimCard alert={alert('focus', { canStart: true, note: '25 minutes on Pairing' })} open={false} act={none} />
+      <SingleCard alert={alert('focus', { canStart: true, note: '25 minutes on Pairing' })} act={none} />
     );
     expect(html).toContain('Start break');
     expect(html).not.toContain('aria-label="Complete"');
     expect(html).not.toContain('Tomorrow');
   });
 
-  it('says what was chosen, with Undo', () => {
-    const html = renderToStaticMarkup(<SlimCard alert={alert('reminder', { done: 'snoozed_1h' })} open={false} act={none} />);
+  it('says what was chosen, with Undo, in place of the choices', () => {
+    const html = renderToStaticMarkup(<SingleCard alert={alert('reminder', { done: 'snoozed_1h' })} act={none} />);
     expect(html).toContain('Snoozed for 1 hour');
     expect(html).toContain('Undo');
+    expect(html).not.toContain('Tomorrow');
+    // The task stays, so the card keeps its size
+    expect(html).toContain('Go for a 30 minute walk');
   });
 });
 

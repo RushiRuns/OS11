@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
-import { AlertCenter, UNDO_MS, LOOK_AGAIN_MS, type AlertCenterDeps } from '../../src/main/services/alerts/AlertCenter.js';
+import { AlertCenter, SHOWN_MS, LOOK_AGAIN_MS, type AlertCenterDeps } from '../../src/main/services/alerts/AlertCenter.js';
 import { isInQuietHours, isWindowsQuiet, readQuietAnswer } from '../../src/main/services/alerts/quiet.js';
 import { moveLoginItem } from '../../src/main/app-identity.js';
 import type { AlertsState } from '../../src/shared/types/OutsideAlert.js';
@@ -18,6 +18,8 @@ function setUp(settings: Record<string, unknown> = {}) {
   const stored: Record<string, unknown> = { ...settings };
   let shown: AlertsState | null = null;
   const system = { quiet: false };
+  // The card's window says when it has drawn what it was given
+  const screen = { draws: true };
   const perform = {
     complete: vi.fn(),
     snooze: vi.fn(),
@@ -37,6 +39,7 @@ function setUp(settings: Record<string, unknown> = {}) {
     view: {
       show: (state) => {
         shown = state;
+        if (screen.draws) center.drawn();
       },
       hide: () => {
         shown = null;
@@ -48,7 +51,8 @@ function setUp(settings: Record<string, unknown> = {}) {
   const remind = (id: string) =>
     center.add({ type: 'reminder', title: `Task ${id}`, body: '', taskId: id, reminderId: `r-${id}` });
   const settle = () => vi.advanceTimersByTimeAsync(300);
-  return { center, deps, tasks, stored, system, perform, remind, settle, card: () => shown };
+  const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+  return { center, deps, tasks, stored, system, screen, perform, remind, settle, wait, card: () => shown };
 }
 
 describe('The card outside the app', () => {
@@ -107,14 +111,94 @@ describe('The card outside the app', () => {
     center.dispose();
   });
 
-  it('leaves the screen when Do not disturb starts while it is up', async () => {
-    const { center, system, remind, settle, card } = setUp();
+  it('leaves the screen when Do not disturb starts while it is up, and comes back after', async () => {
+    const { center, system, remind, settle, wait, card } = setUp();
     center.start();
     remind('a');
     await settle();
+    center.point(true);
     system.quiet = true;
-    await vi.advanceTimersByTimeAsync(LOOK_AGAIN_MS);
+    await wait(LOOK_AGAIN_MS);
     expect(card()).toBeNull();
+    system.quiet = false;
+    await wait(LOOK_AGAIN_MS);
+    expect(card()?.alerts).toHaveLength(1);
+    // The pointer that held the old card does not hold the new one
+    await wait(SHOWN_MS);
+    expect(card()).toBeNull();
+    center.dispose();
+  });
+
+  it('leaves on its own after a few seconds, with nothing done to the task', async () => {
+    const { center, perform, stored, remind, settle, wait, card } = setUp();
+    center.start();
+    remind('a');
+    await settle();
+    await wait(SHOWN_MS - 1000);
+    expect(card()?.alerts).toHaveLength(1);
+    await wait(1000);
+    expect(card()).toBeNull();
+    expect(perform.complete).not.toHaveBeenCalled();
+    expect(perform.snooze).not.toHaveBeenCalled();
+    // It is not waiting any more: not later, and not after a restart
+    expect(stored.outside_alerts_waiting).toEqual([]);
+    await wait(LOOK_AGAIN_MS);
+    expect(card()).toBeNull();
+  });
+
+  it('stays while the pointer is on it, then has what was left of its time', async () => {
+    const { center, remind, settle, wait, card } = setUp();
+    center.start();
+    remind('a');
+    await settle();
+    await wait(3000);
+    center.point(true);
+    await wait(60 * 1000);
+    expect(card()?.alerts).toHaveLength(1);
+    center.point(false);
+    // Shown at 250 ms and pointed at 3300 ms: 1950 ms are left
+    await wait(1900);
+    expect(card()?.alerts).toHaveLength(1);
+    await wait(100);
+    expect(card()).toBeNull();
+  });
+
+  it('starts its time only once it is drawn', async () => {
+    const { center, screen, remind, settle, wait, card } = setUp();
+    screen.draws = false;
+    center.start();
+    remind('a');
+    await settle();
+    await wait(LOOK_AGAIN_MS);
+    expect(card()?.alerts).toHaveLength(1);
+    center.drawn();
+    await wait(SHOWN_MS);
+    expect(card()).toBeNull();
+  });
+
+  it('gives the whole time again when something new joins', async () => {
+    const { center, remind, settle, wait, card } = setUp();
+    center.start();
+    remind('a');
+    await settle();
+    await wait(4000);
+    remind('b');
+    await settle();
+    await wait(4000);
+    expect(card()?.alerts).toHaveLength(2);
+    await wait(1000);
+    expect(card()).toBeNull();
+  });
+
+  it('keeps something that arrives just as the card leaves', async () => {
+    const { center, remind, settle, wait, card } = setUp();
+    center.start();
+    remind('a');
+    await settle();
+    await wait(SHOWN_MS - 100);
+    remind('b');
+    await settle();
+    expect(card()?.alerts.map((a) => a.taskId)).toEqual(['b']);
     center.dispose();
   });
 
@@ -149,21 +233,46 @@ describe('The card outside the app', () => {
     expect(card()).toBeNull();
   });
 
-  it('ticks a task off only once the chance to undo has passed', async () => {
-    const { center, perform, remind, settle, card } = setUp();
+  it('ticks a task off only when the card leaves, so that until then it can be undone', async () => {
+    const { center, perform, remind, settle, wait, card } = setUp();
+    center.start();
+    remind('a');
+    await settle();
+    center.point(true);
+    center.act({ type: 'complete', id: card()!.alerts[0].id });
+    expect(card()?.alerts[0].done).toBe('completed');
+    await wait(60 * 1000);
+    expect(perform.complete).not.toHaveBeenCalled();
+    center.point(false);
+    await wait(SHOWN_MS);
+    expect(perform.complete).toHaveBeenCalledWith('a');
+    expect(card()).toBeNull();
+  });
+
+  it('leaves a task alone when the tick was taken back', async () => {
+    const { center, perform, remind, settle, wait, card } = setUp();
     center.start();
     remind('a');
     await settle();
     const id = card()!.alerts[0].id;
     center.act({ type: 'complete', id });
-    expect(card()?.alerts[0].done).toBe('completed');
     center.act({ type: 'undo', id });
-    await vi.advanceTimersByTimeAsync(UNDO_MS);
+    await wait(SHOWN_MS);
     expect(perform.complete).not.toHaveBeenCalled();
-    center.act({ type: 'complete', id });
-    await vi.advanceTimersByTimeAsync(UNDO_MS);
-    expect(perform.complete).toHaveBeenCalledWith('a');
     expect(card()).toBeNull();
+  });
+
+  it('carries out a choice when Do not disturb takes the card away', async () => {
+    const { center, system, perform, remind, settle, wait, card } = setUp();
+    center.start();
+    remind('a');
+    await settle();
+    center.point(true);
+    center.act({ type: 'complete', id: card()!.alerts[0].id });
+    system.quiet = true;
+    await wait(LOOK_AGAIN_MS);
+    expect(perform.complete).toHaveBeenCalledWith('a');
+    center.dispose();
   });
 
   it('carries the choice out at once when the card is closed or the app quits', async () => {
@@ -181,7 +290,7 @@ describe('The card outside the app', () => {
   });
 
   it('snoozes all until an hour from now, and can take that back', async () => {
-    const { center, perform, remind, settle, card } = setUp();
+    const { center, perform, remind, settle, wait, card } = setUp();
     center.start();
     remind('a');
     remind('b');
@@ -189,10 +298,10 @@ describe('The card outside the app', () => {
     center.act({ type: 'snooze_all' });
     expect(card()?.alerts.map((a) => a.done)).toEqual(['snoozed_1h', 'snoozed_1h']);
     center.act({ type: 'undo_all' });
-    await vi.advanceTimersByTimeAsync(UNDO_MS);
-    expect(perform.snooze).not.toHaveBeenCalled();
+    expect(card()?.alerts.map((a) => a.done)).toEqual([undefined, undefined]);
     center.act({ type: 'snooze_all' });
-    await vi.advanceTimersByTimeAsync(UNDO_MS);
+    expect(perform.snooze).not.toHaveBeenCalled();
+    await wait(SHOWN_MS);
     expect(perform.snooze).toHaveBeenCalledTimes(2);
   });
 
@@ -215,6 +324,7 @@ describe('The card outside the app', () => {
     center.start();
     remind('a');
     await settle();
+    center.point(true);
     tasks.set('a', task('a', { is_completed: 1 }));
     await vi.advanceTimersByTimeAsync(LOOK_AGAIN_MS);
     expect(card()).toBeNull();

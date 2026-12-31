@@ -7,16 +7,12 @@ import { getTimerWindow } from './timer-window.js';
 
 /** A clear edge for the shadow, which is also the gap to the corner of the screen: --alert-rim in tokens.css */
 const RIM = 12;
-/** How long the card takes to open, and to leave: --alert-open and --alert-out in tokens.css */
-const OPEN_MS = 160;
+/** How long the card takes to leave: --alert-out in tokens.css */
 const LEAVE_MS = 160;
 
 let alertWindow: BrowserWindow | null = null;
 let state: AlertsState | null = null;
 let layout: AlertLayout | null = null;
-/** The card is opened (pointed at): its window is as tall as the whole card */
-let open = false;
-let shrinkTimer: ReturnType<typeof setTimeout> | undefined;
 let hideTimer: ReturnType<typeof setTimeout> | undefined;
 
 const alive = (): BrowserWindow | null => (alertWindow && !alertWindow.isDestroyed() ? alertWindow : null);
@@ -57,7 +53,6 @@ function create(): void {
     if (alertWindow === win) {
       alertWindow = null;
       layout = null;
-      open = false;
     }
   });
 
@@ -69,21 +64,19 @@ function create(): void {
 }
 
 function clearTimers(): void {
-  clearTimeout(shrinkTimer);
   clearTimeout(hideTimer);
-  shrinkTimer = undefined;
   hideTimer = undefined;
 }
 
 /**
  * Where the card goes: its window is exactly as big as the card and its clear edge, in the bottom right corner,
- * above the mini timer if that is there. Its bottom stays where it is: opening the card grows the window upwards.
+ * above the mini timer if that is there.
  */
 function place(win: BrowserWindow): void {
   if (!layout) return;
   const area = screen.getPrimaryDisplay().workArea;
   const width = Math.ceil(layout.width) + 2 * RIM;
-  const height = Math.ceil(open ? layout.height : layout.rest) + 2 * RIM;
+  const height = Math.ceil(layout.height) + 2 * RIM;
   const x = area.x + area.width - width;
   let bottom = area.y + area.height;
 
@@ -119,7 +112,6 @@ export function hideAlertCard(): void {
   state = null;
   const win = alive();
   if (!win) return;
-  clearTimeout(shrinkTimer);
   win.webContents.send(IPC.ALERTS.STATE, null);
   if (!win.isVisible()) return;
   clearTimeout(hideTimer);
@@ -128,7 +120,6 @@ export function hideAlertCard(): void {
     const now = alive();
     if (!now || state) return;
     now.hide();
-    open = false;
   }, LEAVE_MS + 40);
 }
 
@@ -142,36 +133,13 @@ const isSize = (value: unknown): value is number =>
 /** The card has drawn itself: fit the window to it and show it, without taking the keyboard */
 export function setAlertCardLayout(next: AlertLayout): void {
   const win = alive();
-  if (!win || !state || !isSize(next?.width) || !isSize(next.height) || !isSize(next.rest)) return;
+  if (!win || !state || !isSize(next?.width) || !isSize(next.height)) return;
   layout = next;
   place(win);
   if (!win.isVisible()) {
-    open = false;
     win.showInactive();
     win.setAlwaysOnTop(true, 'screen-saver', 1);
   }
-}
-
-/**
- * The card is pointed at, or the pointer has left it. The window grows upwards before the card opens, and shrinks
- * once it has closed again, so the card never has to wait for the window.
- */
-export function setAlertCardOpen(next: boolean): void {
-  const win = alive();
-  if (!win || !layout) return;
-  clearTimeout(shrinkTimer);
-  shrinkTimer = undefined;
-  if (next) {
-    open = true;
-    place(win);
-    return;
-  }
-  shrinkTimer = setTimeout(() => {
-    shrinkTimer = undefined;
-    open = false;
-    const now = alive();
-    if (now) place(now);
-  }, OPEN_MS + 40);
 }
 
 export function destroyAlertCard(): void {

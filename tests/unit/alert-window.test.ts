@@ -43,7 +43,6 @@ import {
   showAlertCard,
   hideAlertCard,
   setAlertCardLayout,
-  setAlertCardOpen,
   destroyAlertCard,
 } from '../../src/main/window/alert-window.js';
 import { IPC } from '../../src/shared/ipc-channels.js';
@@ -55,7 +54,7 @@ const one: AlertsState = {
   ring: 0,
   sound: 'chime',
 };
-const layout = { width: 440, height: 150, rest: 50 };
+const layout = { width: 360, height: 150 };
 const read = (file: string) => fs.readFileSync(path.resolve(__dirname, '../..', file), 'utf-8');
 
 describe('The window of the card outside the app', () => {
@@ -76,37 +75,20 @@ describe('The window of the card outside the app', () => {
     setAlertCardLayout(layout);
     expect(electron.state.visible).toBe(true);
     expect(electron.state.bounds).toEqual({
-      x: 1536 - (440 + 2 * RIM),
-      y: 864 - (50 + 2 * RIM),
-      width: 440 + 2 * RIM,
-      height: 50 + 2 * RIM,
+      x: 1536 - (360 + 2 * RIM),
+      y: 864 - (150 + 2 * RIM),
+      width: 360 + 2 * RIM,
+      height: 150 + 2 * RIM,
     });
   });
 
-  it('grows upwards when the card opens, with its bottom where it was, and shrinks after it has closed', () => {
+  it('fits a card of another height, with its bottom where it was', () => {
     setAlertCardLayout(layout);
     const bottom = electron.state.bounds.y + electron.state.bounds.height;
 
-    setAlertCardOpen(true);
-    expect(electron.state.bounds.height).toBe(150 + 2 * RIM);
+    setAlertCardLayout({ width: 360, height: 260 });
+    expect(electron.state.bounds.height).toBe(260 + 2 * RIM);
     expect(electron.state.bounds.y + electron.state.bounds.height).toBe(bottom);
-
-    setAlertCardOpen(false);
-    // The card closes first: the window waits for it
-    expect(electron.state.bounds.height).toBe(150 + 2 * RIM);
-    vi.advanceTimersByTime(300);
-    expect(electron.state.bounds.height).toBe(50 + 2 * RIM);
-    expect(electron.state.bounds.y + electron.state.bounds.height).toBe(bottom);
-  });
-
-  it('does not shrink while the pointer is back on the card', () => {
-    setAlertCardLayout(layout);
-    setAlertCardOpen(true);
-    setAlertCardOpen(false);
-    vi.advanceTimersByTime(50);
-    setAlertCardOpen(true);
-    vi.advanceTimersByTime(500);
-    expect(electron.state.bounds.height).toBe(150 + 2 * RIM);
   });
 
   it('lets the card leave before the window is hidden', () => {
@@ -129,7 +111,6 @@ describe('The window of the card outside the app', () => {
 
   it('never passes clicks through: every click on the card reaches it', () => {
     setAlertCardLayout(layout);
-    setAlertCardOpen(true);
     expect(electron.state.ignoreCalls).toBe(0);
     const source = read('src/main/window/alert-window.ts');
     expect(source).not.toContain('setIgnoreMouseEvents');

@@ -29,7 +29,7 @@ export interface OutsideAlert {
   minutes?: number;
   /** A focus interval or a break is waiting to be started */
   canStart?: boolean;
-  /** What was chosen on the card. It is carried out a few seconds later, so that it can be undone. */
+  /** What was chosen on the card. It is carried out when the card leaves, so that until then it can be undone. */
   done?: AlertDone;
 }
 
@@ -48,8 +48,5 @@ export type AlertAction =
 /** The card as drawn, in CSS pixels: the window is made to fit it */
 export interface AlertLayout {
   width: number;
-  /** Its height at its tallest (opened, when pointed at) */
   height: number;
-  /** Its height when the pointer is away */
-  rest: number;
 }

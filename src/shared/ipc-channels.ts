@@ -298,7 +298,7 @@ export const IPC = {
     STATE: 'alerts:state',
     ACT: 'alerts:act',
     LAYOUT: 'alerts:layout',
-    OPEN: 'alerts:open',
+    POINT: 'alerts:point',
     // To the main window: a card outside the app ticked a task off, or asked for the list of all alerts
     COMPLETED: 'alerts:completed',
     SHOW_ALL: 'alerts:show-all',
